@@ -8,6 +8,8 @@ import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.model.theme.ThemeView
 import jr.brian.core.model.theme.ViewSpec
+import jr.brian.core.model.theme.forArea
+import jr.brian.core.model.theme.stack
 import jr.brian.core.ui.theme.JarnSpacing
 import jr.brian.core.ui.theme.JarnType
 import jr.brian.jarnfe.themekit.ThemeInsets
@@ -87,6 +89,27 @@ class LibraryTemplateThemesTest {
                 val bounds = requireNotNull(placeThemeRect(layer.rect, 1920, stageHeight))
                 assertTrue("$name ${layer.id}: ${bounds.height}px < $needed", bounds.height >= needed)
             }
+        }
+    }
+
+    /** #585: on both Thor screens' games area the video is 16:9 and the details stay above y 0.90. */
+    @Test
+    fun `Cover grid games video keeps 16 by 9 and its details fit under it`() {
+        val gamesHeight = 988 - 128
+        thorScreens.forEach { (w, _) ->
+            val layers = CoverGridGames.forArea(w, gamesHeight).layers
+            val videoRect = layers.single { it.id == "video" }.rect
+            val video = requireNotNull(placeThemeRect(videoRect, w, gamesHeight))
+            val aspect = video.width.toFloat() / video.height
+            assertEquals("video at ${w}px is ${video.width}x${video.height}", 16f / 9f, aspect, 0.06f)
+
+            val details = layers.filter { it.stack != null }
+            details.forEach { layer ->
+                assertTrue("${layer.id} at ${w}px starts over the video", layer.rect.y >= videoRect.y + videoRect.height)
+                assertTrue("${layer.id} at ${w}px ends below 0.90", layer.rect.y + layer.rect.height <= 0.90f)
+            }
+            assertEquals(4, (layers.single { it.id == "description" } as ThemeLayer.Text).maxLines)
+            assertTrue(layers.none { it.id == "playtime" })
         }
     }
 

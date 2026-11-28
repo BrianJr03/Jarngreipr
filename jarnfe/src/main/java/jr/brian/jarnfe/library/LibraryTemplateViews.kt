@@ -46,6 +46,21 @@ private val BigShelfGamesItem = ThemeSize(0.21f, 0.53f)
 
 private val CoverGridGamesBox = ThemeRect(0.03f, 0.06f, 0.62f, 0.84f)
 private val CoverGridGamesRail = ThemeRect(0.67f, 0.06f, 0.30f, 0.84f)
+
+/**
+ * Cover grid's games video is 16:9 on the Thor's games area (1920 by 860px): narrower than the
+ * details under it on the top screen so they still fit above y = 0.90, and as wide as them on the
+ * bottom screen, where the same height gives a wider rail.
+ */
+private val CoverGridVideoWide = ThemeRect(0.70f, 0.07f, 0.24f, 0.295f)
+private val CoverGridVideoNarrow = ThemeRect(0.685f, 0.07f, 0.27f, 0.22f)
+private const val COVER_DETAIL_X = 0.685f
+private const val COVER_DETAIL_WIDTH = 0.27f
+private const val COVER_DETAIL_GAP = 0.0025f
+private const val COVER_TITLE_HEIGHT = 0.173f
+private const val COVER_META_HEIGHT = 0.075f
+private const val COVER_DESCRIPTION_LINES = 4
+private const val COVER_DESCRIPTION_HEIGHT = 0.2775f
 private val CoverGridSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.62f, 0.90f - SYSTEMS_TOP)
 private val CoverGridSystemsRail = ThemeRect(0.67f, SYSTEMS_TOP, 0.30f, 0.90f - SYSTEMS_TOP)
 private val ListArtGamesBox = ThemeRect(0.04f, 0.08f, 0.40f, 0.80f)
@@ -139,11 +154,20 @@ internal val CoverGridGames = ViewSpec(
         spacing = 0.012f,
         showTitle = false,
     ),
-    layers = listOf(
-        plate("rail", CoverGridGamesRail, ThemeColorRole.Surface, COVER_RAIL_OPACITY, ThemeCorner.Lg),
+    layers = listOf(plate("rail", CoverGridGamesRail, ThemeColorRole.Surface, COVER_RAIL_OPACITY, ThemeCorner.Lg)) +
+        coverGridGameDetails(CoverGridVideoWide),
+    narrow = ThemeViewPatch(ThemePrimaryPatch(columns = 3), layers = coverGridGameDetails(CoverGridVideoNarrow)),
+)
+
+/** The rail's video and, stacked under it, the title, rating and year, and description. */
+private fun coverGridGameDetails(video: ThemeRect): List<ThemeLayer> {
+    val titleTop = video.y + video.height + COVER_DETAIL_GAP
+    val metaTop = titleTop + COVER_TITLE_HEIGHT + COVER_DETAIL_GAP
+    val descriptionTop = metaTop + COVER_META_HEIGHT + COVER_DETAIL_GAP
+    return listOf(
         ThemeLayer.Video(
             id = "video",
-            rect = ThemeRect(0.685f, 0.08f, 0.27f, 0.22f),
+            rect = video,
             z = 1,
             fallback = ThemePicture.GameMedia(MediaKind.Fanart),
             corner = ThemeCorner.Md,
@@ -151,34 +175,25 @@ internal val CoverGridGames = ViewSpec(
         ),
         text(
             "title",
-            ThemeRect(0.685f, 0.31f, 0.27f, 0.175f),
+            ThemeRect(COVER_DETAIL_X, titleTop, COVER_DETAIL_WIDTH, COVER_TITLE_HEIGHT),
             gameText(GameTextField.Title),
             ThemeTextRole.Heading,
             maxLines = 2,
             stack = INFO_STACK,
         ),
-        ThemeLayer.Rating(id = "rating", rect = ThemeRect(0.685f, 0.57f, 0.13f, 0.075f), z = 2, stack = INFO_STACK),
-        year("year", ThemeRect(0.83f, 0.57f, 0.12f, 0.075f), ThemeAlign.End, INFO_STACK),
-        text(
-            "playtime",
-            ThemeRect(0.685f, 0.49f, 0.27f, 0.075f),
-            gameText(GameTextField.Playtime),
-            ThemeTextRole.Label,
-            ThemeColorRole.TextMid,
-            stack = INFO_STACK,
-        ),
+        ThemeLayer.Rating(id = "rating", rect = ThemeRect(COVER_DETAIL_X, metaTop, 0.13f, COVER_META_HEIGHT), z = 2, stack = INFO_STACK),
+        year("year", ThemeRect(0.83f, metaTop, 0.12f, COVER_META_HEIGHT), ThemeAlign.End, INFO_STACK),
         text(
             "description",
-            ThemeRect(0.685f, 0.655f, 0.27f, 0.235f),
+            ThemeRect(COVER_DETAIL_X, descriptionTop, COVER_DETAIL_WIDTH, COVER_DESCRIPTION_HEIGHT),
             gameText(GameTextField.Description),
             ThemeTextRole.Body,
             ThemeColorRole.TextMid,
-            maxLines = 3,
+            maxLines = COVER_DESCRIPTION_LINES,
             stack = INFO_STACK,
         ),
-    ),
-    narrow = ThemeViewPatch(ThemePrimaryPatch(columns = 3)),
-)
+    )
+}
 
 internal val CoverGridSystems = ViewSpec(
     primary = ThemePrimary.Grid(box = CoverGridSystemsBox, columns = 3, itemAspect = 1.6f, showTitle = true),
