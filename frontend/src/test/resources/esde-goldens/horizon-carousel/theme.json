@@ -34,7 +34,8 @@
                 "focusedScale": 1.3,
                 "showTitle": false,
                 "itemFit": "fit",
-                "itemPlate": false
+                "itemPlate": false,
+                "maxItemCount": 5.0
             },
             "layers": [
                 {
@@ -75,7 +76,8 @@
             "narrow": {
                 "primary": {
                     "itemsBefore": 1,
-                    "itemsAfter": 1
+                    "itemsAfter": 1,
+                    "maxItemCount": 3.0
                 }
             }
         },

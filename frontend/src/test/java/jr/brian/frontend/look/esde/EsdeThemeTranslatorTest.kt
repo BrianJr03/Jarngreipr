@@ -363,7 +363,7 @@ class EsdeThemeTranslatorTest {
         val games = result.games()
         assertEquals(2, (games.primary as ThemePrimary.Shelf).itemsBefore)
         val narrow = games.narrow!!
-        assertEquals(ThemePrimaryPatch(itemsBefore = 1, itemsAfter = 1), narrow.primary)
+        assertEquals(ThemePrimaryPatch(itemsBefore = 1, itemsAfter = 1, maxItemCount = 3f), narrow.primary)
         assertEquals(listOf("image-art"), narrow.hide)
         assertEquals(0.2f, narrow.layers.single { it.id == "text-title" }.rect.y, EPSILON)
         assertEquals(EsdeTranslationNote.NarrowScreenLayout, result.report.adjusted.last().note)

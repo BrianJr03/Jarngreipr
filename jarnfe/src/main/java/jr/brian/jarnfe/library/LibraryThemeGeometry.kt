@@ -29,7 +29,8 @@ internal val LibraryShelfKind.themeView: ThemeView
  * The shelf geometry for a theme's shelf. Neighbor counts and captions always come from [primary];
  * the rest comes from [pinned] when set, otherwise from [kind]'s own geometry with neighbors
  * scaled to one over [ThemePrimary.Shelf.focusedScale] and the card sized by
- * [ThemePrimary.Shelf.itemSize] when it has one. A vertical shelf has no captions, since the
+ * [ThemePrimary.Shelf.itemSize] when it has one, and spaced by [ThemePrimary.Shelf.maxItemCount]
+ * when it sets one. A vertical shelf has no captions, since the
  * line under the centered card would sit on the next one.
  */
 internal fun libraryShelfGeometry(
@@ -49,6 +50,7 @@ internal fun libraryShelfGeometry(
         artFit = primary.itemFit,
         artKind = primary.systemArtKind,
         plate = primary.itemPlate,
+        pitchFraction = primary.maxItemCount?.takeIf { it.isFinite() && it >= 1f }?.let { 1f / it },
     )
 }
 

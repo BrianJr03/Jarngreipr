@@ -177,7 +177,8 @@ internal fun <T : Any> LibraryShelf(
             .shelfSwipe(geometry.vertical, { swipeStepPx }) { delta -> latestStep(delta) }
             .focusProperties { onEnter = { requesterFor(centerKey).requestFocus() } }
             .focusGroup()
-            .then(if (geometry.vertical) Modifier.clipTopAndBottom() else Modifier),
+            .then(if (geometry.vertical) Modifier.clipTopAndBottom() else Modifier)
+            .then(if (geometry.shelfClipsSides) Modifier.clipSides() else Modifier),
     ) {
         val narrow = maxWidth < SHELF_NARROW_WIDTH
         val showsCaption = content.showsCaption && geometry.showsCaption
@@ -198,14 +199,15 @@ internal fun <T : Any> LibraryShelf(
         val metrics = ShelfMetrics(shown, maxWidth, fit, maxHeight)
         val cardWidth = metrics.cardWidth
         val alongCard = if (shown.vertical) metrics.cardHeight else cardWidth
-        swipeStepPx = with(LocalDensity.current) { (alongCard * shown.neighborScale).toPx() }
+        val pitch = shown.pitchFraction?.takeUnless { shown.vertical }?.let { maxWidth * it }
+        swipeStepPx = with(LocalDensity.current) { (pitch ?: (alongCard * shown.neighborScale)).toPx() }
         LibraryShelfWash(items[center], content)
         shelfComposedIndices(center, items.size, shown.neighborsBefore, shown.neighborsAfter).forEach { index ->
             val item = items[index]
             val itemKey = content.itemKey(item)
             key(itemKey) {
                 ShelfSlot(
-                    distance = shelfDistance(index, center, items.size),
+                    distance = shownDistance(index, center, items.size, shown),
                     metrics = metrics,
                     modifier = content.itemModifier(item).focusRequester(requesterFor(itemKey)),
                     onClick = { if (itemKey == centerKey) content.onOpen(item) else chosenKey = itemKey },
@@ -246,6 +248,20 @@ private fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen:
  */
 private fun Modifier.clipTopAndBottom(): Modifier = drawWithContent {
     clipRect(left = -size.width, top = 0f, right = size.width * 2f, bottom = size.height) {
+        this@drawWithContent.drawContent()
+    }
+}
+
+private fun shownDistance(index: Int, center: Int, count: Int, shown: LibraryShelfGeometry): Int =
+    if (shown.shelfClipsSides) {
+        shelfDistance(index, center, count, shown.neighborsBefore, shown.neighborsAfter)
+    } else {
+        shelfDistance(index, center, count)
+    }
+
+/** A row filling to its edges is cut at its sides, while the top and bottom stay open for the focus float. */
+private fun Modifier.clipSides(): Modifier = drawWithContent {
+    clipRect(left = 0f, top = -size.height, right = size.width, bottom = size.height * 2f) {
         this@drawWithContent.drawContent()
     }
 }

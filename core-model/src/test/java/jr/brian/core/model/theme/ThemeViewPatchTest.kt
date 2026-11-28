@@ -118,4 +118,19 @@ class ThemeViewPatchTest {
         assertEquals(0.25f, (edited.primary as ThemePrimary.Shelf).focusX)
         assertEquals(0.5f, edited.narrow?.primary?.focusX)
     }
+
+    @Test
+    fun `a shelf's item count can differ on the narrow screen and survives a narrow edit`() {
+        val shelf = ViewSpec(
+            primary = ThemePrimary.Shelf(box, maxItemCount = 5f),
+            narrow = ThemeViewPatch(primary = ThemePrimaryPatch(maxItemCount = 3f)),
+        )
+        val narrow = shelf.forArea(1240, 860).primary as ThemePrimary.Shelf
+        assertEquals(3f, narrow.maxItemCount)
+        assertEquals(5f, (shelf.forArea(1920, 805).primary as ThemePrimary.Shelf).maxItemCount)
+
+        val edited = shelf.withNarrowEdit(shelf.forArea(1240, 860).copy(primary = narrow.copy(maxItemCount = 4f)))
+        assertEquals(5f, (edited.primary as ThemePrimary.Shelf).maxItemCount)
+        assertEquals(4f, edited.narrow?.primary?.maxItemCount)
+    }
 }

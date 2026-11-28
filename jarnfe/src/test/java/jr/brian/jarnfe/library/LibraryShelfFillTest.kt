@@ -10,6 +10,7 @@ import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val EPSILON = 0.01f
@@ -25,6 +26,46 @@ class LibraryShelfFillTest {
     )
 
     private val system = JarnLibrarySystem("n64", "Nintendo 64", 4, artPath = "art.jpg", logoPath = "logo.svg")
+
+    @Test
+    fun `a theme's item count spaces the row by the box width over it`() {
+        val geometry = libraryShelfGeometry(row.copy(maxItemCount = 8f), LibraryShelfKind.Games)
+        assertEquals(0.125f, geometry.pitchFraction!!, EPSILON)
+        assertEquals(125f, shelfSlotX(1, 1000f, geometry, 384f), EPSILON)
+        assertEquals(-375f, shelfSlotX(-3, 1000f, geometry, 384f), EPSILON)
+    }
+
+    @Test
+    fun `a row with its focus at the left fills the rest of the screen with covers`() {
+        val geometry = libraryShelfGeometry(row.copy(maxItemCount = 8f, focusX = 0.115f), LibraryShelfKind.Games)
+        val shown = geometry.withNeighborsThatFit(1000f, 384f, 10f, 115f)
+        assertTrue(shown.neighborsAfter >= 7)
+        assertTrue(shown.neighborsBefore <= 1)
+    }
+
+    @Test
+    fun `built-in shelves and themes with no item count keep Jarn's spacing`() {
+        assertNull(LibraryShelfKind.Systems.geometry.pitchFraction)
+        assertNull(LibraryShelfKind.Games.geometry.pitchFraction)
+        assertNull(libraryShelfGeometry(row, LibraryShelfKind.Games).pitchFraction)
+        val vertical = libraryShelfGeometry(row.copy(maxItemCount = 8f), LibraryShelfKind.Games).copy(vertical = true)
+        assertTrue(shelfSlotX(1, 1000f, vertical, 384f) != 125f)
+    }
+
+    @Test
+    fun `a short list on a row with its focus off the middle shows on both sides`() {
+        val ahead = (0 until 5).map { shelfDistance(it, 0, 5, before = 1, after = 3) }
+        assertEquals(listOf(0, 1, 2, 3, -1), ahead)
+        val leftAnchored = (0 until 4).map { shelfDistance(it, 0, 4, before = 1, after = 7) }
+        assertEquals(listOf(0, 1, 2, 3), leftAnchored)
+    }
+
+    @Test
+    fun `even sides take the short way round, as a centered row does`() {
+        (0 until 9).forEach { index ->
+            assertEquals(shelfDistance(index, 4, 9), shelfDistance(index, 4, 9, before = 2, after = 2))
+        }
+    }
 
     @Test
     fun `an artwork carousel draws the system's artwork with the theme's fill`() {
