@@ -3,6 +3,7 @@ package jr.brian.frontend.look.esde
 import jr.brian.core.model.theme.GameTextField
 import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.SystemTextField
+import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeCorner
 import jr.brian.core.model.theme.ThemeDateField
 import jr.brian.core.model.theme.ThemeDateFormat
@@ -28,6 +29,11 @@ private const val GUESSED_TEXT_WIDTH = 0.4f
 private const val BACKGROUND_AREA = 0.6f
 private const val SECONDS_TO_MS = 1000f
 private const val LINE_FIT_SLACK = 0.01f
+private const val FULL_SCREEN_SIZE = "1 1"
+private const val FULL_TURN = 360f
+private const val ROTATION_SLACK = 0.5f
+private const val ORIGIN_START = 0.25f
+private const val ORIGIN_END = 0.75f
 
 /** Translates one ES-DE secondary element into a Jarn layer, or reports why it can't. */
 internal class EsdeLayerTranslator(
@@ -36,12 +42,14 @@ internal class EsdeLayerTranslator(
     private val aspect: Float,
     private val report: EsdeReportBuilder,
     private val fills: EsdeTintedFills = EsdeTintedFills(EsdePlainImageCheck.Unknown, emptySet()),
+    private val viewElements: List<EsdeElementAcrossSystems> = emptyList(),
 ) {
 
     fun translate(element: EsdeElementAcrossSystems): ThemeLayer? {
         if (element.key.type !in LAYER_TYPES) return notUsed(element, EsdeTranslationNote.UnsupportedElement)
         if (element.props.values.all { it.isBlank() }) return notUsed(element, EsdeTranslationNote.NothingReadable)
         if (element.bool("visible") == false) return notUsed(element, EsdeTranslationNote.Hidden)
+        if (element.isRotated()) return notUsed(element, EsdeTranslationNote.Rotated)
         val layer = when (element.key.type) {
             "image" -> image(element)
             "video" -> video(element)
@@ -62,11 +70,10 @@ internal class EsdeLayerTranslator(
 
     private fun EsdeElementAcrossSystems.common(rect: EsdeRect): Common {
         if (rect.guessed) report.adjusted(view, key, EsdeTranslationNote.SizeGuessed)
-        val zIndex = float("zIndex") ?: DEFAULT_Z[key.type] ?: OTHER_DEFAULT_Z
         return Common(
             id = "${key.type}-${key.name}",
             rect = rect.rect,
-            z = (zIndex - primaryZ).roundToInt(),
+            z = (zIndex() - primaryZ).roundToInt(),
             opacity = (float("opacity") ?: 1f).coerceIn(0f, 1f),
             visibleWhen = systemNames.takeUnless { onEverySystem }?.let { ThemeVisibleWhen(systems = it) },
         )
@@ -130,10 +137,10 @@ internal class EsdeLayerTranslator(
         val primary = media.ifEmpty { listOfNotNull(staticPicture(element, "path", rect)) }
         val chain = (primary + listOfNotNull(staticPicture(element, "default", rect))).distinct()
         if (chain.isNotEmpty()) return chain
-        val note = if (mediaKindsOf(element.props["imageType"]).isNotEmpty()) {
-            EsdeTranslationNote.UnsupportedMedia
-        } else {
-            EsdeTranslationNote.UnsupportedElement
+        val note = when {
+            mediaKindsOf(element.props["imageType"]).isNotEmpty() -> EsdeTranslationNote.UnsupportedMedia
+            element.varies("path") -> EsdeTranslationNote.DiffersPerSystem
+            else -> EsdeTranslationNote.UnsupportedElement
         }
         report.notUsed(view, element.key, note)
         return null
@@ -149,20 +156,44 @@ internal class EsdeLayerTranslator(
         return known.map { ThemePicture.GameMedia(it) }
     }
 
-    /** A file in the theme. One that changes per system becomes Jarn's own system art. */
+    /**
+     * A file in the theme. One that changes per system becomes Jarn's own system art, except a
+     * large overlay drawn over other parts (a cabinet frame), which Jarn's art can't stand in for:
+     * that one leaves the slot to the element's static `default`.
+     */
     private fun staticPicture(element: EsdeElementAcrossSystems, property: String, rect: ThemeRect): ThemePicture? {
         val path = element.props[property]?.ifBlank { null } ?: return null
         if (element.varies(property)) {
+            val kind = systemArtFor(element, path, rect)
+            if (kind == null) {
+                if (element.props["default"]?.isNotBlank() == true) report.adjusted(view, element.key, EsdeTranslationNote.PerSystemOverlayAsDefault)
+                return null
+            }
             report.adjusted(view, element.key, EsdeTranslationNote.PerSystemFileAsSystemArt)
-            return ThemePicture.SystemArt(systemArtFor(element, path, rect))
+            return ThemePicture.SystemArt(kind)
         }
         return report.asset(themeFilePath(path))
     }
 
-    private fun systemArtFor(element: EsdeElementAcrossSystems, path: String, rect: ThemeRect): SystemArtKind = when {
-        "logo" in element.key.name.lowercase() || "logo" in path.lowercase() -> SystemArtKind.Logo
-        rect.width * rect.height >= BACKGROUND_AREA -> SystemArtKind.Background
-        else -> SystemArtKind.Art
+    /** Logos by name, backgrounds by name or as a full-screen picture under everything smaller; null for an overlay. */
+    private fun systemArtFor(element: EsdeElementAcrossSystems, path: String, rect: ThemeRect): SystemArtKind? {
+        val name = element.key.name.lowercase()
+        val large = rect.width * rect.height >= BACKGROUND_AREA
+        return when {
+            "logo" in name || "logo" in path.lowercase() -> SystemArtKind.Logo
+            ("background" in name || "backdrop" in name) && "overlay" !in name -> SystemArtKind.Background
+            large && isUnderEverythingSmaller(element) -> SystemArtKind.Background
+            large -> null
+            else -> SystemArtKind.Art
+        }
+    }
+
+    private fun isUnderEverythingSmaller(element: EsdeElementAcrossSystems): Boolean {
+        val z = element.zIndex()
+        return viewElements.none { other ->
+            other.key != element.key && other.key.type in LAYER_TYPES && other.bool("visible") != false &&
+                other.zIndex() < z && other.props["size"]?.trim() != FULL_SCREEN_SIZE
+        }
     }
 
     private fun fitOf(element: EsdeElementAcrossSystems): ThemeFit = when {
@@ -210,7 +241,7 @@ internal class EsdeLayerTranslator(
             visibleWhen = common.visibleWhen,
             content = content,
             style = textRoleFor(fontSize, common.rect.height),
-            align = alignOf(element.props["horizontalAlignment"]),
+            align = textAlignOf(element, rect),
             maxLines = linesThatFit(common.rect.height, lineHeight).coerceAtLeast(1),
         )
     }
@@ -269,7 +300,7 @@ internal class EsdeLayerTranslator(
             field = field,
             format = dateFormatOf(element, field),
             style = textRoleFor(fontSize, common.rect.height),
-            align = alignOf(element.props["horizontalAlignment"]),
+            align = textAlignOf(element, rect),
         )
     }
 
@@ -284,6 +315,21 @@ internal class EsdeLayerTranslator(
         }
     }
 
+    /**
+     * The theme's alignment, or, when it left both the alignment and the width open, the side the
+     * origin anchors: ES-DE sizes such text to its words, so they grow away from that side.
+     */
+    private fun textAlignOf(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeAlign {
+        element.props["horizontalAlignment"]?.let { return alignOf(it) }
+        val widthSet = (element.pair("size") ?: element.pair("maxSize"))?.first?.let { it > 0f } == true
+        if (widthSet) return ThemeAlign.Start
+        return when {
+            rect.rect.originX >= ORIGIN_END -> ThemeAlign.End
+            rect.rect.originX > ORIGIN_START -> ThemeAlign.Center
+            else -> ThemeAlign.Start
+        }
+    }
+
     private data class Common(
         val id: String,
         val rect: ThemeRect,
@@ -291,6 +337,20 @@ internal class EsdeLayerTranslator(
         val opacity: Float,
         val visibleWhen: ThemeVisibleWhen?,
     )
+}
+
+/** The element's ES-DE zIndex, or its type's default. */
+internal fun EsdeElementAcrossSystems.zIndex(): Float = esdeZIndex(key.type, props)
+
+internal fun esdeZIndex(type: String, props: Map<String, String>): Float = props.float("zIndex") ?: DEFAULT_Z[type] ?: OTHER_DEFAULT_Z
+
+/** Element types Jarn draws as layers. */
+internal fun isEsdeLayerType(type: String): Boolean = type in LAYER_TYPES
+
+/** Turned by anything but whole turns; Jarn draws layers upright. */
+internal fun EsdeElementAcrossSystems.isRotated(): Boolean {
+    val degrees = float("rotation") ?: return false
+    return abs(degrees % FULL_TURN) > ROTATION_SLACK && abs(abs(degrees % FULL_TURN) - FULL_TURN) > ROTATION_SLACK
 }
 
 internal fun gameFieldOf(field: String): GameTextField? = when (field.trim().lowercase()) {

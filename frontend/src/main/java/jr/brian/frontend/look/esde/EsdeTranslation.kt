@@ -104,6 +104,14 @@ enum class EsdeTranslationNote {
     TextTooSmall,
     /** Text the layout left less than one line of room for grew to one line. */
     TextRoomGrown,
+    /** Turned at an angle, which Jarn can't draw yet. */
+    Rotated,
+    /** A label whose value Jarn doesn't show, so the label went too. */
+    LabelWithoutValue,
+    /** A per-system overlay shows the theme's default picture on every system. */
+    PerSystemOverlayAsDefault,
+    /** The list reached past the screen's edge, so it was pulled back on screen. */
+    KeptOnScreen,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
 }

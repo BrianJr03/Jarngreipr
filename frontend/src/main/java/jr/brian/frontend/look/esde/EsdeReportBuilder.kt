@@ -28,6 +28,9 @@ internal class EsdeReportBuilder {
         notUsed += EsdeReportItem(view, key, note)
     }
 
+    /** The parts of [view] left out so far. */
+    fun notUsedIn(view: EsdeView): List<EsdeElementKey> = notUsed.filter { it.view == view }.mapNotNull { it.element }
+
     fun asset(path: String): ThemePicture.File {
         assets += path
         return ThemePicture.File(path)

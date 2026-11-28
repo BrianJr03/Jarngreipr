@@ -66,7 +66,8 @@
                         "type": "system",
                         "field": "gameCount"
                     },
-                    "style": "label"
+                    "style": "label",
+                    "align": "center"
                 }
             ],
             "narrow": {

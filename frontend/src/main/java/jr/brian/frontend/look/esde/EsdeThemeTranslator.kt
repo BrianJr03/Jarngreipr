@@ -8,6 +8,7 @@ import jr.brian.core.model.theme.ThemeMeta
 import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
+import jr.brian.core.model.theme.ThemeSize
 import jr.brian.core.model.theme.ThemeSource
 import jr.brian.core.model.theme.ThemeTokens
 import jr.brian.core.model.theme.ThemeViews
@@ -204,11 +205,11 @@ object EsdeThemeTranslator {
         report.translated(view, primaryElement.key)
 
         val primaryZ = primaryElement.float("zIndex") ?: ESDE_PRIMARY_Z
-        val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills).let { translator ->
+        val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills, elements).let { translator ->
             elements.filter { it.key.type !in PRIMARY_TYPES }.mapNotNull(translator::translate)
         }
-        val arranged = layers.logoOrName(view, report).stacked(view, report)
-        return ViewSpec(primary = primary, layers = arranged.sortedBy { it.z })
+        val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report).logoOrName(view, report).stacked(view, report)
+        return ViewSpec(primary = primary.keptOnScreen(view, primaryElement.key, report), layers = arranged.sortedBy { it.z })
     }
 
     private fun primaryOf(element: EsdeElementAcrossSystems, view: EsdeView, aspect: Float, report: EsdeReportBuilder): ThemePrimary =
@@ -237,7 +238,30 @@ object EsdeThemeTranslator {
             itemsAfter = element.float("itemsAfterCenter")?.roundToInt() ?: side,
             focusedScale = scale,
             showTitle = showTitle,
+            itemSize = focusedItemSize(element, scale),
         )
+    }
+
+    /** ES-DE's itemSize is an unfocused item; Jarn's is the centered one, so it grows by the item scale. */
+    private fun focusedItemSize(element: EsdeElementAcrossSystems, scale: Float): ThemeSize? {
+        val (width, height) = element.pair("itemSize") ?: return null
+        if (width <= 0f || height <= 0f) return null
+        return ThemeSize(width * scale, height * scale)
+    }
+
+    /** A shelf box reaching past the screen (CoinOPS's wide wheel) is cut back to the screen. */
+    private fun ThemePrimary.keptOnScreen(view: EsdeView, key: EsdeElementKey, report: EsdeReportBuilder): ThemePrimary {
+        if (this !is ThemePrimary.Shelf) return this
+        val left = box.left().coerceAtLeast(0f)
+        val top = box.top().coerceAtLeast(0f)
+        val right = (box.left() + box.width).coerceAtMost(1f)
+        val bottom = (box.top() + box.height).coerceAtMost(1f)
+        if (left == box.left() && top == box.top() && right == box.left() + box.width && bottom == box.top() + box.height) return this
+        if (right - left < MIN_PRIMARY_HEIGHT || bottom - top < MIN_PRIMARY_HEIGHT) return this
+        report.adjusted(view, key, EsdeTranslationNote.KeptOnScreen)
+        val width = right - left
+        val height = bottom - top
+        return copy(box = ThemeRect(left + box.originX * width, top + box.originY * height, width, height, box.originX, box.originY))
     }
 
     /**

@@ -75,6 +75,10 @@
     <string name="jarnfe_esde_note_tint_not_used">A picture\'s color tint couldn\'t be used, so it shows untinted.</string>
     <string name="jarnfe_esde_note_text_too_small">Text with too little room to read.</string>
     <string name="jarnfe_esde_note_text_room_grown">Small text got a little more room so it can be read.</string>
+    <string name="jarnfe_esde_note_rotated">Turned at an angle, which Jarn can\'t draw yet.</string>
+    <string name="jarnfe_esde_note_label_without_value">A label whose value Jarn doesn\'t show.</string>
+    <string name="jarnfe_esde_note_overlay_default">A per-system overlay shows the theme\'s default picture instead.</string>
+    <string name="jarnfe_esde_note_kept_on_screen">The list reached past the screen, so it was pulled back on.</string>
     <string name="jarnfe_esde_note_transitions">Transitions and variant switches aren\'t read yet.</string>
 
     <!-- What the colors, art and fonts fallback did -->
