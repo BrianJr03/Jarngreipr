@@ -106,7 +106,7 @@ object EsdeThemeFallback {
      * Builds the fallback for [model], read from [themeDir], with [savedLook] as the floor.
      * [reparse] reads the theme again with another color scheme, so a light theme can use its
      * dark scheme; without it a light theme keeps only its accent. Assets go to [outDir], the
-     * theme's install folder. A theme with no solid background color takes one from its
+     * theme's install folder, or stay where they are in [themeDir] with no [outDir] (a preview). A theme with no solid background color takes one from its
      * full-screen background picture through [sampler]. Blocking file IO; call off the main thread.
      */
     fun build(
@@ -114,7 +114,7 @@ object EsdeThemeFallback {
         themeDir: File,
         savedLook: JarnLook,
         catalog: SystemCatalog,
-        outDir: File,
+        outDir: File?,
         reparse: ((colorScheme: String) -> EsdeThemeModel)? = null,
         copier: EsdeAssetCopier = EsdeAssetCopier(themeDir, outDir),
         sampler: EsdeColorSampler = AndroidEsdeColorSampler,

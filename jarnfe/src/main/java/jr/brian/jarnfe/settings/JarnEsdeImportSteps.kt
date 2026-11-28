@@ -17,7 +17,6 @@ import jr.brian.core.ui.components.JarnButton
 import jr.brian.core.ui.components.JarnLoadingState
 import jr.brian.core.ui.components.JarnNavigateRow
 import jr.brian.core.ui.components.JarnText
-import jr.brian.core.ui.components.JarnValueRow
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.frontend.library.setup.EsdeSettings
 import jr.brian.frontend.look.themes.EsdeThemeFolder
@@ -73,22 +72,10 @@ internal fun JarnEsdeImportSteps(
                     onRescan,
                     R.string.jarnfe_esde_import_pick_another,
                 )
-                is EsdeImportStep.Choosing -> ThemeList(step, focus, onPick)
+                is EsdeImportStep.Choosing -> EsdeThemeList(step, focus, onPick)
                 is EsdeImportStep.Done -> DoneStep(step, focus, onUse)
             }
         }
-    }
-}
-
-@Composable
-private fun ThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPick: (EsdeThemeFolder, EsdeSettings?) -> Unit) {
-    step.themes.forEachIndexed { index, theme ->
-        JarnValueRow(
-            label = theme.name,
-            value = if (theme.isCurrent) stringResource(R.string.jarnfe_esde_import_in_use) else "",
-            onClick = { onPick(theme, step.settings) },
-            modifier = if (index == 0) focus else Modifier.fillMaxWidth(),
-        )
     }
 }
 

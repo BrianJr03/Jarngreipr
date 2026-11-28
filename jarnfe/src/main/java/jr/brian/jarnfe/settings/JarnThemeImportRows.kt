@@ -28,11 +28,17 @@ import jr.brian.core.ui.components.JarnValueRow
 import jr.brian.core.ui.theme.JarnColors
 import jr.brian.core.ui.theme.JarnLooks
 import jr.brian.frontend.look.JarnLookStore
+import jr.brian.core.ui.theme.JarnLook
+import jr.brian.frontend.library.setup.EsdeSettings
 import jr.brian.frontend.look.esde.EsdeSystemRef
 import jr.brian.frontend.look.esde.EsdeTranslateOptions
+import jr.brian.frontend.look.esde.selectionFor
 import jr.brian.frontend.look.themes.EsdeThemeScan
 import jr.brian.frontend.look.themes.EsdeThemeUpdate
 import jr.brian.frontend.look.themes.ThemeImportResult
+import jr.brian.frontend.look.themes.readEsdeThemeStamp
+import jr.brian.jarnfe.themes.JarnEsdeThemeReads
+import java.io.File
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.LIBRARY_HEADER_BAND
@@ -212,11 +218,23 @@ private fun esdeImportFlow(context: Context): JarnEsdeThemeImportFlow {
         runImport = { source, selection ->
             val look = JarnLooks.fromId(context.jarnLookStoreOrNull()?.lookId)
             val systems = JarnLibrary.state.systems.items.map { EsdeSystemRef(name = it.id, fullName = it.title) }
-            val options = EsdeTranslateOptions(look.colors.toThemeColors(), source.name, LIBRARY_HEADER_BAND)
-            context.jarnEsdeThemeImport(look).run(source, systems, selection, options)
+            context.jarnEsdeThemeImport(look).run(source, systems, selection, esdeTranslateOptions(look, source))
         },
     )
 }
+
+/** In-memory reads for the theme list, with the same Look, systems and picks an import of each would use. */
+internal fun esdeThemeReads(context: Context, look: JarnLook, systems: List<EsdeSystemRef>, settings: EsdeSettings?): JarnEsdeThemeReads {
+    val importer = context.jarnEsdeThemeImport(look)
+    return JarnEsdeThemeReads(
+        stampOf = ::readEsdeThemeStamp,
+        read = { theme -> importer.translate(theme.folder, systems, settings.selectionFor(theme), esdeTranslateOptions(look, theme.folder)) },
+        preview = importer::preview,
+    )
+}
+
+private fun esdeTranslateOptions(look: JarnLook, source: File) =
+    EsdeTranslateOptions(look.colors.toThemeColors(), source.name, LIBRARY_HEADER_BAND)
 
 private fun useImported(store: JarnLookStore, saved: JarnThemeChoice, id: String) {
     val entry = JarnImportedThemes.entries.firstOrNull { it.id == id } ?: return

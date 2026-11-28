@@ -70,10 +70,13 @@ data class EsdeFontFiles(val display: String? = null, val body: String? = null)
  * Copies only what the player's systems use from an ES-DE theme into [outDir], the Jarn theme's
  * own folder: pictures shrunk to [sizes], fonts that pass the glyph check, and nothing past
  * [capBytes]. Never writes into [themeDir], and never reads outside it. Blocking file IO.
+ *
+ * With no [outDir] (a preview, #600) nothing is written: each file that passes the same checks is
+ * named where it is, relative to [themeDir], so the preview draws from ES-DE's folder directly.
  */
 class EsdeAssetCopier(
     private val themeDir: File,
-    private val outDir: File,
+    private val outDir: File?,
     private val capBytes: Long = ESDE_ASSET_CAP_BYTES,
     private val sizes: EsdeAssetSizes = EsdeAssetSizes(),
     private val scaler: EsdeImageScaler = AndroidEsdeImageScaler,
@@ -109,6 +112,7 @@ class EsdeAssetCopier(
             notes += EsdeFallbackNote.FontRefused(candidate.path)
             return null
         }
+        if (outDir == null) return source.inTheme()
         val relative = "$ASSET_DIR/fonts/${candidate.role.name.lowercase()}.$ext"
         return relative.takeIf { place(relative) { file -> file.writeBytes(bytes); true } }
     }
@@ -124,16 +128,19 @@ class EsdeAssetCopier(
                 notes += EsdeFallbackNote.SvgRefused(systemId)
                 return null
             }
+            if (outDir == null) return source.inTheme()
             val relative = "$base.svg"
             return relative.takeIf { place(relative) { target -> source.copyTo(target, overwrite = true).isFile } }
         }
         if (source.extension.lowercase() !in IMAGE_EXTENSIONS || !isImageWithinCaps(readImageSize(source.header()))) return null
+        if (outDir == null) return source.inTheme()
         val relative = base + if (keepAlpha) ".png" else ".jpg"
         return relative.takeIf { place(relative) { scaler.scale(source, it, size.width, size.height, keepAlpha) } }
     }
 
     /** Writes one file, and takes it back out when it fails or would pass the cap. */
     private fun place(relative: String, write: (File) -> Boolean): Boolean {
+        val outDir = outDir ?: return false
         if (spent >= capBytes) {
             notes += EsdeFallbackNote.AssetsCapped
             return false
@@ -157,6 +164,9 @@ class EsdeAssetCopier(
         copied += relative
         return true
     }
+
+    /** A file inside the theme as its path from the theme folder, as an install would name a copy. */
+    private fun File.inTheme(): String = relativeTo(root).invariantSeparatorsPath
 
     /** A theme-relative path as an existing file inside the theme, or null. */
     private fun inside(path: String): File? {

@@ -130,10 +130,12 @@ fun JarnValueRow(
     enabled: Boolean = true,
     focusableWhenDisabled: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    statusIcon: (@Composable () -> Unit)? = null,
 ) {
     JarnRowFrame(onClick, enabled, focusableWhenDisabled, Role.Button, modifier, interactionSource) {
         JarnRowLabels(label, supporting, Modifier.weight(1f))
-        JarnText(value, JarnTheme.baseType.label, JarnTheme.colors.textMid, maxLines = 1)
+        if (value.isNotEmpty()) JarnText(value, JarnTheme.baseType.label, JarnTheme.colors.textMid, maxLines = 1)
+        statusIcon?.invoke()
         JarnChevronGlyph(JarnTheme.colors.textMid)
     }
 }
