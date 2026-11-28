@@ -27,7 +27,8 @@ private const val VISIBLE_ENTRY_CHARS = 40
  * Full text entry for pads. A types, Select deletes (hold to repeat), Y shifts, L1 toggles symbols,
  * R1 adds a space, Start finishes, B cancels. [takesFocus] is for a keyboard that replaces the
  * focused row: the window hands focus to its first item, often a tab, when that row goes, so the
- * first key claims it back instead of leaving it there.
+ * first key claims it back instead of leaving it there. [onTextChange] sees every edit, for a live
+ * preview elsewhere.
  */
 @Composable
 internal fun JarnTextKeyboard(
@@ -39,12 +40,19 @@ internal fun JarnTextKeyboard(
     initialText: String = "",
     maxLength: Int = JarnKeyboardState.MAX_LENGTH,
     takesFocus: Boolean = false,
+    onTextChange: (String) -> Unit = {},
 ) {
     var state by remember { mutableStateOf(JarnKeyboardState(initialText, maxLength = maxLength)) }
     val firstKey = remember { FocusRequester() }
     if (takesFocus) JarnKeyboardTakeFocus(firstKey) else JarnKeyboardAutoFocus(firstKey)
     val press: (JarnKeyboardKey) -> Unit = { key ->
-        if (key == JarnKeyboardKey.Done) onDone(state.text) else state = state.press(key)
+        if (key == JarnKeyboardKey.Done) {
+            onDone(state.text)
+        } else {
+            val next = state.press(key)
+            if (next.text != state.text) onTextChange(next.text)
+            state = next
+        }
     }
     JarnInputLayer(
         mode = JarnLayerMode.Modal,

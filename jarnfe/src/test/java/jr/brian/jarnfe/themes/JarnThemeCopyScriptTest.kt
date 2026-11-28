@@ -36,7 +36,7 @@ class JarnThemeCopyScriptTest {
     fun `every script line has exactly one explanation`() {
         val lines = JarnThemeCopyScript.lines(script)
         val explanations = context.resources.getStringArray(R.array.jarnfe_esde_script_lines)
-        assertEquals(16, lines.size)
+        assertEquals(22, lines.size)
         assertEquals(lines.size, explanations.size)
         assertTrue(explanations.all { it.isNotBlank() })
     }

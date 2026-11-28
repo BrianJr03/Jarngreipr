@@ -22,15 +22,21 @@
         <item>Tells your Thor which program reads this file. \"sh\" is the basic one built into every Android device.</item>
         <item>A note for people reading the file. Lines starting with # are skipped when it runs.</item>
         <item>If any step fails, stop right there instead of carrying on.</item>
+        <item>The one theme to copy, by its folder name. When the quotes are empty, it copies every theme.</item>
         <item>Remembers where ES-DE keeps the themes it downloads, and calls that place FROM.</item>
         <item>Remembers where Jarn looks for themes, and calls that place TO.</item>
         <item>Checks whether the ES-DE download folder exists at all.</item>
         <item>If it doesn\'t, shows this message.</item>
         <item>Then ends calmly. Nothing was touched.</item>
         <item>Marks the end of that check.</item>
+        <item>If you picked one theme, checks that it\'s really in ES-DE\'s downloads.</item>
+        <item>If it isn\'t, shows this message.</item>
+        <item>Then ends calmly. Nothing was touched.</item>
+        <item>Marks the end of that check.</item>
         <item>Makes the ES-DE/themes folder if it isn\'t there yet. If it is, leaves it alone.</item>
         <item>Goes through everything in the download folder, one at a time.</item>
         <item>Skips anything that isn\'t a real theme. Every ES-DE theme has a file called capabilities.xml.</item>
+        <item>If you picked one theme, skips every other one.</item>
         <item>Copies that theme, with everything inside it, into ES-DE/themes. The original stays where it was.</item>
         <item>Shows the theme\'s name so you can see what came over.</item>
         <item>Marks the end of the loop. Goes back for the next one until all are done.</item>
@@ -49,4 +55,19 @@
     <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
     <string name="jarnfe_esde_script_step_3">Wait until it says Done. Big themes can take a few minutes.</string>
     <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
+
+    <string name="jarnfe_esde_script_only_label">Only this theme (optional)</string>
+    <string name="jarnfe_esde_script_only_hint_empty">Leave empty to copy every theme</string>
+    <string name="jarnfe_esde_script_only_value_empty">Every theme</string>
+    <string name="jarnfe_esde_script_only_hint_set">Copies only %1$s. Clear it to copy every theme.</string>
+    <string name="jarnfe_esde_script_only_keyboard_title">Theme folder name</string>
+    <string name="jarnfe_esde_script_only_name_hint">Type the folder name as ES-DE shows it, like horizon-es-de.</string>
+    <string name="jarnfe_esde_script_only_allowed">Letters, numbers, dot, dash and underscore only</string>
+    <string name="jarnfe_esde_script_only_invalid">A folder name can only have letters, numbers, dots, dashes and underscores.</string>
+    <string name="jarnfe_esde_script_only_too_long">That name is too long. Theme folder names are 64 characters or fewer.</string>
+    <string name="jarnfe_esde_script_only_dots">That isn\'t a theme name. Type the folder name, like horizon-es-de.</string>
+    <string name="jarnfe_esde_script_only_cleared">Cleared. The script copies every theme.</string>
+    <string name="jarnfe_esde_script_saved_one">Saved to Downloads as %1$s. It copies only %2$s.</string>
+    <string name="jarnfe_esde_script_line_only_all">Empty quotes mean it copies every theme. Type a name above to copy just one.</string>
+    <string name="jarnfe_esde_script_line_only_one">Copies only %1$s. Clear the name to copy every theme.</string>
 </resources>

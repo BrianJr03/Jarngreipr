@@ -40,8 +40,10 @@ internal fun jarnScriptLines(script: String, explanations: List<String>): List<J
 internal object JarnThemeCopyScriptView {
     var open by mutableStateOf(false)
     var focusedLine by mutableStateOf<Int?>(null)
+    var onlyLine by mutableStateOf<Int?>(null)
 
     /** The deck's Save and Back, so the stage's buttons do the same while it shows the script. */
+    val only = JarnOnlyNameEditor()
     var save: () -> Unit = {}
     var close: () -> Unit = {}
 

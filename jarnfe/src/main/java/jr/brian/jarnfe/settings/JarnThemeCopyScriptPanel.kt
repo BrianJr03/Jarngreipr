@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,7 @@ import jr.brian.jarnfe.themes.JarnScriptLine
 import jr.brian.jarnfe.themes.JarnScriptSaver
 import jr.brian.jarnfe.themes.JarnThemeCopyScript
 import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
+import jr.brian.jarnfe.themes.JarnThemeOnlyName
 import jr.brian.jarnfe.themes.ScriptSaveResult
 import jr.brian.jarnfe.themes.jarnScriptLines
 import jr.brian.jarnfe.tools.ToolsInitialFocus
@@ -71,24 +71,30 @@ private val SafetyItems = listOf(
 )
 
 private const val STEPS_KEY = "steps"
+private const val ONLY_KEY = "only"
 
 /**
  * Copy ES-DE themes: the safety block, then the bundled script a line at a time, each with its
  * explanation. With two screens the stage shows the whole script and follows the focused line;
  * with one, each line opens its explanation while focused. B goes back to Import from ES-DE.
+ * Typing a theme name gives the keyboard the bottom screen while the stage shows the name live.
  */
 @Composable
 internal fun JarnThemeCopyScriptPanel(onClose: () -> Unit) {
-    val script by rememberBundledScript()
-    val explanations = stringArrayResource(R.array.jarnfe_esde_script_lines).toList()
-    val lines = remember(script, explanations) { script?.let { jarnScriptLines(it, explanations) }.orEmpty() }
+    val only = JarnThemeCopyScriptView.only
+    val bundled by rememberBundledScript()
+    val script = remember(bundled, only.name) { bundled?.let { JarnThemeOnlyName.fill(it, only.name) } }
+    val lines = rememberExplainedLines(script, only.name)
     var saved by remember { mutableStateOf<ScriptSaveResult.Saved?>(null) }
-    val save = rememberScriptSave(script) { saved = it }
+    val save = rememberScriptSave(script, only.name) { saved = it }
     val close = {
         JarnThemeCopyScriptView.returnToImport = true
         onClose()
     }
-    CopyScriptViewOpen(save, close)
+    val focus = remember { CopyScriptFocus() }
+    CopyScriptViewOpen(save, close, onlyLine = bundled?.let(JarnThemeOnlyName::lineNumber))
+    ToolsInitialFocus(focus.first)
+    FocusStepsAfterSave(saved, focus)
     UtilityLayer(
         onBack = close,
         bindings = {
@@ -96,14 +102,55 @@ internal fun JarnThemeCopyScriptPanel(onClose: () -> Unit) {
             on(JarnAction.Search, R.string.jarnfe_esde_script_save) { save() }
         },
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(JarnTheme.space.lg),
-            verticalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
-        ) {
-            UtilityTitle(stringResource(R.string.jarnfe_esde_script_title))
-            CopyScriptList(lines, saved, Modifier.weight(1f).fillMaxWidth())
-            SaveScriptRow(enabled = script != null, onSave = save)
+        val inline = !JarnSession.state.settingsOnDeck
+        if (only.editing) {
+            OnlyThemeTyping(inline, onNameChanged = { saved = null })
+        } else {
+            CopyScriptBrowsing(lines, saved, focus, inline, scriptReady = script != null, onSave = save)
         }
+    }
+}
+
+/** The list's focus targets and scroll, kept while the keyboard has the screen. */
+private class CopyScriptFocus {
+    val first = FocusRequester()
+    val steps = FocusRequester()
+    val list = LazyListState()
+}
+
+@Composable
+private fun rememberExplainedLines(script: String?, name: String): List<JarnScriptLine> {
+    val explanations = stringArrayResource(R.array.jarnfe_esde_script_lines).toList()
+    val onlyExplanation = if (name.isEmpty()) {
+        stringResource(R.string.jarnfe_esde_script_line_only_all)
+    } else {
+        stringResource(R.string.jarnfe_esde_script_line_only_one, name)
+    }
+    return remember(script, explanations, onlyExplanation) {
+        script?.let {
+            val onlyIndex = JarnThemeOnlyName.lineNumber(it)?.minus(1)
+            val explained = explanations.mapIndexed { index, text -> if (index == onlyIndex) onlyExplanation else text }
+            jarnScriptLines(it, explained)
+        }.orEmpty()
+    }
+}
+
+@Composable
+private fun CopyScriptBrowsing(
+    lines: List<JarnScriptLine>,
+    saved: ScriptSaveResult.Saved?,
+    focus: CopyScriptFocus,
+    inline: Boolean,
+    scriptReady: Boolean,
+    onSave: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(JarnTheme.space.lg),
+        verticalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
+    ) {
+        UtilityTitle(stringResource(R.string.jarnfe_esde_script_title))
+        CopyScriptList(lines, saved, focus, inline, Modifier.weight(1f).fillMaxWidth())
+        SaveScriptRow(enabled = scriptReady, onSave = onSave)
     }
 }
 
@@ -116,17 +163,23 @@ internal fun rememberBundledScript(): State<String?> {
 }
 
 @Composable
-private fun rememberScriptSave(script: String?, onSaved: (ScriptSaveResult.Saved) -> Unit): () -> Unit {
+private fun rememberScriptSave(
+    script: String?,
+    onlyName: String,
+    onSaved: (ScriptSaveResult.Saved) -> Unit,
+): () -> Unit {
     val context = LocalContext.current
     val saver = remember(context) { JarnScriptSaver(context.contentResolver) }
     val scope = rememberCoroutineScope()
     return {
-        if (script != null) {
+        if (script != null && !JarnThemeCopyScriptView.only.editing) {
             scope.launch {
                 when (val result = saver.save(script)) {
                     is ScriptSaveResult.Saved -> {
                         onSaved(result)
-                        if (result.replaced) {
+                        if (onlyName.isNotEmpty()) {
+                            JarnNotices.show(R.string.jarnfe_esde_script_saved_one, result.fileName, onlyName)
+                        } else if (result.replaced) {
                             JarnNotices.show(R.string.jarnfe_esde_script_already_saved)
                         } else {
                             JarnNotices.show(R.string.jarnfe_esde_script_saved, result.fileName)
@@ -140,10 +193,11 @@ private fun rememberScriptSave(script: String?, onSaved: (ScriptSaveResult.Saved
 }
 
 @Composable
-private fun CopyScriptViewOpen(save: () -> Unit, close: () -> Unit) {
+private fun CopyScriptViewOpen(save: () -> Unit, close: () -> Unit, onlyLine: Int?) {
     SideEffect {
         JarnThemeCopyScriptView.save = save
         JarnThemeCopyScriptView.close = close
+        JarnThemeCopyScriptView.onlyLine = onlyLine
     }
     DisposableEffect(Unit) {
         JarnThemeCopyScriptView.open = true
@@ -152,41 +206,43 @@ private fun CopyScriptViewOpen(save: () -> Unit, close: () -> Unit) {
             JarnThemeCopyScriptView.focusedLine = null
             JarnThemeCopyScriptView.save = {}
             JarnThemeCopyScriptView.close = {}
+            JarnThemeCopyScriptView.only.reset()
         }
     }
 }
 
 @Composable
-private fun CopyScriptList(lines: List<JarnScriptLine>, saved: ScriptSaveResult.Saved?, modifier: Modifier) {
-    val first = remember { FocusRequester() }
-    val stepsFocus = remember { FocusRequester() }
-    val list = rememberLazyListState()
-    val inline = !JarnSession.state.settingsOnDeck
-    ToolsInitialFocus(first)
-    FocusStepsAfterSave(saved, list, stepsFocus)
-    JarnRevealLazyItems(list) {
+private fun CopyScriptList(
+    lines: List<JarnScriptLine>,
+    saved: ScriptSaveResult.Saved?,
+    focus: CopyScriptFocus,
+    inline: Boolean,
+    modifier: Modifier,
+) {
+    JarnRevealLazyItems(focus.list) {
         LazyColumn(
-            state = list,
+            state = focus.list,
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(JarnTheme.space.xs),
         ) {
-            item(key = "safety") { SafetyBlock(Modifier.focusRequester(first)) }
+            item(key = "safety") { SafetyBlock(Modifier.focusRequester(focus.first)) }
+            item(key = ONLY_KEY) { OnlyThemeRow(inline) }
             if (lines.isEmpty()) item(key = "loading") { UtilityNote(stringResource(R.string.jarnfe_utilities_loading)) }
             items(lines, key = { it.number }) { line -> ScriptLineRow(line, inline) }
-            if (saved != null) item(key = STEPS_KEY) { RunSteps(saved.fileName, Modifier.focusRequester(stepsFocus)) }
+            if (saved != null) item(key = STEPS_KEY) { RunSteps(saved.fileName, Modifier.focusRequester(focus.steps)) }
         }
     }
 }
 
 @Composable
-private fun FocusStepsAfterSave(saved: ScriptSaveResult.Saved?, list: LazyListState, stepsFocus: FocusRequester) {
+private fun FocusStepsAfterSave(saved: ScriptSaveResult.Saved?, focus: CopyScriptFocus) {
     LaunchedEffect(saved) {
         if (saved == null) return@LaunchedEffect
         withFrameNanos { }
-        val index = list.layoutInfo.totalItemsCount - 1
-        if (index >= 0) list.animateScrollToItem(index)
+        val index = focus.list.layoutInfo.totalItemsCount - 1
+        if (index >= 0) focus.list.animateScrollToItem(index)
         withFrameNanos { }
-        runCatching { stepsFocus.requestFocus() }
+        runCatching { focus.steps.requestFocus() }
     }
 }
 
@@ -211,7 +267,7 @@ private fun ScriptLineRow(line: JarnScriptLine, inline: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
             JarnScriptLineNumber(line.number)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(JarnTheme.space.xs)) {
-                if (inline) JarnScriptCode(line.code)
+                if (inline) JarnScriptCode(line.code, accentQuoted = JarnThemeOnlyName.isOnlyLine(line.code))
                 if (!inline || focused) CardBody(line.explanation)
             }
         }

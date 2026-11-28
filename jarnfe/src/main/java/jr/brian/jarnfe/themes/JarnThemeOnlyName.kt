@@ -1,0 +1,114 @@
+package jr.brian.jarnfe.themes
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** Why a typed theme name can't go into the script, or [Ok]. An empty name is fine: every theme. */
+internal enum class OnlyNameCheck { Ok, BadCharacters, TooLong, NotAName }
+
+/**
+ * The optional "copy only this theme" name. The script runs as root, so the name is held to an
+ * allowlist and only ever written inside the quotes of the ONLY line.
+ */
+internal object JarnThemeOnlyName {
+    const val MAX_LENGTH = 64
+    private const val PREFIX = "ONLY="
+    private val Allowed = Regex("[A-Za-z0-9._-]+")
+
+    fun check(name: String): OnlyNameCheck = when {
+        name.isEmpty() -> OnlyNameCheck.Ok
+        !Allowed.matches(name) -> OnlyNameCheck.BadCharacters
+        name.length > MAX_LENGTH -> OnlyNameCheck.TooLong
+        name == "." || name == ".." || name.startsWith("-") -> OnlyNameCheck.NotAName
+        else -> OnlyNameCheck.Ok
+    }
+
+    /** The ONLY line as written for [name]; only call it with a name [check] accepted. */
+    fun onlyLine(name: String): String = "$PREFIX\"$name\""
+
+    fun isOnlyLine(code: String): Boolean = code.startsWith(PREFIX)
+
+    /** The 1-based number of the ONLY line, or null when the script has none. */
+    fun lineNumber(script: String): Int? =
+        JarnThemeCopyScript.lines(script).indexOfFirst(::isOnlyLine).takeIf { it >= 0 }?.plus(1)
+
+    /** The lines whose behaviour the name changes, besides the ONLY line itself. */
+    fun linesUsingName(script: String): Set<Int> =
+        JarnThemeCopyScript.lines(script).withIndex()
+            .filter { (_, code) -> "\"\$ONLY\"" in code }
+            .map { it.index + 1 }
+            .toSet()
+
+    /** The script with the ONLY line replaced whole by [name] in quotes. Throws on a name [check] rejects. */
+    fun fill(script: String, name: String): String {
+        require(check(name) == OnlyNameCheck.Ok) { "Rejected theme name" }
+        val number = requireNotNull(lineNumber(script)) { "Script has no ONLY line" }
+        val lines = JarnThemeCopyScript.lines(script).toMutableList()
+        lines[number - 1] = onlyLine(name)
+        val trailing = if (script.endsWith("\n")) "\n" else ""
+        return lines.joinToString("\n") + trailing
+    }
+}
+
+internal enum class OnlyNameFinish { Kept, Set, Cleared, Rejected }
+
+/**
+ * The name the player settled on, plus the draft while the keyboard is open. The script only ever
+ * shows a name that passed [JarnThemeOnlyName.check]; a bad draft keeps the last good one on show.
+ */
+internal class JarnOnlyNameEditor {
+    var name by mutableStateOf("")
+        private set
+    var draft by mutableStateOf<String?>(null)
+        private set
+    var problem by mutableStateOf(OnlyNameCheck.Ok)
+        private set
+    private var lastGoodDraft by mutableStateOf("")
+
+    /** Set as the keyboard closes; the row takes focus back once and clears it. */
+    var focusRowOnReturn = false
+
+    val editing: Boolean get() = draft != null
+    val shownName: String get() = if (editing) lastGoodDraft else name
+
+    fun open() {
+        draft = name
+        lastGoodDraft = name
+        problem = OnlyNameCheck.Ok
+    }
+
+    fun type(text: String) {
+        draft = text
+        problem = JarnThemeOnlyName.check(text)
+        if (problem == OnlyNameCheck.Ok) lastGoodDraft = text
+    }
+
+    fun finish(text: String): OnlyNameFinish {
+        type(text)
+        if (problem != OnlyNameCheck.Ok) return OnlyNameFinish.Rejected
+        val before = name
+        name = text
+        close()
+        return when {
+            text == before -> OnlyNameFinish.Kept
+            text.isEmpty() -> OnlyNameFinish.Cleared
+            else -> OnlyNameFinish.Set
+        }
+    }
+
+    fun cancel() = close()
+
+    fun reset() {
+        name = ""
+        draft = null
+        problem = OnlyNameCheck.Ok
+        focusRowOnReturn = false
+    }
+
+    private fun close() {
+        draft = null
+        problem = OnlyNameCheck.Ok
+        focusRowOnReturn = true
+    }
+}
