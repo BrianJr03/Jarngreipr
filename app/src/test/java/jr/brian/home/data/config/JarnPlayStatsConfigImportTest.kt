@@ -79,7 +79,7 @@ class JarnPlayStatsConfigImportTest {
 
     @Test
     fun `schema version includes play stats`() {
-        assertEquals(79, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(80, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

@@ -154,6 +154,7 @@ class JarnLookStore @Inject constructor(
             putString(KEY_DECK_TAB_ORDER, next.deckTabOrder.joinToString(ORDER_SEPARATOR))
             putBoolean(KEY_STICK_MUTE, next.stickMute)
             putString(KEY_COVER_GLOW, next.coverGlow.id)
+            putString(KEY_CONTINUE_PLAYING, next.continuePlaying.id)
         }
     }
 
@@ -208,6 +209,7 @@ class JarnLookStore @Inject constructor(
         deckTabOrder = prefs.getString(KEY_DECK_TAB_ORDER, null).orderIds(),
         stickMute = prefs.getBoolean(KEY_STICK_MUTE, false),
         coverGlow = JarnCoverGlow.fromId(prefs.getString(KEY_COVER_GLOW, null)) ?: JarnCoverGlow.Off,
+        continuePlaying = JarnContinuePlaying.fromId(prefs.getString(KEY_CONTINUE_PLAYING, null)) ?: JarnContinuePlaying.Large,
     ).coerced()
 
     private fun String?.orderIds(): List<String> =
@@ -298,6 +300,7 @@ class JarnLookStore @Inject constructor(
         const val KEY_DECK_TAB_ORDER = "deck_tab_order"
         const val KEY_STICK_MUTE = "stick_mute"
         const val KEY_COVER_GLOW = "cover_glow"
+        const val KEY_CONTINUE_PLAYING = "continue_playing"
         const val ORDER_SEPARATOR = ","
         const val KEY_VIDEO_HINT_SHOWN = "video_hint_shown"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

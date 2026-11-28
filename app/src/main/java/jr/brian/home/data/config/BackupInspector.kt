@@ -3,6 +3,7 @@ package jr.brian.home.data.config
 import jr.brian.core.ui.motion.JarnPageTransition
 import jr.brian.core.ui.theme.JarnSwitchCue
 import jr.brian.frontend.look.JarnBrowseView
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.frontend.look.JarnCoverGlow
 import jr.brian.frontend.look.JarnPlayingDim
 import jr.brian.frontend.look.JarnTapControl
@@ -259,6 +260,7 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             deckTabOrder = it.deckTabOrder ?: shown?.deckTabOrder,
             stickMute = it.stickMute ?: shown?.stickMute,
             coverGlow = it.coverGlow?.takeIf { id -> JarnCoverGlow.fromId(id) != null } ?: shown?.coverGlow,
+            continuePlaying = it.continuePlaying?.takeIf { id -> JarnContinuePlaying.fromId(id) != null } ?: shown?.continuePlaying,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&

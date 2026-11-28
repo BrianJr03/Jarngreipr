@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -50,8 +51,9 @@ internal const val LIBRARY_HEADER_BAND = 0.20f
 internal val LocalLibraryHeaderInPrimary = compositionLocalOf { true }
 
 /**
- * Continue playing as one compact, focusable line for spec-driven themes: the cover, the eyebrow
- * and the title, with the same resume, missing-file and focus hand-back behavior as the card.
+ * Continue Playing as one compact, focusable line, for spec-driven themes and the Compact size of
+ * the built-ins: the cover, the eyebrow and the title, with the same resume, missing-file and
+ * focus hand-back behavior as the card.
  */
 @Composable
 internal fun LibraryContinueStrip(library: JarnLibraryStore, game: JarnLibraryGame, modifier: Modifier = Modifier) {
@@ -61,6 +63,7 @@ internal fun LibraryContinueStrip(library: JarnLibraryStore, game: JarnLibraryGa
     val focus = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
     val shape = JarnTheme.radius.mdShape
+    DisposableEffect(Unit) { onDispose { library.heroFocused = false } }
     LaunchedEffect(JarnLibrary.heroFocusPending) {
         if (!JarnLibrary.heroFocusPending) return@LaunchedEffect
         withFrameNanos { }

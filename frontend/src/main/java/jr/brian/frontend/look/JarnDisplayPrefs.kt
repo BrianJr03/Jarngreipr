@@ -65,6 +65,18 @@ enum class JarnCoverGlow(val id: String) {
     }
 }
 
+/** How the Library shows the last played game. [Off] hides it; layouts keep their header band. */
+enum class JarnContinuePlaying(val id: String) {
+    Large("large"),
+    Compact("compact"),
+    Off("off"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): JarnContinuePlaying? = entries.firstOrNull { it.id == id }
+    }
+}
+
 /** Jarn FE display choices. The defaults match how Jarn FE looked before they existed. */
 data class JarnDisplayPrefs(
     val systemTileScale: Float = DEFAULT_TILE_SCALE,
@@ -101,6 +113,7 @@ data class JarnDisplayPrefs(
     /** L3 and R3 mute jingles and music instead of swapping the screens. */
     val stickMute: Boolean = false,
     val coverGlow: JarnCoverGlow = JarnCoverGlow.Off,
+    val continuePlaying: JarnContinuePlaying = JarnContinuePlaying.Large,
 ) {
     fun coerced(): JarnDisplayPrefs = copy(
         systemTileScale = coercedScale(systemTileScale),

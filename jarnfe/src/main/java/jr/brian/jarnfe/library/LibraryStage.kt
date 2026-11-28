@@ -36,6 +36,7 @@ import jr.brian.core.ui.library.JarnGameTile
 import jr.brian.core.ui.library.JarnHeroPanel
 import jr.brian.core.ui.library.JarnSystemTile
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.launch.JarnGameFileStatus
@@ -105,6 +106,8 @@ private fun LibrarySystems(
     val display = rememberJarnDisplay()
     val cellMinSize = SystemCellMinSize * display.systemTileScale
     val onFocused: (String) -> Unit = { id -> library.update { focusSystem(id) } }
+    val stripHero = state.heroFor(display.continuePlaying.forLayouts()) as? LibraryHero.ContinuePlaying
+    LibraryHeroFocusDrop(display.continuePlaying)
     LibraryFeedContent(
         feed = state.systems,
         cellMinSize = cellMinSize,
@@ -120,14 +123,15 @@ private fun LibrarySystems(
             grid = { geometry -> LibrarySystemGrid(library, geometry, onFocused, onOpenSystem) },
             shelf = { geometry -> LibrarySystemShelf(library, onFocused, onOpenSystem, geometry) },
             list = { geometry -> LibrarySystemRows(library, geometry, onFocused, onOpenSystem) },
-            header = (state.hero as? LibraryHero.ContinuePlaying)?.let { hero -> { LibraryContinueStrip(library, hero.game) } },
+            header = stripHero?.let { hero -> { LibraryContinueStrip(library, hero.game) } },
         )
     }
 }
 
 /**
- * The Continue playing card stays above the shelf, as it does above the grid. Up from the shelf
- * reaches it and Down returns to the centered system. There is no card until something is played.
+ * The Continue Playing card stays above the shelf, as it does above the grid. Up from the shelf
+ * reaches it and Down returns to the centered system. There is no card until something is played,
+ * or when the player turned it off.
  */
 @Composable
 internal fun LibrarySystemShelf(
@@ -137,21 +141,16 @@ internal fun LibrarySystemShelf(
     geometry: LibraryShelfGeometry = LibraryShelfKind.Systems.geometry,
 ) {
     val state = library.state
+    val size = rememberJarnDisplay().continuePlaying
     Column(Modifier.fillMaxSize()) {
-        (state.hero as? LibraryHero.ContinuePlaying)?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
+        (state.heroFor(size) as? LibraryHero.ContinuePlaying)?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
             Box(
                 Modifier.padding(
                     start = JarnTheme.space.stageMargin,
                     end = JarnTheme.space.stageMargin,
                     top = JarnTheme.space.focusEdge,
                 ),
-            ) {
-                LibraryHeroBanner(
-                    hero = hero,
-                    onPlay = library::play.takeIf { library.canPlay },
-                    onFocusChange = { library.heroFocused = it },
-                )
-            }
+            ) { LibraryBuiltInHeader(library, hero, size) }
         }
         LibraryShelf(
             items = state.systems.items,
@@ -202,19 +201,42 @@ private fun LibrarySystemGrid(
 
 /**
  * The card above the systems grid or list, when there is one and the list owns it (see
- * [LocalLibraryHeaderInPrimary]).
+ * [LocalLibraryHeaderInPrimary]), at the player's Continue Playing size.
  */
 @Composable
-internal fun librarySystemsHeader(library: JarnLibraryStore): (@Composable () -> Unit)? =
-    library.state.hero?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
-        {
-            LibraryHeroBanner(
-                hero = hero,
-                onPlay = library::play.takeIf { library.canPlay },
-                onFocusChange = { library.heroFocused = it },
-            )
-        }
+internal fun librarySystemsHeader(library: JarnLibraryStore): (@Composable () -> Unit)? {
+    val size = rememberJarnDisplay().continuePlaying
+    return library.state.heroFor(size)?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
+        { LibraryBuiltInHeader(library, hero, size) }
     }
+}
+
+/** A built-in view's header: the slim strip when Compact, otherwise the full card. */
+@Composable
+private fun LibraryBuiltInHeader(library: JarnLibraryStore, hero: LibraryHero, size: JarnContinuePlaying) {
+    if (size == JarnContinuePlaying.Compact && hero is LibraryHero.ContinuePlaying) {
+        LibraryContinueStrip(library, hero.game)
+    } else {
+        LibraryHeroBanner(
+            hero = hero,
+            onPlay = library::play.takeIf { library.canPlay },
+            onFocusChange = { library.heroFocused = it },
+        )
+    }
+}
+
+/** With Continue Playing off nothing can take a pending hero focus, so it is dropped, not kept for later. */
+@Composable
+private fun LibraryHeroFocusDrop(size: JarnContinuePlaying) {
+    val pending = JarnLibrary.heroFocusPending
+    LaunchedEffect(size, pending) {
+        if (pending && size == JarnContinuePlaying.Off) JarnLibrary.consumeHeroFocus()
+    }
+}
+
+/** Layouts only have the strip, so Large and Compact both show it there. */
+private fun JarnContinuePlaying.forLayouts(): JarnContinuePlaying =
+    if (this == JarnContinuePlaying.Off) this else JarnContinuePlaying.Compact
 
 private fun systemShelfContent(onOpenSystem: (String) -> Unit, namesVisible: Boolean) = LibraryShelfContent<JarnLibrarySystem>(
     itemKey = JarnLibrarySystem::id,

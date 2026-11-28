@@ -24,11 +24,11 @@ Just as **Thor** needs his iron gloves, **Járngreipr** 🧤, to safely wield **
 
 **New in 4.0.0.** Jarn is Jarngreipr's new two-screen frontend and launcher, and it's what a fresh install opens.
 
-- **Stage** (top screen): your games. Systems, Favorites and Recent, with a Continue playing banner.
+- **Stage** (top screen): your games. Systems, Favorites and Recent, with a Continue Playing banner.
 - **Deck** (bottom screen): what you can do with them. Now, Apps and Canvas.
 
 <p align="center">
-  <img src="docs/screenshots/jarn-top.jpg" alt="Jarn on the top screen: the Library with Continue playing and a systems carousel" width="60%"/>
+  <img src="docs/screenshots/jarn-top.jpg" alt="Jarn on the top screen: the Library with Continue Playing and a systems carousel" width="60%"/>
   <br/>
   <img src="docs/screenshots/jarn-bottom.jpg" alt="Jarn on the bottom screen: Now with system art and recently played games" width="40%"/>
 </p>
