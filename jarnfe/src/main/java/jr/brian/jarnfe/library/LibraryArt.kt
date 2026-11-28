@@ -19,6 +19,7 @@ import coil.compose.AsyncImage
 import coil.decode.BitmapFactoryDecoder
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.library.JarnArtPlaceholder
 import jr.brian.jarnfe.themekit.LocalThemeArtTint
@@ -97,20 +98,26 @@ internal fun BoxScope.LibraryDeckArt(game: JarnLibraryGame) {
 /**
  * A system's background with its logo on top. Either one can be missing. The logo sits high to
  * clear a caption, or in the [logoAlignment] given when there is none. With a theme's [fit] the
- * logo alone fills the card that way, as a theme's carousel of logos draws it.
+ * card shows one picture filling it that way, as a theme's carousel draws it: the logo for a
+ * carousel of logos ([artKind] logo or unset), otherwise the system's artwork, falling back to the
+ * logo when there is none. [onAspectRatio] gets that picture's own shape once it loads.
  */
 @Composable
 internal fun BoxScope.LibrarySystemArt(
     shown: JarnLibrarySystem,
     logoAlignment: Alignment = Alignment.TopCenter,
     fit: ThemeFit? = null,
+    artKind: SystemArtKind? = null,
+    onAspectRatio: ((Float?) -> Unit)? = null,
 ) {
     val system = shown.withThemeArt()
-    if (fit != null && system.logoPath != null) {
+    val themed = fit?.let { themedSystemPicture(system, it, artKind) }
+    if (themed != null) {
         LibraryArt(
-            system.logoPath,
+            themed.path,
             system.title,
-            fit.contentScale,
+            themed.contentScale,
+            onAspectRatio = onAspectRatio,
             imageModifier = Modifier.themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
         )
         return
@@ -127,6 +134,19 @@ internal fun BoxScope.LibrarySystemArt(
                 .themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
             contentScale = ContentScale.Fit,
         )
+    }
+}
+
+internal class ThemedSystemPicture(val path: String, val contentScale: ContentScale)
+
+/** The one picture a theme's [fit] card shows for [system], or null to draw Jarn's own card. */
+internal fun themedSystemPicture(system: JarnLibrarySystem, fit: ThemeFit, artKind: SystemArtKind?): ThemedSystemPicture? {
+    val logoCarousel = artKind == null || artKind == SystemArtKind.Logo
+    val artwork = system.artPath.takeUnless { logoCarousel }
+    return when {
+        artwork != null -> ThemedSystemPicture(artwork, fit.contentScale)
+        system.logoPath != null -> ThemedSystemPicture(system.logoPath, if (logoCarousel) fit.contentScale else ContentScale.Fit)
+        else -> null
     }
 }
 

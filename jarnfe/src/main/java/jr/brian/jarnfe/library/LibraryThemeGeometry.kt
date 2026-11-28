@@ -1,7 +1,9 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.ui.unit.Dp
+import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeAxis
+import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeView
 
@@ -45,6 +47,7 @@ internal fun libraryShelfGeometry(
         centerY = primary.focusY.takeUnless { vertical } ?: base.centerY,
         focusX = primary.focusX.takeUnless { vertical },
         artFit = primary.itemFit,
+        artKind = primary.systemArtKind,
         plate = primary.itemPlate,
     )
 }
@@ -80,6 +83,10 @@ internal fun libraryGridGeometry(
         itemAspect = primary.itemAspect.takeIf { it.isFinite() && it > 0f },
         showTitle = primary.showTitle,
         artFit = primary.itemFit,
+        artKind = primary.systemArtKind,
         wholeRows = primary.wholeRows,
     )
 }
+
+/** The system picture [ThemePrimary.art] asks each card to show, if it names one. */
+private val ThemePrimary.systemArtKind: SystemArtKind? get() = (art as? ThemePicture.SystemArt)?.kind
