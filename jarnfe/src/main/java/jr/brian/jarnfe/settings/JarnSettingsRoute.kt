@@ -194,7 +194,7 @@ private fun SettingsSectionContent(
         SettingsSection.Library -> LibrarySettings(setup)
         SettingsSection.Art -> JarnArtSection(data)
         SettingsSection.Look -> {
-            JarnLookSection()
+            JarnLookSection(onOpenCopyScript = { actions.openPanel(JarnSettingsPanel.CopyScript) })
             SettingsGroup(R.string.jarnfe_wallpaper_title) { JarnWallpaperSection() }
             JarnVideoPreviewSection()
         }

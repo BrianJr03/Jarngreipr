@@ -37,7 +37,7 @@ private const val THEME_BLURB_LINES = 3
  * Playing. Both screens follow the focused card until it loses focus.
  */
 @Composable
-internal fun JarnThemeSection(store: JarnLookStore) {
+internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit) {
     val saved = rememberSavedThemeChoice()
     val installed = JarnThemeRegistry.installed
     val options = remember(saved, installed) { jarnThemeOptions(saved, installed) }
@@ -64,7 +64,7 @@ internal fun JarnThemeSection(store: JarnLookStore) {
         }
         JarnContinuePlayingSetting(store)
         JarnBuildLayoutRow(saved.layout)
-        JarnThemeImportRows(store, saved)
+        JarnThemeImportRows(store, saved, onOpenCopyScript)
     }
 }
 

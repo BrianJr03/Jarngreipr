@@ -45,7 +45,7 @@ import jr.brian.jarnfe.utilities.UtilityReader
 import jr.brian.jarnfe.utilities.UtilityTitle
 import kotlinx.coroutines.launch
 
-internal enum class JarnSettingsPanel { Tools, Utilities, Audio, DockApps, WhatsNew }
+internal enum class JarnSettingsPanel { Tools, Utilities, Audio, DockApps, WhatsNew, CopyScript }
 
 internal enum class JarnSettingsOverlay { IconPacks, ClearRssPositions }
 
@@ -63,6 +63,7 @@ internal fun JarnSettingsPanelHost(panel: JarnSettingsPanel, onClose: () -> Unit
         JarnSettingsPanel.Audio -> JarnAudioPanel(onClose = onClose)
         JarnSettingsPanel.DockApps -> JarnDockAppsPanel(onClose)
         JarnSettingsPanel.WhatsNew -> JarnWhatsNewPanel(onClose)
+        JarnSettingsPanel.CopyScript -> JarnThemeCopyScriptPanel(onClose)
     }
 }
 
