@@ -17,29 +17,14 @@
     <string name="jarnfe_esde_script_safety_updates">The copies don\'t change when ES-DE updates a theme. Run the script again to refresh them.</string>
     <string name="jarnfe_esde_script_safety_existing">If a theme is already in ES-DE/themes, its files get replaced with the newer ones.</string>
 
-    <!-- One explanation per line of assets/jarn_copy_esde_themes.sh, in order. -->
+    <!-- One explanation per line of assets/jarn_copy_esde_themes.sh, in order. The copy line's
+         explanation is swapped for jarnfe_esde_script_line_only_one when a theme name is typed. -->
     <string-array name="jarnfe_esde_script_lines">
         <item>Tells your Thor which program reads this file. \"sh\" is the basic one built into every Android device.</item>
         <item>A note for people reading the file. Lines starting with # are skipped when it runs.</item>
-        <item>If any step fails, stop right there instead of carrying on.</item>
-        <item>The one theme to copy, by its folder name. When the quotes are empty, it copies every theme.</item>
-        <item>Remembers where ES-DE keeps the themes it downloads, and calls that place FROM.</item>
-        <item>Remembers where Jarn looks for themes, and calls that place TO.</item>
-        <item>Checks whether the ES-DE download folder exists at all.</item>
-        <item>If it doesn\'t, shows this message.</item>
-        <item>Then ends calmly. Nothing was touched.</item>
-        <item>Marks the end of that check.</item>
-        <item>If you picked one theme, checks that it\'s really in ES-DE\'s downloads.</item>
-        <item>If it isn\'t, shows this message.</item>
-        <item>Then ends calmly. Nothing was touched.</item>
-        <item>Marks the end of that check.</item>
+        <item>Checks that ES-DE\'s download folder is there. If it isn\'t, says so, and nothing gets copied.</item>
         <item>Makes the ES-DE/themes folder if it isn\'t there yet. If it is, leaves it alone.</item>
-        <item>Goes through everything in the download folder, one at a time.</item>
-        <item>Skips anything that isn\'t a real theme. Every ES-DE theme has a file called capabilities.xml.</item>
-        <item>If you picked one theme, skips every other one.</item>
-        <item>Copies that theme, with everything inside it, into ES-DE/themes. The original stays where it was.</item>
-        <item>Shows the theme\'s name so you can see what came over.</item>
-        <item>Marks the end of the loop. Goes back for the next one until all are done.</item>
+        <item>@string/jarnfe_esde_script_line_only_all</item>
         <item>Shows that it finished, and where to go next.</item>
     </string-array>
 
@@ -72,6 +57,6 @@
     <string name="jarnfe_esde_script_only_dots">That isn\'t a theme name. Type the folder name, like horizon-es-de.</string>
     <string name="jarnfe_esde_script_only_cleared">Cleared. The script copies every theme.</string>
     <string name="jarnfe_esde_script_saved_one">Saved to Downloads as %1$s. It copies only %2$s.</string>
-    <string name="jarnfe_esde_script_line_only_all">Empty quotes mean it copies every theme. Type a name above to copy just one.</string>
-    <string name="jarnfe_esde_script_line_only_one">Copies only %1$s. Clear the name to copy every theme.</string>
+    <string name="jarnfe_esde_script_line_only_all">Goes through ES-DE\'s downloads one folder at a time. Each folder with a capabilities.xml file, which every ES-DE theme has, gets copied whole into ES-DE/themes, and its name shows up. Anything else is skipped, the originals stay put, and typing a name above copies just one.</string>
+    <string name="jarnfe_esde_script_line_only_one">Checks that %1$s is in ES-DE\'s downloads. If it is, copies it whole into ES-DE/themes and shows its name. If it isn\'t, says so and copies nothing. Clear the name to copy every theme.</string>
 </resources>

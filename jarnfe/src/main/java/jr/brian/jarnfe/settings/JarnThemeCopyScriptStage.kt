@@ -47,10 +47,9 @@ private const val LEAD_LINES = 3
 
 private const val FIELD_SHARE = 0.4f
 private const val SCRIPT_SHARE = 0.6f
-private const val SOFT_HIGHLIGHT_ALPHA = 0.45f
 
-/** How each script line is drawn on the stage: the focused one strongly, related ones softly. */
-private enum class LineMark { None, Soft, Strong }
+/** How each script line is drawn on the stage: the focused one, or the one the name changes, stands out. */
+private enum class LineMark { None, Strong }
 
 /**
  * The stage half of Copy ES-DE themes: the whole script, read-only, following the deck's focus.
@@ -91,13 +90,8 @@ private fun rememberLineMarks(script: String?, only: JarnOnlyNameEditor): Map<In
     val editing = only.editing
     return remember(script, focused, editing) {
         if (script == null) return@remember emptyMap()
-        val onlyLine = JarnThemeOnlyName.lineNumber(script)
-        if (editing) {
-            JarnThemeOnlyName.linesUsingName(script).associateWith { LineMark.Soft } +
-                listOfNotNull(onlyLine).associateWith { LineMark.Strong }
-        } else {
-            listOfNotNull(focused).associateWith { LineMark.Strong }
-        }
+        val line = if (editing) JarnThemeOnlyName.lineNumber(script) else focused
+        listOfNotNull(line).associateWith { LineMark.Strong }
     }
 }
 
@@ -142,7 +136,6 @@ private fun StageScriptLine(number: Int, code: String, mark: LineMark, codeStyle
     val raised = JarnTheme.colors.raised
     val backing = when (mark) {
         LineMark.Strong -> Modifier.background(raised, shape)
-        LineMark.Soft -> Modifier.background(raised.copy(alpha = SOFT_HIGHLIGHT_ALPHA), shape)
         LineMark.None -> Modifier
     }
     val highlighted = mark == LineMark.Strong
@@ -152,7 +145,7 @@ private fun StageScriptLine(number: Int, code: String, mark: LineMark, codeStyle
         verticalAlignment = Alignment.Top,
     ) {
         JarnScriptLineNumber(number, highlighted)
-        JarnScriptCode(code, highlighted, accentQuoted = JarnThemeOnlyName.isOnlyLine(code), style = codeStyle)
+        JarnScriptCode(code, highlighted, accent = JarnThemeOnlyName.nameIn(code), style = codeStyle)
     }
 }
 
@@ -166,30 +159,27 @@ internal fun JarnScriptLineNumber(number: Int, highlighted: Boolean = false) {
     )
 }
 
-/** A script line in monospace. [accentQuoted] draws the quoted value in the accent colour. */
+/** A script line in monospace. Every place [accent] appears is drawn in the accent colour. */
 @Composable
 internal fun JarnScriptCode(
     code: String,
     highlighted: Boolean = true,
-    accentQuoted: Boolean = false,
+    accent: String? = null,
     style: TextStyle = JarnTheme.type.body,
 ) {
     val color = if (highlighted) JarnTheme.colors.textHigh else JarnTheme.colors.textMid
     val mono = style.copy(fontFamily = FontFamily.Monospace)
-    if (accentQuoted) {
-        BasicText(text = accentQuotedValue(code, JarnTheme.colors.accent), style = mono.copy(color = color))
+    if (!accent.isNullOrEmpty()) {
+        BasicText(text = accentEach(code, accent, JarnTheme.colors.accent), style = mono.copy(color = color))
     } else {
         JarnText(text = code, style = mono, color = color)
     }
 }
 
-private fun accentQuotedValue(code: String, accent: Color): AnnotatedString {
-    val open = code.indexOf('"')
-    val close = code.lastIndexOf('"')
-    if (open < 0 || close <= open) return AnnotatedString(code)
-    return buildAnnotatedString {
-        append(code.substring(0, open + 1))
-        withStyle(SpanStyle(color = accent)) { append(code.substring(open + 1, close)) }
-        append(code.substring(close))
+private fun accentEach(code: String, word: String, accent: Color): AnnotatedString = buildAnnotatedString {
+    val parts = code.split(word)
+    parts.forEachIndexed { index, part ->
+        append(part)
+        if (index < parts.lastIndex) withStyle(SpanStyle(color = accent)) { append(word) }
     }
 }

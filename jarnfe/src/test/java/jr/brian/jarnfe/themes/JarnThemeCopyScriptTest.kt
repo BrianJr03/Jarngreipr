@@ -36,7 +36,7 @@ class JarnThemeCopyScriptTest {
     fun `every script line has exactly one explanation`() {
         val lines = JarnThemeCopyScript.lines(script)
         val explanations = context.resources.getStringArray(R.array.jarnfe_esde_script_lines)
-        assertEquals(22, lines.size)
+        assertEquals(6, lines.size)
         assertEquals(lines.size, explanations.size)
         assertTrue(explanations.all { it.isNotBlank() })
     }
@@ -56,7 +56,7 @@ class JarnThemeCopyScriptTest {
         listOf("rm", "mv", "rmdir", "curl", "wget", "nc", "dd", "chmod", "chown").forEach {
             assertFalse("script uses $it", it in words)
         }
-        assertTrue(script.contains("set -e"))
+        assertFalse("set -e means nothing when each line runs alone", script.contains("set -e"))
     }
 
     @Test

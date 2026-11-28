@@ -8,12 +8,17 @@ import androidx.compose.runtime.setValue
 internal enum class OnlyNameCheck { Ok, BadCharacters, TooLong, NotAName }
 
 /**
- * The optional "copy only this theme" name. The script runs as root, so the name is held to an
- * allowlist and only ever written inside the quotes of the ONLY line.
+ * The optional "copy only this theme" name. The Thor runs the script one line at a time, so the
+ * name can't sit in a variable: Jarn swaps the copy-every-theme loop line for a one-theme copy
+ * line. The script runs as root, so the name is held to an allowlist before it's written.
  */
 internal object JarnThemeOnlyName {
     const val MAX_LENGTH = 64
-    private const val PREFIX = "ONLY="
+    const val FROM = "/sdcard/Android/data/org.es_de.frontend/files/themes"
+    const val TO = "/sdcard/ES-DE/themes"
+    private const val ALL_PREFIX = "for theme in $FROM/*;"
+    private const val ONE_PREFIX = "if [ -f $FROM/"
+    private const val ONE_SUFFIX = "/capabilities.xml ]"
     private val Allowed = Regex("[A-Za-z0-9._-]+")
 
     fun check(name: String): OnlyNameCheck = when {
@@ -24,28 +29,32 @@ internal object JarnThemeOnlyName {
         else -> OnlyNameCheck.Ok
     }
 
-    /** The ONLY line as written for [name]; only call it with a name [check] accepted. */
-    fun onlyLine(name: String): String = "$PREFIX\"$name\""
+    /** The line that copies just [name]; only call it with a non-empty name [check] accepted. */
+    fun oneThemeLine(name: String): String =
+        "$ONE_PREFIX$name$ONE_SUFFIX; then cp -R $FROM/$name $TO/ && echo \"Copied $name\"; " +
+            "else echo \"No theme called $name in ES-DE's downloads. Nothing to copy.\"; fi"
 
-    fun isOnlyLine(code: String): Boolean = code.startsWith(PREFIX)
+    /** The copy line [fill] writes for [name]: the bundled loop when empty, else [oneThemeLine]. */
+    fun copyLine(script: String, name: String): String? =
+        lineNumber(script)?.let { JarnThemeCopyScript.lines(fill(script, name))[it - 1] }
 
-    /** The 1-based number of the ONLY line, or null when the script has none. */
+    fun isCopyLine(code: String): Boolean = code.startsWith(ALL_PREFIX) || code.startsWith(ONE_PREFIX)
+
+    /** The theme a one-theme copy line names, so it can be drawn in the accent colour. */
+    fun nameIn(code: String): String? =
+        if (code.startsWith(ONE_PREFIX)) code.removePrefix(ONE_PREFIX).substringBefore(ONE_SUFFIX) else null
+
+    /** The 1-based number of the copy line, the one the name changes, or null when there is none. */
     fun lineNumber(script: String): Int? =
-        JarnThemeCopyScript.lines(script).indexOfFirst(::isOnlyLine).takeIf { it >= 0 }?.plus(1)
+        JarnThemeCopyScript.lines(script).indexOfFirst(::isCopyLine).takeIf { it >= 0 }?.plus(1)
 
-    /** The lines whose behaviour the name changes, besides the ONLY line itself. */
-    fun linesUsingName(script: String): Set<Int> =
-        JarnThemeCopyScript.lines(script).withIndex()
-            .filter { (_, code) -> "\"\$ONLY\"" in code }
-            .map { it.index + 1 }
-            .toSet()
-
-    /** The script with the ONLY line replaced whole by [name] in quotes. Throws on a name [check] rejects. */
+    /** The script with its copy line swapped for one that copies only [name]. Empty keeps every theme. */
     fun fill(script: String, name: String): String {
         require(check(name) == OnlyNameCheck.Ok) { "Rejected theme name" }
-        val number = requireNotNull(lineNumber(script)) { "Script has no ONLY line" }
+        val number = requireNotNull(lineNumber(script)) { "Script has no copy line" }
+        if (name.isEmpty()) return script
         val lines = JarnThemeCopyScript.lines(script).toMutableList()
-        lines[number - 1] = onlyLine(name)
+        lines[number - 1] = oneThemeLine(name)
         val trailing = if (script.endsWith("\n")) "\n" else ""
         return lines.joinToString("\n") + trailing
     }

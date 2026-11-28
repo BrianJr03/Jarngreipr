@@ -70,30 +70,37 @@ class JarnThemeOnlyNameTest {
     }
 
     @Test
-    fun `fill replaces only the ONLY line and keeps every other byte`() {
+    fun `fill replaces only the copy line and keeps every other byte`() {
         val original = script
         val filled = JarnThemeOnlyName.fill(original, "horizon-es-de")
         val before = JarnThemeCopyScript.lines(original)
         val after = JarnThemeCopyScript.lines(filled)
         assertEquals(before.size, after.size)
-        assertEquals("ONLY=\"\"", before[3])
-        assertEquals("ONLY=\"horizon-es-de\"", after[3])
-        before.indices.filter { it != 3 }.forEach { assertEquals(before[it], after[it]) }
+        assertTrue(before[4].startsWith("for theme in "))
+        assertEquals(JarnThemeOnlyName.oneThemeLine("horizon-es-de"), after[4])
+        before.indices.filter { it != 4 }.forEach { assertEquals(before[it], after[it]) }
         assertTrue(filled.endsWith("\n"))
         assertEquals(original, JarnThemeOnlyName.fill(original, ""))
     }
 
     @Test
-    fun `the ONLY line and the lines that use it are found by content`() {
-        assertEquals(4, JarnThemeOnlyName.lineNumber(script))
-        assertEquals(setOf(11, 18), JarnThemeOnlyName.linesUsingName(script))
+    fun `the copy line is found by content, empty and filled`() {
+        assertEquals(5, JarnThemeOnlyName.lineNumber(script))
+        assertEquals(5, JarnThemeOnlyName.lineNumber(JarnThemeOnlyName.fill(script, "horizon-es-de")))
+        assertEquals(JarnThemeCopyScript.lines(script)[4], JarnThemeOnlyName.copyLine(script, ""))
+    }
+
+    @Test
+    fun `the name is read back from a one-theme line only`() {
+        assertEquals("coinops.v2", JarnThemeOnlyName.nameIn(JarnThemeOnlyName.oneThemeLine("coinops.v2")))
+        JarnThemeCopyScript.lines(script).forEach { assertEquals(null, JarnThemeOnlyName.nameIn(it)) }
     }
 
     @Test
     fun `explanations match the script line count empty and filled`() {
         val explanations = context.resources.getStringArray(R.array.jarnfe_esde_script_lines)
-        assertEquals(22, explanations.size)
-        assertEquals(22, JarnThemeCopyScript.lines(JarnThemeOnlyName.fill(script, "horizon-es-de")).size)
+        assertEquals(6, explanations.size)
+        assertEquals(6, JarnThemeCopyScript.lines(JarnThemeOnlyName.fill(script, "horizon-es-de")).size)
     }
 
     @Test

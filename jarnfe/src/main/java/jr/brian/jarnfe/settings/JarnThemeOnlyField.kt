@@ -57,7 +57,7 @@ private const val KEYBOARD_MAX_LENGTH = JarnThemeOnlyName.MAX_LENGTH + 1
 
 /**
  * "Only this theme (optional)", a normal row: D-pad passes over it, A opens the keyboard. On
- * focus it points the stage at the ONLY line, and it takes focus back as the keyboard closes.
+ * focus it points the stage at the copy line the name changes, and it takes focus back as the keyboard closes.
  */
 @Composable
 internal fun OnlyThemeRow(inline: Boolean, editor: JarnOnlyNameEditor = JarnThemeCopyScriptView.only) {
@@ -213,8 +213,10 @@ internal fun onlyProblemRes(problem: OnlyNameCheck): Int? = when (problem) {
     OnlyNameCheck.NotAName -> R.string.jarnfe_esde_script_only_dots
 }
 
-/** The single ONLY line as it will be written, for a screen without room for the whole script. */
+/** The single copy line as it will be written, for a screen without room for the whole script. */
 @Composable
 private fun OnlyLinePreview(name: String) {
-    JarnScriptCode(JarnThemeOnlyName.onlyLine(name), accentQuoted = true)
+    val bundled by rememberBundledScript()
+    val line = remember(bundled, name) { bundled?.let { JarnThemeOnlyName.copyLine(it, name) } } ?: return
+    JarnScriptCode(line, accent = name)
 }
