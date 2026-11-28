@@ -57,7 +57,14 @@ class JarnLiveWallpapersTest {
     @Test
     fun `the permanent wallpaper ids stay registered`() {
         val ids = JarnLiveWallpapers.All.map { it.id }
-        assertTrue(ids.containsAll(listOf("starstave", "ironweave", "hearthrise", "tidemark")))
+        assertTrue(ids.containsAll(listOf(
+            "starstave",
+            "ironweave",
+            "hearthrise",
+            "tidemark",
+            "tidemark_letters_a_bottom",
+            "tidemark_letters_a_right",
+        )))
     }
 
     private companion object {

@@ -89,7 +89,7 @@ class TidemarkSceneTest {
     @Test
     fun `few enough cells lift per frame on either screen`() {
         val top = crestCounts(TOP_HALF_WIDTH, 0f)
-        val bottom = crestCounts(BOTTOM_HALF_WIDTH, JARN_WALLPAPER_SCREEN_HEIGHT)
+        val bottom = crestCounts(BOTTOM_HALF_WIDTH, tidemarkOriginY(isBottomScreen = true))
         assertTrue("top max ${top.max()}", top.max() <= MAX_CREST_CELLS)
         assertTrue("bottom max ${bottom.max()}", bottom.max() <= MAX_CREST_CELLS)
         assertTrue(top.min() > 0 && bottom.min() > 0)
@@ -97,14 +97,20 @@ class TidemarkSceneTest {
 
     @Test
     fun `every cell keeps its shape and the mix is even`() {
-        assertEquals(tidemarkKind(3, 7), tidemarkKind(3, 7))
-        assertEquals(tidemarkKind(-1, -1), tidemarkKind(3, 3))
-        assertEquals(tidemarkKind(2, 5), tidemarkKind(2 + 4 * 9, 5 + 4 * 30))
-        for (i in 0 until TidemarkScene.PATTERN_SIZE) {
-            val row = (0 until TidemarkScene.PATTERN_SIZE).map { tidemarkKind(it, i) }.toSet()
-            val col = (0 until TidemarkScene.PATTERN_SIZE).map { tidemarkKind(i, it) }.toSet()
-            assertEquals(TidemarkScene.KIND_COUNT, row.size)
-            assertEquals(TidemarkScene.KIND_COUNT, col.size)
+        val shapes = TidemarkLayouts.Shapes
+        val size = shapes.size
+        assertEquals(shapes.kind(3, 7), shapes.kind(3, 7))
+        assertEquals(shapes.kind(-1, -1), shapes.kind(3, 3))
+        assertEquals(shapes.kind(2, 5), shapes.kind(2 + size * 9, 5 + size * 30))
+        val kinds = setOf(
+            TidemarkScene.KIND_CROSS,
+            TidemarkScene.KIND_TRIANGLE,
+            TidemarkScene.KIND_SQUARE,
+            TidemarkScene.KIND_CIRCLE,
+        )
+        for (i in 0 until size) {
+            assertEquals(kinds, (0 until size).map { shapes.kind(it, i) }.toSet())
+            assertEquals(kinds, (0 until size).map { shapes.kind(i, it) }.toSet())
         }
     }
 
@@ -118,24 +124,46 @@ class TidemarkSceneTest {
     }
 
     @Test
-    fun `the bottom screen continues the top screen's grid and wave`() {
-        val topLast = tidemarkLastRow(0f)
-        val bottomFirst = tidemarkFirstRow(JARN_WALLPAPER_SCREEN_HEIGHT)
-        assertEquals(topLast + 1, bottomFirst)
-        assertEquals(JARN_WALLPAPER_SCREEN_HEIGHT, tidemarkCellCenter(bottomFirst) - TidemarkScene.CELL / 2f, 0f)
-        assertEquals(0f, JARN_WALLPAPER_SCREEN_HEIGHT % TidemarkScene.TILE_SIZE % TidemarkScene.CELL, 0f)
+    fun `the bottom screen continues the top screen's grid and wave below the hinge`() {
+        val bottomTop = tidemarkOriginY(isBottomScreen = true)
+        assertEquals(0f, tidemarkOriginY(isBottomScreen = false), 0f)
+        assertEquals(JARN_WALLPAPER_SCREEN_HEIGHT + TidemarkScene.HINGE_GAP, bottomTop, 0f)
+        val bottomFirst = tidemarkFirstRow(bottomTop)
+        assertEquals(bottomTop, tidemarkCellCenter(bottomFirst) - TidemarkScene.CELL / 2f, 0f)
+        assertEquals(0f, TidemarkScene.HINGE_GAP % TidemarkScene.CELL, 0f)
 
         val phase = tidemarkPhase(3.3)
-        val out = FloatArray(tidemarkCrestCapacity(BOTTOM_HALF_WIDTH, JARN_WALLPAPER_SCREEN_HEIGHT))
-        val count = tidemarkFillCrest(phase, BOTTOM_HALF_WIDTH, JARN_WALLPAPER_SCREEN_HEIGHT, out)
+        val out = FloatArray(tidemarkCrestCapacity(BOTTOM_HALF_WIDTH, bottomTop))
+        val count = tidemarkFillCrest(TidemarkLayouts.Shapes, phase, BOTTOM_HALF_WIDTH, bottomTop, out)
+        assertTrue(count > 0)
         for (i in 0 until count) {
             val at = i * TidemarkScene.CREST_STRIDE
             val x = out[at + TidemarkScene.CREST_X]
             val y = out[at + TidemarkScene.CREST_Y]
-            assertTrue(y > JARN_WALLPAPER_SCREEN_HEIGHT)
+            assertTrue(y > bottomTop)
             val expected = tidemarkCrestAmount(tidemarkLevel(x, y, phase))
             assertEquals(expected, out[at + TidemarkScene.CREST_AMOUNT], 0f)
         }
+    }
+
+    @Test
+    fun `a crest leaving the top screen crosses the hinge before it reaches the bottom screen`() {
+        val hinge = JARN_WALLPAPER_SCREEN_HEIGHT
+        val bottomTop = tidemarkOriginY(isBottomScreen = true)
+        val crossing = TidemarkScene.HINGE_GAP * TidemarkScene.DIR_Y
+        for (x in listOf(-600f, -200f, 0f, 350f, 600f)) {
+            val phase = x * TidemarkScene.DIR_X + hinge * TidemarkScene.DIR_Y
+            assertEquals(1f, tidemarkLevel(x, hinge, phase), 0.0001f)
+            assertTrue(tidemarkLevel(x, bottomTop, phase) < TidemarkScene.CREST_START)
+            assertEquals(1f, tidemarkLevel(x, bottomTop, phase + crossing), 0.0001f)
+        }
+    }
+
+    @Test
+    fun `one frame moves the wave far less than a cell, so frame timing cannot read as a step`() {
+        val frameSeconds = 1.0 / TIDEMARK_FPS
+        val perFrame = TidemarkScene.WAVELENGTH * frameSeconds / TidemarkScene.SWELL_PERIOD_SECONDS
+        assertTrue("moves $perFrame per frame", perFrame < TidemarkScene.CELL / 10f)
     }
 
     @Test
@@ -143,13 +171,13 @@ class TidemarkSceneTest {
         val entry = JarnLiveWallpapers.fromId("tidemark")
         assertNotNull(entry)
         val label = ApplicationProvider.getApplicationContext<Application>().getString(entry!!.nameRes)
-        assertEquals("Face Buttons", label)
+        assertEquals("Face Buttons: Shapes", label)
     }
 
     private fun crestCounts(halfWidth: Float, top: Float): List<Int> {
         val out = FloatArray(tidemarkCrestCapacity(halfWidth, top))
         return (0 until 160).map { step ->
-            tidemarkFillCrest(tidemarkPhase(step * period / 160), halfWidth, top, out)
+            tidemarkFillCrest(TidemarkLayouts.Shapes, tidemarkPhase(step * period / 160), halfWidth, top, out)
         }
     }
 
