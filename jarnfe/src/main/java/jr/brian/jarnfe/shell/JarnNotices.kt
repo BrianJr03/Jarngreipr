@@ -21,12 +21,13 @@ import kotlinx.coroutines.delay
 
 private const val NOTICE_DURATION_MS = 5_000L
 
-/** [quantity] is set when [messageRes] is a plurals resource, [arg] when it takes one string. */
+/** [quantity] is set when [messageRes] is a plurals resource, [arg] (and [arg2]) when it takes strings. */
 internal data class JarnNotice(
     val messageRes: Int,
     val sequence: Long,
     val quantity: Int? = null,
     val arg: String? = null,
+    val arg2: String? = null,
 )
 
 /** Short messages that never take focus or block input. */
@@ -44,6 +45,11 @@ internal object JarnNotices {
     fun show(@StringRes messageRes: Int, arg: String) {
         sequence += 1
         current = JarnNotice(messageRes, sequence, arg = arg)
+    }
+
+    fun show(@StringRes messageRes: Int, arg: String, arg2: String) {
+        sequence += 1
+        current = JarnNotice(messageRes, sequence, arg = arg, arg2 = arg2)
     }
 
     fun showCount(@PluralsRes messageRes: Int, quantity: Int) {
@@ -82,6 +88,7 @@ internal fun BoxScope.JarnNoticeHost() {
 @Composable
 private fun noticeText(notice: JarnNotice): String = when {
     notice.quantity != null -> pluralStringResource(notice.messageRes, notice.quantity, notice.quantity)
+    notice.arg != null && notice.arg2 != null -> stringResource(notice.messageRes, notice.arg, notice.arg2)
     notice.arg != null -> stringResource(notice.messageRes, notice.arg)
     else -> stringResource(notice.messageRes)
 }
