@@ -25,7 +25,9 @@ private const val PREVIEW_SHELF_ITEMS = SHELF_NEIGHBORS * 2 + 1
 /**
  * A still shelf at the real sizes and dimming, for the Settings preview. It never takes focus or
  * input. [items] may be empty, in which case [art] draws placeholders for null. The centered card
- * shrinks to stay within [maxCardHeight] when one is given, and a theme passes its own [geometry].
+ * shrinks to stay within [maxCardHeight] when one is given, and a theme passes its own [geometry],
+ * whose item box is sized against [maxCardHeight] as the shelf height. [card] draws one item; without
+ * it [art] sits on a card.
  */
 @Composable
 internal fun <T : Any> LibraryShelfPreview(
@@ -34,16 +36,22 @@ internal fun <T : Any> LibraryShelfPreview(
     description: (T?) -> String,
     maxCardHeight: Dp = Dp.Unspecified,
     geometry: LibraryShelfGeometry = kind.geometry,
+    card: (@Composable (T?, LibraryShelfSlotCard) -> Unit)? = null,
     art: @Composable BoxScope.(T?) -> Unit,
 ) {
     val shown: List<T?> = items.take(PREVIEW_SHELF_ITEMS).ifEmpty { List(PREVIEW_SHELF_ITEMS) { null } }
     val center = (shown.size - 1) / 2
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullWidth = maxWidth * geometry.widthFraction
-        val cardWidth = if (maxCardHeight.isSpecified) minOf(fullWidth, maxCardHeight * geometry.aspectRatio) else fullWidth
+        val aspect = if (maxCardHeight.isSpecified) {
+            geometry.cardAspect(maxWidth.value, maxCardHeight.value, narrow = false)
+        } else {
+            geometry.aspectRatio
+        }
+        val cardWidth = if (maxCardHeight.isSpecified) minOf(fullWidth, maxCardHeight * aspect) else fullWidth
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val cardPx = with(LocalDensity.current) { cardWidth.toPx() }
-        Box(Modifier.fillMaxWidth().height(cardWidth / geometry.aspectRatio)) {
+        Box(Modifier.fillMaxWidth().height(cardWidth / aspect)) {
             shown.forEachIndexed { index, item ->
                 val distance = index - center
                 val x = shelfSlotX(distance, widthPx, geometry, cardPx).roundToInt()
@@ -59,15 +67,14 @@ internal fun <T : Any> LibraryShelfPreview(
                         }
                         .width(cardWidth),
                 ) {
-                    LibraryShelfCard(
-                        LibraryShelfSlotCard(
-                            aspectRatio = geometry.aspectRatio,
-                            modifier = Modifier.focusProperties { canFocus = false },
-                            onClick = {},
-                            description = description(item),
-                            artAlpha = { shelfArtAlpha(shelfSlotAlpha(distance)) },
-                        ),
-                    ) { art(item) }
+                    val slot = LibraryShelfSlotCard(
+                        aspectRatio = aspect,
+                        modifier = Modifier.focusProperties { canFocus = false },
+                        onClick = {},
+                        description = description(item),
+                        artAlpha = { shelfArtAlpha(shelfSlotAlpha(distance)) },
+                    )
+                    if (card != null) card(item, slot) else LibraryShelfCard(slot) { art(item) }
                 }
             }
         }

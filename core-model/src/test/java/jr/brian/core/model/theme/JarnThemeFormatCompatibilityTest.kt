@@ -200,6 +200,25 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1ThemeArt, JarnThemeFormat.encode(spec))
     }
 
+    /** Added with #584: a shelf's centered item box. */
+    private val schema1ItemSize = """
+        {"schema":1,"meta":{"name":"Item box"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "itemSize":{"width":0.2,"height":0.5}}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 shelf item size decodes and re-encodes byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1ItemSize) as JarnThemeDecodeResult.Decoded).spec
+        val shelf = spec.views[ThemeView.Games]!!.primary as ThemePrimary.Shelf
+
+        assertEquals(ThemeSize(0.2f, 0.5f), shelf.itemSize)
+        assertEquals(null, (decodeGolden().views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf).itemSize)
+        assertEquals(schema1ItemSize, JarnThemeFormat.encode(spec))
+    }
+
     @Test
     fun `the golden schema 1 theme has no narrow patch`() {
         assertEquals(null, decodeGolden().views[ThemeView.Systems]?.narrow)
