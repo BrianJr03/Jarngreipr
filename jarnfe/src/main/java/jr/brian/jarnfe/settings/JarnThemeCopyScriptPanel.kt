@@ -72,6 +72,7 @@ private val SafetyItems = listOf(
 
 private const val STEPS_KEY = "steps"
 private const val ONLY_KEY = "only"
+private const val THOR_KEY = "thor"
 
 /**
  * Copy ES-DE themes: the safety block, then the bundled script a line at a time, each with its
@@ -219,6 +220,7 @@ private fun CopyScriptList(
     inline: Boolean,
     modifier: Modifier,
 ) {
+    val thorSettings = rememberThorSettingsAvailable()
     JarnRevealLazyItems(focus.list) {
         LazyColumn(
             state = focus.list,
@@ -230,6 +232,7 @@ private fun CopyScriptList(
             if (lines.isEmpty()) item(key = "loading") { UtilityNote(stringResource(R.string.jarnfe_utilities_loading)) }
             items(lines, key = { it.number }) { line -> ScriptLineRow(line, inline) }
             if (saved != null) item(key = STEPS_KEY) { RunSteps(saved.fileName, Modifier.focusRequester(focus.steps)) }
+            if (saved != null && thorSettings) item(key = THOR_KEY) { OpenThorSettingsRow(stepsOnDeck = !inline) }
         }
     }
 }
