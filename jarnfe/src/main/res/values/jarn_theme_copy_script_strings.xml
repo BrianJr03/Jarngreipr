@@ -55,6 +55,10 @@
     <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
     <string name="jarnfe_esde_script_step_3">Wait until it says Done. Big themes can take a few minutes.</string>
     <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
+    <string name="jarnfe_esde_script_open_thor">Open Thor settings</string>
+    <string name="jarnfe_esde_script_open_thor_hint">Scroll down to Advanced Settings, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_open_thor_hint_top">Opens on the top screen. Scroll down to Advanced Settings, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_open_thor_failed">Couldn\'t open Thor settings. Follow the steps to find it.</string>
 
     <string name="jarnfe_esde_script_only_label">Only this theme (optional)</string>
     <string name="jarnfe_esde_script_only_hint_empty">Leave empty to copy every theme</string>
