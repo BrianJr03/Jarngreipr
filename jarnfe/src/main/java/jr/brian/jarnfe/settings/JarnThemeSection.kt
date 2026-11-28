@@ -34,6 +34,7 @@ import jr.brian.jarnfe.themes.rememberSavedThemeChoice
 
 private val ThemeCardHeight = 224.dp
 private const val THEME_BLURB_LINES = 3
+private const val ESDE_NAME_LINES = 2
 
 /**
  * Look > Layout: the layout cards (imports from ES-DE grouped under the rest), a row per view that can override the layout, then Continue
@@ -95,17 +96,25 @@ internal fun JarnThemeCardGrid(
     }
 }
 
+/**
+ * An ES-DE import shows the theme itself and up to two lines of its name. Its group header says
+ * once that these have their own colors, so the card leaves that note out.
+ */
 @Composable
 private fun JarnThemeCard(option: JarnThemeOption, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val entry = option.entry
     JarnChoiceCard(
-        name = option.entry.displayName(),
+        name = entry.displayName(),
         chosen = option.chosen,
         onClick = onClick,
         modifier = modifier,
-        supporting = stringResource(option.entry.blurb),
+        supporting = stringResource(entry.blurb).takeUnless { entry.fromEsde && entry.ownColors },
         supportingLines = THEME_BLURB_LINES,
+        nameLines = if (entry.fromEsde) ESDE_NAME_LINES else 1,
         height = ThemeCardHeight,
-    ) { JarnThemeSketch(option.entry) }
+    ) {
+        if (entry.fromEsde) JarnEsdeThemeThumbnail(entry) else JarnThemeSketch(entry)
+    }
 }
 
 @Composable

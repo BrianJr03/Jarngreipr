@@ -28,5 +28,6 @@
     <string name="jarnfe_theme_delete_keep">Keep it</string>
     <string name="jarnfe_theme_esde_group">From ES-DE (%1$d)</string>
     <string name="jarnfe_theme_esde_group_hint">Layouts you brought over from your ES-DE themes</string>
+    <string name="jarnfe_theme_esde_group_hint_own_colors">Layouts you brought over from your ES-DE themes. They have their own colors, so Command Panel colors won\'t match.</string>
     <string name="jarnfe_theme_delete_failed">Couldn\'t delete that layout. Try again.</string>
 </resources>

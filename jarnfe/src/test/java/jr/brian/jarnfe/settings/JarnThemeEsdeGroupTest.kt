@@ -18,7 +18,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ApplicationProvider
+import jr.brian.core.model.theme.ThemeSystemArt
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.jarnfe.R
+import java.io.File
+import java.nio.file.Files
 import jr.brian.jarnfe.library.LibraryBuiltInTheme
 import jr.brian.jarnfe.library.LibraryBuiltInThemes
 import jr.brian.jarnfe.themes.JarnThemeChoice
@@ -44,9 +50,24 @@ class JarnThemeEsdeGroupTest {
     private val focus = JarnThemeCardFocus()
     private lateinit var deleteState: JarnThemeDeleteState
 
-    private fun option(id: String, name: String, fromEsde: Boolean, chosen: Boolean = false): JarnThemeOption {
-        val spec = LibraryBuiltInThemes.Grid.spec.let { it.copy(meta = it.meta.copy(name = name)) }
-        val entry = JarnThemeEntry(id = id, kind = JarnThemeKind.Imported, theme = LibraryBuiltInTheme(spec), fromEsde = fromEsde)
+    private fun option(
+        id: String,
+        name: String,
+        fromEsde: Boolean,
+        chosen: Boolean = false,
+        ownColors: Boolean = false,
+        systemArt: Map<String, ThemeSystemArt> = emptyMap(),
+        themeDir: File? = null,
+    ): JarnThemeOption {
+        val spec = LibraryBuiltInThemes.Grid.spec.let { it.copy(meta = it.meta.copy(name = name), systemArt = systemArt) }
+        val entry = JarnThemeEntry(
+            id = id,
+            kind = JarnThemeKind.Imported,
+            theme = LibraryBuiltInTheme(spec),
+            ownColors = ownColors,
+            themeDir = themeDir,
+            fromEsde = fromEsde,
+        )
         return JarnThemeOption(entry, JarnThemeChoice(entry), chosen = chosen)
     }
 
@@ -154,4 +175,23 @@ class JarnThemeEsdeGroupTest {
         rule.onNodeWithText("From ES-DE (1)").assertDoesNotExist()
         rule.onNodeWithText("Mine").assertIsFocused()
     }
+
+    @Test
+    fun `ES-DE cards show the theme's own art and leave the own-colors note to the header`() {
+        val dir = Files.createTempDirectory("esde-thumb").toFile()
+        val art = mapOf("n64" to ThemeSystemArt(logo = "logos/n64.png", background = "bg/n64.jpg"))
+        val list = mutableStateListOf(
+            option("mine", "Mine", fromEsde = false),
+            option("shinretro", "shinretro (Revisited) by Jarn", fromEsde = true, ownColors = true, systemArt = art, themeDir = dir),
+        )
+        show(list)
+        rule.onNodeWithText(string(R.string.jarnfe_theme_esde_group_hint_own_colors)).assertExists()
+        rule.onNodeWithText("From ES-DE (1)").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("shinretro (Revisited) by Jarn").assertExists()
+        rule.onNodeWithTag(ESDE_THUMBNAIL_TAG + "shinretro", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText(string(R.string.jarnfe_theme_own_colors_blurb)).assertDoesNotExist()
+    }
+
+    private fun string(id: Int) = ApplicationProvider.getApplicationContext<Application>().getString(id)
 }
