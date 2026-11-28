@@ -65,6 +65,27 @@ class LibraryTemplateBrowseFitTest {
         assertTrue((CoverGridSystems.forArea(1920, systemsHeight).primary as ThemePrimary.Grid).columns == 3)
     }
 
+    /**
+     * #584: the centered cover fills most of the shelf. The outer neighbors stay on a wide screen,
+     * and on a narrow one at least half of the one peeking neighbor does.
+     */
+    @Test
+    fun `Big shelf covers fill the games shelf on both Thor screens`() {
+        widths.forEach { width ->
+            val primary = BigShelfGames.forArea(width, gamesHeight).primary as ThemePrimary.Shelf
+            val box = resolveThemeView(BigShelfGames, ThemeScreen(width, gamesHeight)).primary.toDp()
+            val geometry = libraryShelfGeometry(primary, LibraryShelfKind.Games)
+            val narrow = box.w < SHELF_NARROW_WIDTH.value
+            val fit = shelfFit(box.w, box.h, geometry, narrow, space.focusEdge.value, SHELF_NO_CAPTION)
+            assertTrue("$width: card ${fit.cardHeight}dp of ${box.h}dp", fit.cardHeight >= box.h * 0.8f)
+
+            val outer = shelfSlotX(primary.itemsAfter, box.w, geometry, fit.cardWidth, shelfMinGap(fit.cardWidth, fit.cardHeight))
+            val reach = outer + if (narrow) 0f else fit.cardWidth * geometry.neighborScale / 2
+            val screenHalf = width / density / 2
+            assertTrue("$width: outer neighbor reaches ${reach}dp of $screenHalf", reach <= screenHalf)
+        }
+    }
+
     @Test
     fun `the Continue playing strip fits the band systems views keep clear`() {
         assertTrue(stripBottomPx <= (LIBRARY_HEADER_BAND * systemsHeight).toInt())

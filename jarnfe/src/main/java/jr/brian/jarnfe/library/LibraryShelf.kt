@@ -203,6 +203,7 @@ internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, f
     val cardWidth: Dp = fit.cardWidth.dp
     val cardHeight: Dp = fit.cardHeight.dp
     val centerY: Dp = fit.centerY.dp
+    val aspectRatio: Float = fit.aspectRatio
 
     /** Room for the centered card's focus border, so it never reaches a neighbor. */
     val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight).dp
@@ -333,7 +334,7 @@ private fun BoxScope.ShelfSlot(
     ) {
         card(
             LibraryShelfSlotCard(
-                aspectRatio = geometry.aspectRatio,
+                aspectRatio = metrics.aspectRatio,
                 modifier = modifier,
                 onClick = onClick,
                 description = description,

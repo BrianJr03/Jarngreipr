@@ -25,19 +25,29 @@ internal val LibraryShelfKind.themeView: ThemeView
 /**
  * The shelf geometry for a theme's shelf. Neighbor counts and captions always come from [primary];
  * the rest comes from [pinned] when set, otherwise from [kind]'s own geometry with neighbors
- * scaled to one over [ThemePrimary.Shelf.focusedScale].
+ * scaled to one over [ThemePrimary.Shelf.focusedScale] and the card sized by
+ * [ThemePrimary.Shelf.itemSize] when it has one.
  */
 internal fun libraryShelfGeometry(
     primary: ThemePrimary.Shelf,
     kind: LibraryShelfKind,
     pinned: LibraryShelfGeometry? = null,
 ): LibraryShelfGeometry {
-    val base = pinned ?: kind.geometry.copy(neighborScale = 1f / primary.focusedScale)
+    val base = pinned ?: kind.geometry.copy(neighborScale = 1f / primary.focusedScale).sizedBy(primary)
     return base.copy(
         neighborsBefore = primary.itemsBefore,
         neighborsAfter = primary.itemsAfter,
         showsCaption = primary.showTitle,
     )
+}
+
+/** The card as [primary]'s item size over its box; an unusable size or box keeps this geometry. */
+private fun LibraryShelfGeometry.sizedBy(primary: ThemePrimary.Shelf): LibraryShelfGeometry {
+    val item = primary.itemSize ?: return this
+    val box = primary.box
+    val fractions = listOf(item.width, item.height, box.width, box.height)
+    if (fractions.any { !it.isFinite() || it <= 0f }) return this
+    return copy(widthFraction = item.width / box.width, heightFraction = item.height / box.height)
 }
 
 /**

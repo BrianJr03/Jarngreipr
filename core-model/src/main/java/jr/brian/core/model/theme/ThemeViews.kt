@@ -46,6 +46,16 @@ data class ThemeRect(
     val originY: Float = 0f,
 )
 
+/**
+ * A width and height in screen fractions, 0 to 1 on both axes: a [ThemeRect] without a position.
+ * ES-DE's normalized item sizes map onto it as they are.
+ */
+@Serializable
+data class ThemeSize(
+    val width: Float,
+    val height: Float,
+)
+
 @Serializable
 enum class ThemeAxis {
     @SerialName("horizontal") Horizontal,
@@ -68,6 +78,13 @@ sealed interface ThemePrimary {
     val box: ThemeRect
     val art: ThemePicture?
 
+    /**
+     * A row with the focused item large in the center. [itemSize] is the centered item's box in
+     * screen fractions, like [box]: each item's art fits inside it keeping its own shape, neighbors
+     * are that box over [focusedScale], and a box taller than the shelf has room for shrinks to fit,
+     * keeping its shape. A narrow screen still widens it so one neighbor peeks each side. Null
+     * keeps Jarn's own card for the view.
+     */
     @Serializable
     @SerialName("shelf")
     data class Shelf(
@@ -78,6 +95,7 @@ sealed interface ThemePrimary {
         val itemsAfter: Int = 2,
         val focusedScale: Float = 1.2f,
         val showTitle: Boolean = true,
+        val itemSize: ThemeSize? = null,
     ) : ThemePrimary
 
     @Serializable

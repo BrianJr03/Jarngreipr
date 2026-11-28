@@ -36,6 +36,8 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * [widthFraction] wide, neighbors are scaled by [neighborScale], [neighborsBefore] and
  * [neighborsAfter] show on each side, and the card sits near [centerY] of the shelf height.
  * [showsCaption] off drops the lines under the centered card whatever the content asks for.
+ * With [heightFraction] the card is a box that tall, as a fraction of the shelf height, and its
+ * shape follows from the shelf's size instead of [aspectRatio].
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -47,7 +49,15 @@ internal data class LibraryShelfGeometry(
     val neighborsAfter: Int = SHELF_NEIGHBORS,
     val centerY: Float = SHELF_CENTER_Y,
     val showsCaption: Boolean = true,
+    val heightFraction: Float? = null,
 ) {
+    /** The card's width over height on a [width] by [height] shelf. */
+    fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {
+        val boxHeight = heightFraction?.let { height * it } ?: return aspectRatio
+        val boxWidth = width * cardWidthFraction(narrow)
+        return if (boxHeight > 0f && boxWidth > 0f) boxWidth / boxHeight else aspectRatio
+    }
+
     fun cardWidthFraction(narrow: Boolean): Float =
         if (narrow) widthFraction * SHELF_NARROW_GROWTH else widthFraction
 }
@@ -160,7 +170,7 @@ internal fun shelfBadgeLetter(title: String): String {
 }
 
 /** Where the centered card sits, in the same unit as the shelf size passed to [shelfFit]. */
-internal data class ShelfFit(val cardWidth: Float, val cardHeight: Float, val centerY: Float)
+internal data class ShelfFit(val cardWidth: Float, val cardHeight: Float, val centerY: Float, val aspectRatio: Float)
 
 /**
  * Fits the card into whatever height is left, for example under the Continue playing card.
@@ -177,9 +187,10 @@ internal fun shelfFit(
     captionReserve: Float,
 ): ShelfFit {
     val area = (height - topMargin - captionReserve).coerceAtLeast(0f)
-    val cardHeight = minOf(width * geometry.cardWidthFraction(narrow) / geometry.aspectRatio, area)
+    val aspect = geometry.cardAspect(width, height, narrow)
+    val cardHeight = minOf(width * geometry.cardWidthFraction(narrow) / aspect, area)
     val highest = topMargin + cardHeight / 2
     val lowest = topMargin + area - cardHeight / 2
     val centerY = (height * geometry.centerY).coerceIn(highest, maxOf(highest, lowest))
-    return ShelfFit(cardHeight * geometry.aspectRatio, cardHeight, centerY)
+    return ShelfFit(cardHeight * aspect, cardHeight, centerY, aspect)
 }

@@ -31,7 +31,9 @@ import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.JarnLibrarySystem
 import jr.brian.jarnfe.library.LibraryCoverArt
 import jr.brian.jarnfe.library.LibraryGameTile
+import jr.brian.jarnfe.library.LibraryShelfCard
 import jr.brian.jarnfe.library.LibraryShelfKind
+import jr.brian.jarnfe.library.LibraryShelfSlotCard
 import jr.brian.jarnfe.library.LibraryShelfPreview
 import jr.brian.jarnfe.library.LibrarySystemArt
 import jr.brian.jarnfe.library.LibrarySystemCard
@@ -120,10 +122,26 @@ private fun PreviewTemplateShelf(primary: ThemePrimary.Shelf, entry: JarnThemeEn
             }
         } else {
             val placeholder = stringResource(R.string.jarnfe_settings_preview_game)
-            LibraryShelfPreview(items.games, kind, { it?.title ?: placeholder }, maxHeight, geometry) { game ->
-                game?.let { LibraryCoverArt(it) }
-            }
+            LibraryShelfPreview(
+                items = items.games,
+                kind = kind,
+                description = { it?.title ?: placeholder },
+                maxCardHeight = maxHeight,
+                geometry = geometry,
+                art = { game -> game?.let { LibraryCoverArt(it) } },
+                card = { game, slot -> PreviewShelfGame(game, slot) },
+            )
         }
+    }
+}
+
+/** A game takes its cover's own shape in the slot, as on the real shelf; a placeholder keeps the card. */
+@Composable
+private fun PreviewShelfGame(game: JarnLibraryGame?, slot: LibraryShelfSlotCard) {
+    if (game == null) {
+        LibraryShelfCard(slot) {}
+    } else {
+        LibraryGameTile(game, slot.onClick, slot.modifier.fillMaxWidth(), slot.aspectRatio, slot.artAlpha)
     }
 }
 
