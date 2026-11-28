@@ -34,6 +34,8 @@ private const val FULL_TURN = 360f
 private const val ROTATION_SLACK = 0.5f
 private const val ORIGIN_START = 0.25f
 private const val ORIGIN_END = 0.75f
+/** Words in a per-system picture's name or path that mark the theme's own decoration, not system art. */
+private val DECOR_WORDS = listOf("controller", "handheld", "outline", "console", "cabinet", "device", "hardware")
 
 /** Translates one ES-DE secondary element into a Jarn layer, or reports why it can't. */
 internal class EsdeLayerTranslator(
@@ -158,8 +160,9 @@ internal class EsdeLayerTranslator(
 
     /**
      * A file in the theme. One that changes per system becomes Jarn's own system art, except a
-     * large overlay drawn over other parts (a cabinet frame), which Jarn's art can't stand in for:
-     * that one leaves the slot to the element's static `default`.
+     * large overlay drawn over other parts (a cabinet frame) or a per-system decoration (controller
+     * outlines, handhelds), which Jarn's art can't stand in for: those leave the slot to the
+     * element's static `default`.
      */
     private fun staticPicture(element: EsdeElementAcrossSystems, property: String, rect: ThemeRect): ThemePicture? {
         val path = element.props[property]?.ifBlank { null } ?: return null
@@ -175,13 +178,14 @@ internal class EsdeLayerTranslator(
         return report.asset(themeFilePath(path))
     }
 
-    /** Logos by name, backgrounds by name or as a full-screen picture under everything smaller; null for an overlay. */
+    /** Logos by name, backgrounds by name or as a full-screen picture under everything smaller; null for an overlay or decoration. */
     private fun systemArtFor(element: EsdeElementAcrossSystems, path: String, rect: ThemeRect): SystemArtKind? {
         val name = element.key.name.lowercase()
         val large = rect.width * rect.height >= BACKGROUND_AREA
         return when {
             "logo" in name || "logo" in path.lowercase() -> SystemArtKind.Logo
             ("background" in name || "backdrop" in name) && "overlay" !in name -> SystemArtKind.Background
+            DECOR_WORDS.any { it in name || it in path.lowercase() } -> null
             large && isUnderEverythingSmaller(element) -> SystemArtKind.Background
             large -> null
             else -> SystemArtKind.Art

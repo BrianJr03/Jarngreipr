@@ -155,7 +155,7 @@ object EsdeThemeTranslator {
         val primaries = elements.filter { it.key.type in PRIMARY_TYPES && it.bool("visible") != false }
         val primaryElement = primaries.firstOrNull()
         primaries.drop(1).forEach { report.notUsed(view, it.key, EsdeTranslationNote.ExtraPrimary) }
-        val primary = primaryElement?.let { primaryOf(it, view, aspect, report) }
+        val primary = primaryElement?.let { primaryOf(it, view, aspect, report, elements) }
         if (primary == null) {
             report.notUsed(view, null, EsdeTranslationNote.NoPrimary)
             return null
@@ -172,21 +172,29 @@ object EsdeThemeTranslator {
         return ViewSpec(primary = primary.keptOnScreen(view, primaryElement.key, report), layers = arranged.sortedBy { it.z })
     }
 
-    private fun primaryOf(element: EsdeElementAcrossSystems, view: EsdeView, aspect: Float, report: EsdeReportBuilder): ThemePrimary =
-        when (element.key.type) {
-            "carousel" -> shelfOf(element, view, report)
-            "grid" -> gridOf(element, view, aspect, report)
+    private fun primaryOf(
+        element: EsdeElementAcrossSystems,
+        view: EsdeView,
+        aspect: Float,
+        report: EsdeReportBuilder,
+        elements: List<EsdeElementAcrossSystems>,
+    ): ThemePrimary {
+        val artwork = view == EsdeView.System && isEsdeArtworkCarousel(element.props["staticImage"], elements.map { it.key to it.props })
+        return when (element.key.type) {
+            "carousel" -> shelfOf(element, view, report, artwork)
+            "grid" -> gridOf(element, view, aspect, report, artwork)
             else -> textListOf(element)
         }
+    }
 
-    private fun shelfOf(element: EsdeElementAcrossSystems, view: EsdeView, report: EsdeReportBuilder): ThemePrimary.Shelf {
+    private fun shelfOf(element: EsdeElementAcrossSystems, view: EsdeView, report: EsdeReportBuilder, artwork: Boolean): ThemePrimary.Shelf {
         val type = element.props["type"]?.trim().orEmpty()
         if (type.endsWith("Wheel")) report.adjusted(view, element.key, EsdeTranslationNote.WheelAsShelf)
         val maxItems = element.float("maxItemCount") ?: DEFAULT_MAX_ITEMS
         val side = ((maxItems - 1f) / 2f).toInt().coerceAtLeast(1)
         val axis = if (type.startsWith("vertical")) ThemeAxis.Vertical else ThemeAxis.Horizontal
         val scale = (element.float("itemScale") ?: DEFAULT_ITEM_SCALE).coerceIn(1f, MAX_FOCUSED_SCALE)
-        val art = primaryArt(element, view, report)
+        val art = primaryArt(element, view, report, artwork)
         // ES-DE shows an item's name only when it has no picture, so a shelf of art has no captions.
         val showTitle = art == null
         val box = element.rect(DefaultCarouselBox.width to DefaultCarouselBox.height).rect.withDefaultPos(element, DefaultCarouselBox)
@@ -255,14 +263,20 @@ object EsdeThemeTranslator {
         return copy(y = top + originY * needed, height = needed)
     }
 
-    private fun gridOf(element: EsdeElementAcrossSystems, view: EsdeView, aspect: Float, report: EsdeReportBuilder): ThemePrimary.Grid {
+    private fun gridOf(
+        element: EsdeElementAcrossSystems,
+        view: EsdeView,
+        aspect: Float,
+        report: EsdeReportBuilder,
+        artwork: Boolean,
+    ): ThemePrimary.Grid {
         val box = element.rect(DefaultBox.width to DefaultBox.height).rect.withDefaultPos(element, DefaultBox)
         val (itemWidth, itemHeight) = element.pair("itemSize") ?: (DEFAULT_GRID_ITEM_WIDTH to DEFAULT_GRID_ITEM_HEIGHT)
         val spacing = element.pair("itemSpacing")?.first ?: DEFAULT_GRID_SPACING
         val columns = (box.width / (itemWidth + spacing).coerceAtLeast(0.01f)).roundToInt()
         return ThemePrimary.Grid(
             box = box,
-            art = primaryArt(element, view, report),
+            art = primaryArt(element, view, report, artwork),
             columns = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
             itemAspect = if (itemHeight > 0f) itemWidth * aspect / itemHeight else 1f,
             spacing = (spacing / box.width).coerceIn(0f, 1f),
@@ -285,13 +299,16 @@ object EsdeThemeTranslator {
     private fun ThemeRect.withDefaultPos(element: EsdeElementAcrossSystems, default: ThemeRect): ThemeRect =
         if (element.props["pos"] == null && element.props["size"] == null) default else this
 
-    /** Games show their imageType; systems show a static image, which per system means Jarn's own logo. */
-    private fun primaryArt(element: EsdeElementAcrossSystems, view: EsdeView, report: EsdeReportBuilder): ThemePicture? {
+    /**
+     * Games show their imageType; systems show a static image, which per system means the
+     * system's logo, or its art when the carousel shows artwork beside a logo of its own.
+     */
+    private fun primaryArt(element: EsdeElementAcrossSystems, view: EsdeView, report: EsdeReportBuilder, artwork: Boolean): ThemePicture? {
         mediaKindsOf(element.props["imageType"]).firstOrNull { it != null }?.let { return ThemePicture.GameMedia(it) }
         val path = element.props["staticImage"]?.ifBlank { null } ?: return null
         if (element.varies("staticImage")) {
             report.adjusted(view, element.key, EsdeTranslationNote.PerSystemFileAsSystemArt)
-            return ThemePicture.SystemArt(SystemArtKind.Logo)
+            return ThemePicture.SystemArt(if (artwork) SystemArtKind.Art else SystemArtKind.Logo)
         }
         return report.asset(themeFilePath(path))
     }

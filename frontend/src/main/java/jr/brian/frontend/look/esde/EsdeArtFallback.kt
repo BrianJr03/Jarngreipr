@@ -4,8 +4,23 @@ import jr.brian.frontend.library.systems.SystemCatalog
 import jr.brian.frontend.library.systems.SystemDef
 
 private const val FULL_SCREEN = "1 1"
-private val LOGO_NAMES = setOf("logo", "systemlogo")
+private val LOGO_NAMES = setOf("logo", "systemlogo", "syslogo", "consolelogo", "platformlogo", "gamesystemlogo", "logosystem")
 private val BACKGROUND_NAMES = setOf("background", "backdrop", "systembackground")
+
+/** An image named as the system's logo: `logo`, `system-logo`, `Syslogo`, `systemlogo2`. */
+internal fun isEsdeLogoName(name: String): Boolean =
+    name.lowercase().filter(Char::isLetterOrDigit).trimEnd(Char::isDigit) in LOGO_NAMES
+
+/**
+ * A system carousel showing artwork rather than logos: its per-system picture isn't a logo file
+ * and the view has its own logo image beside it (Horizon, shinretro).
+ */
+internal fun isEsdeArtworkCarousel(staticImage: String?, systemView: List<Pair<EsdeElementKey, Map<String, String>>>): Boolean {
+    if (staticImage.isNullOrBlank() || "logo" in staticImage.lowercase()) return false
+    return systemView.any { (key, props) ->
+        key.type == "image" && isEsdeLogoName(key.name) && props["path"]?.let { it.isNotBlank() && it != staticImage } == true
+    }
+}
 
 /**
  * ES-DE system folders that are a variant of another system (hacks, regional sets). When the
@@ -37,6 +52,7 @@ internal object EsdeArtFallback {
     fun systemArt(model: EsdeThemeModel, catalog: SystemCatalog): Pair<List<EsdeSystemArtCandidates>, List<String>> {
         val unknown = mutableListOf<String>()
         val sharedFills = model.sharedTintedPaths()
+        val sharedFiles = model.sharedImagePaths()
         val art = model.systems.values.mapNotNull { system ->
             val ref = system.system
             val def = catalog.findByFolderAlias(ref.name) ?: catalog.findByFolderAlias(ref.theme)
@@ -51,7 +67,7 @@ internal object EsdeArtFallback {
                 jarnSystemId = target.id,
                 esdeName = ref.name,
                 logo = own.logoPaths().withParent(ref, parent?.first),
-                background = own.backgroundPaths(sharedFills).withParent(ref, parent?.first),
+                background = own.backgroundPaths(sharedFills, sharedFiles).withParent(ref, parent?.first),
             )
         }
         return art to unknown
@@ -79,17 +95,33 @@ internal object EsdeArtFallback {
         views[view]?.elements.orEmpty().map { (key, props) -> EsdeElement(view, key, props) }
     }
 
-    private fun List<EsdeElement>.logoPaths(): List<String> = (
-        filter { it.view == EsdeView.System && it.key.type == "carousel" }.mapNotNull { it.props["staticImage"] } +
-            filter { it.key.type == "image" && it.key.name.lowercase() in LOGO_NAMES }.mapNotNull { it.props["path"] } +
-            filter { it.key.type == "carousel" }.mapNotNull { it.props["defaultImage"] }
-        ).distinct()
+    /** The theme's own logo images first, then a logo carousel's pictures; an artwork carousel's pictures are backgrounds. */
+    private fun List<EsdeElement>.logoPaths(): List<String> {
+        val carousels = filter { it.key.type == "carousel" && !isArtworkCarousel(it) }
+        return (
+            filter { it.key.type == "image" && isEsdeLogoName(it.key.name) }.mapNotNull { it.props["path"] } +
+                carousels.filter { it.view == EsdeView.System }.mapNotNull { it.props["staticImage"] } +
+                carousels.mapNotNull { it.props["defaultImage"] }
+            ).distinct()
+    }
 
-    /** Background names first, then full-screen images; a tinted file every system shares is a fill, not art. */
-    private fun List<EsdeElement>.backgroundPaths(sharedFills: Set<String>): List<String> = (
-        filter { it.key.type == "image" && it.key.name.lowercase() in BACKGROUND_NAMES }.mapNotNull { it.props["path"] } +
-            filter { it.key.type == "image" && it.props["size"] == FULL_SCREEN && isUnderEverythingSmaller(it) }.mapNotNull { it.props["path"] }
-        ).distinct().filterNot { it in sharedFills }
+    /**
+     * Background names first, then full-screen images, then an artwork carousel's pictures. A file
+     * every system shares comes after those, and a tinted one every system shares is a fill, not art.
+     */
+    private fun List<EsdeElement>.backgroundPaths(sharedFills: Set<String>, sharedFiles: Set<String>): List<String> {
+        val pictures = (
+            filter { it.key.type == "image" && it.key.name.lowercase() in BACKGROUND_NAMES }.mapNotNull { it.props["path"] } +
+                filter { it.key.type == "image" && it.props["size"] == FULL_SCREEN && isUnderEverythingSmaller(it) }.mapNotNull { it.props["path"] }
+            ).distinct().filterNot { it in sharedFills }
+        val (own, shared) = pictures.partition { it !in sharedFiles }
+        val artwork = filter { it.key.type == "carousel" && isArtworkCarousel(it) }
+            .flatMap { listOfNotNull(it.props["staticImage"], it.props["defaultImage"]) }
+        return (own + artwork + shared).distinct()
+    }
+
+    private fun List<EsdeElement>.isArtworkCarousel(carousel: EsdeElement): Boolean =
+        isEsdeArtworkCarousel(carousel.props["staticImage"], filter { it.view == EsdeView.System }.map { it.key to it.props })
 
     /** A full-screen picture with smaller parts under it (a cabinet frame over a video) is an overlay, not a background. */
     private fun List<EsdeElement>.isUnderEverythingSmaller(element: EsdeElement): Boolean {
@@ -107,6 +139,18 @@ internal object EsdeArtFallback {
         .values
         .mapNotNull { group -> group.mapNotNull { it.props["path"] }.distinct().singleOrNull() }
         .toSet()
+
+    /** Image paths that are the same file on every system, when there is more than one system. */
+    private fun EsdeThemeModel.sharedImagePaths(): Set<String> {
+        if (systems.size < 2) return emptySet()
+        return allElements()
+            .filter { it.key.type == "image" }
+            .groupBy { it.view to it.key }
+            .values
+            .filter { it.size == systems.size }
+            .mapNotNull { group -> group.mapNotNull { it.props["path"] }.takeIf { it.size == group.size }?.distinct()?.singleOrNull() }
+            .toSet()
+    }
 
     private fun List<EsdeElement>.fontPaths(): List<String> = mapNotNull { it.props["fontPath"] }
 
