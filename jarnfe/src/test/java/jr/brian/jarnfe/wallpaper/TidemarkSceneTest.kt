@@ -97,14 +97,20 @@ class TidemarkSceneTest {
 
     @Test
     fun `every cell keeps its shape and the mix is even`() {
-        assertEquals(tidemarkKind(3, 7), tidemarkKind(3, 7))
-        assertEquals(tidemarkKind(-1, -1), tidemarkKind(3, 3))
-        assertEquals(tidemarkKind(2, 5), tidemarkKind(2 + 4 * 9, 5 + 4 * 30))
-        for (i in 0 until TidemarkScene.PATTERN_SIZE) {
-            val row = (0 until TidemarkScene.PATTERN_SIZE).map { tidemarkKind(it, i) }.toSet()
-            val col = (0 until TidemarkScene.PATTERN_SIZE).map { tidemarkKind(i, it) }.toSet()
-            assertEquals(TidemarkScene.KIND_COUNT, row.size)
-            assertEquals(TidemarkScene.KIND_COUNT, col.size)
+        val shapes = TidemarkLayouts.Shapes
+        val size = shapes.size
+        assertEquals(shapes.kind(3, 7), shapes.kind(3, 7))
+        assertEquals(shapes.kind(-1, -1), shapes.kind(3, 3))
+        assertEquals(shapes.kind(2, 5), shapes.kind(2 + size * 9, 5 + size * 30))
+        val kinds = setOf(
+            TidemarkScene.KIND_CROSS,
+            TidemarkScene.KIND_TRIANGLE,
+            TidemarkScene.KIND_SQUARE,
+            TidemarkScene.KIND_CIRCLE,
+        )
+        for (i in 0 until size) {
+            assertEquals(kinds, (0 until size).map { shapes.kind(it, i) }.toSet())
+            assertEquals(kinds, (0 until size).map { shapes.kind(i, it) }.toSet())
         }
     }
 
@@ -128,7 +134,7 @@ class TidemarkSceneTest {
 
         val phase = tidemarkPhase(3.3)
         val out = FloatArray(tidemarkCrestCapacity(BOTTOM_HALF_WIDTH, bottomTop))
-        val count = tidemarkFillCrest(phase, BOTTOM_HALF_WIDTH, bottomTop, out)
+        val count = tidemarkFillCrest(TidemarkLayouts.Shapes, phase, BOTTOM_HALF_WIDTH, bottomTop, out)
         assertTrue(count > 0)
         for (i in 0 until count) {
             val at = i * TidemarkScene.CREST_STRIDE
@@ -165,13 +171,13 @@ class TidemarkSceneTest {
         val entry = JarnLiveWallpapers.fromId("tidemark")
         assertNotNull(entry)
         val label = ApplicationProvider.getApplicationContext<Application>().getString(entry!!.nameRes)
-        assertEquals("Face Buttons", label)
+        assertEquals("Face Buttons: Shapes", label)
     }
 
     private fun crestCounts(halfWidth: Float, top: Float): List<Int> {
         val out = FloatArray(tidemarkCrestCapacity(halfWidth, top))
         return (0 until 160).map { step ->
-            tidemarkFillCrest(tidemarkPhase(step * period / 160), halfWidth, top, out)
+            tidemarkFillCrest(TidemarkLayouts.Shapes, tidemarkPhase(step * period / 160), halfWidth, top, out)
         }
     }
 

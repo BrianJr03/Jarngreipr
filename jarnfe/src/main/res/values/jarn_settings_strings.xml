@@ -62,7 +62,9 @@
     <string name="jarnfe_wallpaper_starstave">Starstave</string>
     <string name="jarnfe_wallpaper_ironweave">Ironweave</string>
     <string name="jarnfe_wallpaper_hearthrise">Hearthrise</string>
-    <string name="jarnfe_wallpaper_tidemark">Face Buttons</string>
+    <string name="jarnfe_wallpaper_tidemark">Face Buttons: Shapes</string>
+    <string name="jarnfe_wallpaper_tidemark_letters_a_bottom">Face Buttons: Letters (A bottom)</string>
+    <string name="jarnfe_wallpaper_tidemark_letters_a_right">Face Buttons: Letters (A right)</string>
     <string name="jarnfe_wallpaper_use_theme">Use look background</string>
     <string name="jarnfe_wallpaper_use_theme_hint">Goes back to the look\'s own background.</string>
     <string name="jarnfe_wallpaper_failed">That file can\'t be used as a wallpaper</string>

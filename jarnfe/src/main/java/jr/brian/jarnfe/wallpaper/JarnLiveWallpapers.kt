@@ -34,7 +34,19 @@ internal object JarnLiveWallpapers {
             HearthriseWallpaper(modifier)
         },
         JarnLiveWallpaper("tidemark", R.string.jarnfe_wallpaper_tidemark) { modifier ->
-            TidemarkWallpaper(modifier)
+            TidemarkWallpaper(modifier, TidemarkLayouts.Shapes)
+        },
+        JarnLiveWallpaper(
+            "tidemark_letters_a_bottom",
+            R.string.jarnfe_wallpaper_tidemark_letters_a_bottom,
+        ) { modifier ->
+            TidemarkWallpaper(modifier, TidemarkLayouts.LettersABottom)
+        },
+        JarnLiveWallpaper(
+            "tidemark_letters_a_right",
+            R.string.jarnfe_wallpaper_tidemark_letters_a_right,
+        ) { modifier ->
+            TidemarkWallpaper(modifier, TidemarkLayouts.LettersARight)
         },
     )
 

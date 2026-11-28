@@ -13,11 +13,16 @@ internal object TidemarkScene {
     const val KIND_TRIANGLE = 1
     const val KIND_SQUARE = 2
     const val KIND_CIRCLE = 3
-    const val KIND_COUNT = 4
+    const val KIND_A = 4
+    const val KIND_B = 5
+    const val KIND_X = 6
+    const val KIND_Y = 7
+    const val KIND_COUNT = 8
+
+    /** An empty cell, the middle of each letter diamond. */
+    const val KIND_NONE = -1
 
     const val CELL = 45f
-    const val PATTERN_SIZE = 4
-    const val TILE_SIZE = CELL * PATTERN_SIZE
 
     const val BASE_HALF = 7f
     const val CREST_HALF = 15f
@@ -37,8 +42,10 @@ internal object TidemarkScene {
     const val CREST_AMOUNT = 2
     const val CREST_KIND = 3
 
-    // A Latin square: every row and column holds each kind once, so the mix stays even.
-    val Pattern = intArrayOf(
+    const val SHAPE_PATTERN_SIZE = 4
+
+    /** A Latin square: every row and column holds each shape once, so the mix stays even. */
+    val ShapePattern = intArrayOf(
         KIND_CROSS, KIND_CIRCLE, KIND_SQUARE, KIND_TRIANGLE,
         KIND_SQUARE, KIND_TRIANGLE, KIND_CROSS, KIND_CIRCLE,
         KIND_CIRCLE, KIND_CROSS, KIND_TRIANGLE, KIND_SQUARE,
@@ -65,7 +72,55 @@ private const val NANOS_PER_SECOND = 1_000_000_000.0
 private const val FULL_TURN = 2 * PI
 private const val CHANNEL_MASK = 0xFF
 
+private const val DIAMOND_PERIOD = 5
+private const val DIAMOND_ROW_STEP = 2
+
 private fun floorMod(value: Int, mod: Int): Int = ((value % mod) + mod) % mod
+
+/** Which mark sits in each cell, repeating every [size] cells across and down. */
+internal class TidemarkLayout(val size: Int, private val pattern: IntArray) {
+    init {
+        require(pattern.size == size * size)
+    }
+
+    val tileSize: Float = TidemarkScene.CELL * size
+
+    fun kind(col: Int, row: Int): Int = pattern[floorMod(row, size) * size + floorMod(col, size)]
+}
+
+/**
+ * Four letters around an empty middle, like a pad's face buttons. A diamond's middle is every cell
+ * where col + 2 * row is a multiple of 5, which packs the diamonds so each cell belongs to one.
+ */
+internal fun tidemarkDiamonds(top: Int, right: Int, bottom: Int, left: Int): TidemarkLayout {
+    val byOffset = intArrayOf(TidemarkScene.KIND_NONE, right, bottom, top, left)
+    return TidemarkLayout(
+        DIAMOND_PERIOD,
+        IntArray(DIAMOND_PERIOD * DIAMOND_PERIOD) { i ->
+            val col = i % DIAMOND_PERIOD
+            val row = i / DIAMOND_PERIOD
+            byOffset[(col + DIAMOND_ROW_STEP * row) % DIAMOND_PERIOD]
+        },
+    )
+}
+
+internal object TidemarkLayouts {
+    val Shapes = TidemarkLayout(TidemarkScene.SHAPE_PATTERN_SIZE, TidemarkScene.ShapePattern)
+
+    val LettersABottom = tidemarkDiamonds(
+        top = TidemarkScene.KIND_Y,
+        right = TidemarkScene.KIND_B,
+        bottom = TidemarkScene.KIND_A,
+        left = TidemarkScene.KIND_X,
+    )
+
+    val LettersARight = tidemarkDiamonds(
+        top = TidemarkScene.KIND_X,
+        right = TidemarkScene.KIND_A,
+        bottom = TidemarkScene.KIND_B,
+        left = TidemarkScene.KIND_Y,
+    )
+}
 
 /** Seconds at which a crest sits on the still point, so the first live frame matches the still. */
 internal val TIDEMARK_STILL_SECONDS: Double = run {
@@ -120,11 +175,6 @@ internal fun tidemarkMix(from: Int, to: Int, amount: Float): Int {
 
 private val ColorShifts = intArrayOf(16, 8, 0)
 
-internal fun tidemarkKind(col: Int, row: Int): Int {
-    val size = TidemarkScene.PATTERN_SIZE
-    return TidemarkScene.Pattern[floorMod(row, size) * size + floorMod(col, size)]
-}
-
 internal fun tidemarkCellCenter(index: Int): Float = (index + 0.5f) * TidemarkScene.CELL
 
 internal fun tidemarkFirstRow(top: Float): Int = floor(top / TidemarkScene.CELL).toInt()
@@ -144,12 +194,20 @@ internal fun tidemarkCrestCapacity(halfWidth: Float, top: Float): Int {
 }
 
 /** Writes each visible crest cell into [out] (stride [TidemarkScene.CREST_STRIDE]) and returns the count. */
-internal fun tidemarkFillCrest(phase: Float, halfWidth: Float, top: Float, out: FloatArray): Int {
+internal fun tidemarkFillCrest(
+    layout: TidemarkLayout,
+    phase: Float,
+    halfWidth: Float,
+    top: Float,
+    out: FloatArray,
+): Int {
     var count = 0
     val capacity = out.size / TidemarkScene.CREST_STRIDE
     for (row in tidemarkFirstRow(top)..tidemarkLastRow(top)) {
         val y = tidemarkCellCenter(row)
         for (col in tidemarkFirstCol(halfWidth)..tidemarkLastCol(halfWidth)) {
+            val kind = layout.kind(col, row)
+            if (kind == TidemarkScene.KIND_NONE) continue
             val x = tidemarkCellCenter(col)
             val amount = tidemarkCrestAmount(tidemarkLevel(x, y, phase))
             if (amount <= 0f || count == capacity) continue
@@ -157,7 +215,7 @@ internal fun tidemarkFillCrest(phase: Float, halfWidth: Float, top: Float, out: 
             out[at + TidemarkScene.CREST_X] = x
             out[at + TidemarkScene.CREST_Y] = y
             out[at + TidemarkScene.CREST_AMOUNT] = amount
-            out[at + TidemarkScene.CREST_KIND] = tidemarkKind(col, row).toFloat()
+            out[at + TidemarkScene.CREST_KIND] = kind.toFloat()
             count++
         }
     }
