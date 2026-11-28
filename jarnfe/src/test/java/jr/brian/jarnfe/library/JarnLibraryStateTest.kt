@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.library
 
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.session.JarnSessionState
 import jr.brian.jarnfe.session.LibrarySection
 import jr.brian.jarnfe.session.StageRoute
@@ -33,6 +34,16 @@ class JarnLibraryStateTest {
     @Test
     fun `hero is absent with an empty library`() {
         assertNull(JarnLibraryState(systems = JarnLibraryFeed.ready(emptyList())).hero)
+    }
+
+    @Test
+    fun `the header follows the Continue Playing size`() {
+        val played = base.copy(recent = JarnLibraryFeed.ready(listOf(two, one)))
+        assertEquals(LibraryHero.ContinuePlaying(two), played.heroFor(JarnContinuePlaying.Large))
+        assertEquals(LibraryHero.ContinuePlaying(two), played.heroFor(JarnContinuePlaying.Compact))
+        assertNull(played.heroFor(JarnContinuePlaying.Off))
+        assertEquals(LibraryHero.FocusedSystem(snes), base.heroFor(JarnContinuePlaying.Large))
+        assertNull(base.heroFor(JarnContinuePlaying.Compact))
     }
 
     @Test

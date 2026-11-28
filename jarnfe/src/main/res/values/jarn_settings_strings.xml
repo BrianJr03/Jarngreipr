@@ -19,6 +19,11 @@
     <string name="jarnfe_settings_cover_glow_hint">A soft light from the focused cover fills the screen. Header text switches between light and dark to stay readable.</string>
     <string name="jarnfe_cover_glow_off">Off</string>
     <string name="jarnfe_cover_glow_full">Full screen</string>
+    <string name="jarnfe_continue_playing_large">Large</string>
+    <string name="jarnfe_continue_playing_large_hint">A big card for your last played game, above your systems. Layouts show the slim line.</string>
+    <string name="jarnfe_continue_playing_compact">Compact</string>
+    <string name="jarnfe_continue_playing_compact_hint">A slim line for your last played game, so your systems get more room.</string>
+    <string name="jarnfe_continue_playing_off_hint">Hidden. Your last played game is still in Recent.</string>
     <string name="jarnfe_settings_tiles_title">Tiles</string>
     <string name="jarnfe_settings_system_tile_size">System tile size</string>
     <string name="jarnfe_settings_game_tile_size">Game tile size</string>

@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 private const val LAST_PLAYED = "Last played today"
 private const val HEADER = "In this system"
-private const val EYEBROW = "Continue playing"
+private const val EYEBROW = "Continue Playing"
 private const val MIXED = "Pok\u00e9mon \u30bc\u30eb\u30c0"
 
 @RunWith(RobolectricTestRunner::class)

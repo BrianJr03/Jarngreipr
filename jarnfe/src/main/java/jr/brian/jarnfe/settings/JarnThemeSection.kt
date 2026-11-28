@@ -33,8 +33,8 @@ private val ThemeCardHeight = 224.dp
 private const val THEME_BLURB_LINES = 3
 
 /**
- * Look > Layout: the layout cards, then a row per view that can override the layout. Both screens
- * follow the focused card until it loses focus.
+ * Look > Layout: the layout cards, a row per view that can override the layout, then Continue
+ * Playing. Both screens follow the focused card until it loses focus.
  */
 @Composable
 internal fun JarnThemeSection(store: JarnLookStore) {
@@ -62,6 +62,7 @@ internal fun JarnThemeSection(store: JarnLookStore) {
                 store.applyThemeChoice(saved.withOverride(view, saved.override(view).nextOverride()))
             }
         }
+        JarnContinuePlayingSetting(store)
         JarnBuildLayoutRow(saved.layout)
         JarnThemeImportRows(store, saved)
     }

@@ -262,6 +262,9 @@ data class JarngreiprConfig(
         //      imported active theme came from. Null for other themes and on older blobs. Restoring it on
         //      a device without that theme keeps the id (built-in shows) and offers a re-import on the
         //      next launch once the ES-DE folder can be read. Theme files are still never exported.
-        const val CONFIG_VERSION = 79
+        // v80: added JarnDisplayConfig.continuePlaying, the Jarn FE Library's Continue Playing card
+        //      ("large", "compact" or "off"). Null on older blobs, or an unknown id, keeps the current
+        //      value (large on a fresh install).
+        const val CONFIG_VERSION = 80
     }
 }

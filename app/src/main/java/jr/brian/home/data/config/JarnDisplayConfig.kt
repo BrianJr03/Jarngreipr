@@ -36,4 +36,5 @@ data class JarnDisplayConfig(
     val deckTabOrder: List<String>? = null,
     val stickMute: Boolean? = null,
     val coverGlow: String? = null,
+    val continuePlaying: String? = null,
 )

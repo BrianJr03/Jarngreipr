@@ -3,6 +3,7 @@ package jr.brian.home.data.config
 import jr.brian.core.ui.motion.JarnPageTransition
 import jr.brian.core.ui.theme.JarnSwitchCue
 import jr.brian.frontend.look.JarnBrowseView
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.frontend.look.JarnCoverGlow
 import jr.brian.frontend.look.JarnDisplayPrefs
 import jr.brian.frontend.look.JarnPlayingDim
@@ -43,6 +44,7 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     deckTabOrder = deckTabOrder,
     stickMute = stickMute,
     coverGlow = coverGlow.id,
+    continuePlaying = continuePlaying.id,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -77,4 +79,5 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     deckTabOrder = deckTabOrder ?: current.deckTabOrder,
     stickMute = stickMute ?: current.stickMute,
     coverGlow = JarnCoverGlow.fromId(coverGlow) ?: current.coverGlow,
+    continuePlaying = JarnContinuePlaying.fromId(continuePlaying) ?: current.continuePlaying,
 )
