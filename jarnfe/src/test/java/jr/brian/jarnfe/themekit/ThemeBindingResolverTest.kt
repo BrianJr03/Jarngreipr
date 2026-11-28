@@ -12,6 +12,7 @@ import jr.brian.jarnfe.library.JarnGameMetadata
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.JarnLibrarySystem
 import jr.brian.jarnfe.library.LibrarySelection
+import jr.brian.jarnfe.library.ratingText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -98,6 +99,13 @@ class ThemeBindingResolverTest {
         assertNull(resolveThemeRating(withRating("0")))
         assertNull(resolveThemeRating(withRating("great")))
         assertNull(resolveThemeRating(withRating("42")))
+    }
+
+    @Test
+    fun `the library's percent rating reads as stars`() {
+        assertEquals(0.8f, resolveThemeRating(withRating(ratingText(0.8f)!!))!!, 0.0001f)
+        assertEquals(1f, resolveThemeRating(withRating(ratingText(1f)!!))!!, 0.0001f)
+        assertNull(resolveThemeRating(withRating("80% off")))
     }
 
     @Test
