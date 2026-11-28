@@ -2,7 +2,6 @@ package jr.brian.jarnfe.rss
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import jr.brian.core.ui.components.JarnText
+import jr.brian.core.ui.focus.rememberJarnGlideScroll
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.audio.JarnAudio
@@ -98,6 +98,8 @@ private fun RssArticlePanel(data: JarnRssData, reader: JarnRssReader, onExit: ()
     val scope = rememberCoroutineScope()
     val scroll = key(item.key) { rememberScrollState() }
     val stepPx = with(LocalDensity.current) { ReaderScrollStep.toPx() }
+    val glideScroll = rememberJarnGlideScroll(scroll)
+    val motion = JarnTheme.motion
     val playbackFlow = remember(data) { data.playback }
     val playback by playbackFlow.collectAsState(initial = null)
     val isCurrent = playback?.let {
@@ -120,9 +122,9 @@ private fun RssArticlePanel(data: JarnRssData, reader: JarnRssReader, onExit: ()
         mode = JarnLayerMode.Capture,
         bindings = {
             on(JarnAction.MoveUp, R.string.jarnfe_rss_hint_scroll) {
-                scope.launch { scroll.animateScrollBy(-stepPx) }
+                glideScroll.step(-stepPx, motion)
             }
-            on(JarnAction.MoveDown) { scope.launch { scroll.animateScrollBy(stepPx) } }
+            on(JarnAction.MoveDown) { glideScroll.step(stepPx, motion) }
             if (isCurrent) seekBindings(data::seekBy)
             articlePrimaryBinding(item, isCurrent, playback?.isPlaying == true, listen)
             if (item.hasVideo && item.hasAudio) {

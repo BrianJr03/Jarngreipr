@@ -1,7 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,14 +41,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
-import jr.brian.core.ui.theme.JarnEasingStandard
 import jr.brian.core.ui.theme.JarnTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val SHELF_SLIDE_MS = 200
+private const val SHELF_SETTLED_PX = 0.5f
+private const val SHELF_SETTLED_FRACTION = 0.001f
 
 /** What the shelf hands a card: its slot shape, focus and click wiring, and how dim its art is. */
 internal class LibraryShelfSlotCard(
@@ -308,14 +309,16 @@ private fun BoxScope.ShelfSlot(
     val x = remember { Animatable(targetX) }
     val scale = remember { Animatable(targetScale) }
     val alpha = remember { Animatable(targetAlpha) }
-    val reduced = JarnTheme.motion.reduced
-    var previous by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(distance, targetX) {
-        val snap = reduced || shelfSlotJumps(previous, distance)
-        previous = distance
-        val spec = tween<Float>(SHELF_SLIDE_MS, easing = JarnEasingStandard)
-        listOf(x to targetX, scale to targetScale, alpha to targetAlpha).forEach { (value, target) ->
-            launch { if (snap) value.snapTo(target) else value.animateTo(target, spec) }
+    val motion by rememberUpdatedState(JarnTheme.motion)
+    val slot by rememberUpdatedState(ShelfSlotTarget(distance, targetX, targetScale, targetAlpha))
+    LaunchedEffect(x, scale, alpha) {
+        var previous: Int? = null
+        snapshotFlow { slot }.collect { next ->
+            val snap = motion.reduced || shelfSlotJumps(previous, next.distance)
+            previous = next.distance
+            launch { x.glideTo(next.x, snap, motion.glide(SHELF_SETTLED_PX)) }
+            launch { scale.glideTo(next.scale, snap, motion.glide(SHELF_SETTLED_FRACTION)) }
+            launch { alpha.glideTo(next.alpha, snap, motion.glide(SHELF_SETTLED_FRACTION)) }
         }
     }
     val top = with(density) { (metrics.centerY - metrics.cardHeight / 2).roundToPx() }
@@ -341,4 +344,14 @@ private fun BoxScope.ShelfSlot(
             ),
         )
     }
+}
+
+private data class ShelfSlotTarget(val distance: Int, val x: Float, val scale: Float, val alpha: Float)
+
+/**
+ * A step keeps the speed of the one before it, so holding a direction slides the row steadily. The
+ * effect that calls this stays running, so a retarget never resets the speed first.
+ */
+private suspend fun Animatable<Float, *>.glideTo(target: Float, snap: Boolean, spec: AnimationSpec<Float>) {
+    if (snap) snapTo(target) else animateTo(target, spec)
 }

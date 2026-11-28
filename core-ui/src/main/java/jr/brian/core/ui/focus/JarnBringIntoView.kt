@@ -1,5 +1,6 @@
 package jr.brian.core.ui.focus
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -30,12 +31,20 @@ internal fun jarnScrollDistance(offset: Float, size: Float, container: Float, ma
     }
 }
 
-/** Provided by JarnTheme, so every scrolling Jarn FE screen follows the same edge rule. */
+/**
+ * Provided by JarnTheme, so every scrolling Jarn FE screen follows the same edge rule and moves
+ * with the same [animation]. Without one it keeps [base]'s.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 internal class JarnBringIntoViewSpec(
     private val marginPx: Float,
-    base: BringIntoViewSpec,
+    private val base: BringIntoViewSpec,
+    private val animation: AnimationSpec<Float>? = null,
 ) : BringIntoViewSpec by base {
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() = animation ?: base.scrollAnimationSpec
+
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
         jarnScrollDistance(offset, size, containerSize, marginPx)
 }

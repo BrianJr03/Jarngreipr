@@ -81,8 +81,8 @@ fun JarnTheme(
     }
     val focusEdgePx = with(LocalDensity.current) { LocalJarnSpacing.current.focusEdge.toPx() }
     val baseScrollSpec = LocalBringIntoViewSpec.current
-    val scrollSpec = remember(focusEdgePx, baseScrollSpec) {
-        JarnBringIntoViewSpec(focusEdgePx, baseScrollSpec)
+    val scrollSpec = remember(focusEdgePx, baseScrollSpec, motion) {
+        JarnBringIntoViewSpec(focusEdgePx, baseScrollSpec, motion.glide())
     }
     val activation = remember { Animatable(if (screenActive) 1f else 0f) }
     val pulses = switchCue == JarnSwitchCue.Pulse
