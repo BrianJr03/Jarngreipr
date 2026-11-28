@@ -25,7 +25,7 @@
         <item>Checks that ES-DE\'s download folder is there. If it isn\'t, says so, and nothing gets copied.</item>
         <item>Makes the ES-DE/themes folder if it isn\'t there yet. If it is, leaves it alone.</item>
         <item>@string/jarnfe_esde_script_line_only_all</item>
-        <item>Shows that it finished, and where to go next.</item>
+        <item>Lets you know the copy is still going in the background, and where to go once it\'s finished.</item>
     </string-array>
 
     <string name="jarnfe_esde_script_save">Save script</string>
@@ -38,7 +38,7 @@
     <string name="jarnfe_esde_script_steps_title">Now run it</string>
     <string name="jarnfe_esde_script_step_1">Open Thor settings, then Advanced Settings, then Run script as Root.</string>
     <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
-    <string name="jarnfe_esde_script_step_3">Wait until it says Done. Big themes can take a few minutes.</string>
+    <string name="jarnfe_esde_script_step_3">It finishes in seconds, but the copy keeps going in the background. Give it a few minutes, big themes take longer. To check, ES-DE/jarn-copy-log.txt lists each copied theme and ends with Done.</string>
     <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
     <string name="jarnfe_esde_script_open_thor">Open Thor settings</string>
     <string name="jarnfe_esde_script_open_thor_hint">Scroll down to Advanced Settings, then Run script as Root.</string>
@@ -57,6 +57,6 @@
     <string name="jarnfe_esde_script_only_dots">That isn\'t a theme name. Type the folder name, like horizon-es-de.</string>
     <string name="jarnfe_esde_script_only_cleared">Cleared. The script copies every theme.</string>
     <string name="jarnfe_esde_script_saved_one">Saved to Downloads as %1$s. It copies only %2$s.</string>
-    <string name="jarnfe_esde_script_line_only_all">Goes through ES-DE\'s downloads one folder at a time. Each folder with a capabilities.xml file, which every ES-DE theme has, gets copied whole into ES-DE/themes, and its name shows up. Anything else is skipped, the originals stay put, and typing a name above copies just one.</string>
-    <string name="jarnfe_esde_script_line_only_one">Checks that %1$s is in ES-DE\'s downloads. If it is, copies it whole into ES-DE/themes and shows its name. If it isn\'t, says so and copies nothing. Clear the name to copy every theme.</string>
+    <string name="jarnfe_esde_script_line_only_all">Goes through ES-DE\'s downloads one folder at a time. Each folder with a capabilities.xml file, which every ES-DE theme has, gets copied whole into ES-DE/themes, and its name shows up. Anything else is skipped, the originals stay put, and typing a name above copies just one. It all happens in the background, with each name written to ES-DE/jarn-copy-log.txt and Done at the end.</string>
+    <string name="jarnfe_esde_script_line_only_one">Checks that %1$s is in ES-DE\'s downloads. If it is, copies it whole into ES-DE/themes in the background and writes its name, then Done, to ES-DE/jarn-copy-log.txt. If it isn\'t, says so and copies nothing. Clear the name to copy every theme.</string>
 </resources>
