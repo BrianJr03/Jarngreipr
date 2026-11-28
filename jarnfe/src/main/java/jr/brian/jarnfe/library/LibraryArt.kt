@@ -19,10 +19,12 @@ import coil.compose.AsyncImage
 import coil.decode.BitmapFactoryDecoder
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.library.JarnArtPlaceholder
 import jr.brian.jarnfe.themekit.LocalThemeArtTint
 import jr.brian.jarnfe.themekit.brushFor
 import jr.brian.jarnfe.themekit.themeTint
+import jr.brian.jarnfe.themekit.contentScale
 import jr.brian.jarnfe.themekit.withThemeArt
 
 private const val SYSTEM_LOGO_FRACTION = 0.62f
@@ -37,6 +39,7 @@ internal fun BoxScope.LibraryArt(
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
     onAspectRatio: ((Float?) -> Unit)? = null,
+    imageModifier: Modifier = Modifier,
 ) {
     var failed by remember(path) { mutableStateOf(false) }
     if (path.isNullOrBlank() || failed) {
@@ -45,7 +48,7 @@ internal fun BoxScope.LibraryArt(
         AsyncImage(
             model = rememberStillImage(path),
             contentDescription = null,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(imageModifier),
             alignment = alignment,
             contentScale = contentScale,
             onSuccess = { loaded -> onAspectRatio?.invoke(loaded.painter.intrinsicSize.aspectRatioOrNull()) },
@@ -93,11 +96,25 @@ internal fun BoxScope.LibraryDeckArt(game: JarnLibraryGame) {
 
 /**
  * A system's background with its logo on top. Either one can be missing. The logo sits high to
- * clear a caption, or in the [logoAlignment] given when there is none.
+ * clear a caption, or in the [logoAlignment] given when there is none. With a theme's [fit] the
+ * logo alone fills the card that way, as a theme's carousel of logos draws it.
  */
 @Composable
-internal fun BoxScope.LibrarySystemArt(shown: JarnLibrarySystem, logoAlignment: Alignment = Alignment.TopCenter) {
+internal fun BoxScope.LibrarySystemArt(
+    shown: JarnLibrarySystem,
+    logoAlignment: Alignment = Alignment.TopCenter,
+    fit: ThemeFit? = null,
+) {
     val system = shown.withThemeArt()
+    if (fit != null && system.logoPath != null) {
+        LibraryArt(
+            system.logoPath,
+            system.title,
+            fit.contentScale,
+            imageModifier = Modifier.themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
+        )
+        return
+    }
     if (system.artPath != null || system.logoPath == null) LibraryArt(system.artPath, system.title)
     system.logoPath?.let { logo ->
         AsyncImage(

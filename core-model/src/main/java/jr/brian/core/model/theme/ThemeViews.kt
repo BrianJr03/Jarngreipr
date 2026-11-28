@@ -83,7 +83,10 @@ sealed interface ThemePrimary {
      * screen fractions, like [box]: each item's art fits inside it keeping its own shape, neighbors
      * are that box over [focusedScale], and a box taller than the shelf has room for shrinks to fit,
      * keeping its shape. A narrow screen still widens it so one neighbor peeks each side. Null
-     * keeps Jarn's own card for the view.
+     * keeps Jarn's own card for the view. [focusX] and [focusY] put the centered item's middle at
+     * that point of [box], 0 to 1, so the focus lands where the theme marks it; null keeps Jarn's
+     * spot. [itemFit] fills each card with its art that way, and [itemPlate] off draws the art bare,
+     * with no card behind it; null and on keep Jarn's own card.
      */
     @Serializable
     @SerialName("shelf")
@@ -98,6 +101,10 @@ sealed interface ThemePrimary {
         val itemSize: ThemeSize? = null,
         /** Multiplies each item's logo, as ES-DE's carousel `imageColor` does. */
         val artTint: ThemeTint? = null,
+        val focusX: Float? = null,
+        val focusY: Float? = null,
+        val itemFit: ThemeFit? = null,
+        val itemPlate: Boolean = true,
     ) : ThemePrimary
 
     @Serializable
@@ -113,6 +120,10 @@ sealed interface ThemePrimary {
         val showTitle: Boolean = false,
         /** Multiplies each item's logo, as ES-DE's grid `imageColor` does. */
         val artTint: ThemeTint? = null,
+        /** How each tile's art fills it; null keeps Jarn's own. */
+        val itemFit: ThemeFit? = null,
+        /** Only rows that fit whole show, so no sliver of a row peeks at the box's edges. */
+        val wholeRows: Boolean = false,
     ) : ThemePrimary
 
     @Serializable

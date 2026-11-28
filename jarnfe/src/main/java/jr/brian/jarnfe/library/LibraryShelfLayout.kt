@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.ui.input.key.Key
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.jarnFocusBorderReach
 import kotlin.math.abs
 import kotlin.math.sign
@@ -39,7 +40,9 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * [showsCaption] off drops the lines under the centered card whatever the content asks for.
  * With [heightFraction] the card is a box that tall, as a fraction of the shelf height, and its
  * shape follows from the shelf's size instead of [aspectRatio]. A [vertical] shelf runs top to
- * bottom with the centered card in the middle, and Up and Down move it.
+ * bottom with the centered card in the middle, and Up and Down move it. With [focusX] a row's
+ * centered card sits at that point across the shelf instead of its middle. [artFit] fills each
+ * card with its art that way, and [plate] off draws the art with no card behind it.
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -53,6 +56,9 @@ internal data class LibraryShelfGeometry(
     val showsCaption: Boolean = true,
     val heightFraction: Float? = null,
     val vertical: Boolean = false,
+    val focusX: Float? = null,
+    val artFit: ThemeFit? = null,
+    val plate: Boolean = true,
 ) {
     /** The card's width over height on a [width] by [height] shelf. */
     fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {
@@ -138,15 +144,21 @@ internal fun shelfSlotX(
 
 /**
  * A [vertical][LibraryShelfGeometry.vertical] shelf shows only the neighbors whose whole card fits
- * in its [height] around the centered [card] tall one, like a row whose ends run off the screen.
- * A row keeps its counts.
+ * in its [along] long side around the centered [card] long one, and so does a row with its focus
+ * moved off the middle to [center], each side by its own room. A centered row keeps its counts,
+ * its ends running off the screen.
  */
-internal fun LibraryShelfGeometry.withNeighborsThatFit(height: Float, card: Float, minGap: Float): LibraryShelfGeometry {
-    if (!vertical) return this
-    val fitting = (1..maxOf(neighborsBefore, neighborsAfter)).takeWhile { slot ->
-        abs(shelfSlotX(slot, height, this, card, minGap)) + card * neighborScale / 2 <= height / 2
+internal fun LibraryShelfGeometry.withNeighborsThatFit(
+    along: Float,
+    card: Float,
+    minGap: Float,
+    center: Float = along / 2,
+): LibraryShelfGeometry {
+    if (!vertical && focusX == null) return this
+    fun fitting(count: Int, room: Float) = (1..count).takeWhile { slot ->
+        abs(shelfSlotX(slot, along, this, card, minGap)) + card * neighborScale / 2 <= room
     }.size
-    return copy(neighborsBefore = minOf(neighborsBefore, fitting), neighborsAfter = minOf(neighborsAfter, fitting))
+    return copy(neighborsBefore = fitting(neighborsBefore, center), neighborsAfter = fitting(neighborsAfter, along - center))
 }
 
 internal fun shelfSlotScale(distance: Int, geometry: LibraryShelfGeometry): Float =
@@ -191,13 +203,20 @@ internal fun shelfBadgeLetter(title: String): String {
 }
 
 /** Where the centered card sits, in the same unit as the shelf size passed to [shelfFit]. */
-internal data class ShelfFit(val cardWidth: Float, val cardHeight: Float, val centerY: Float, val aspectRatio: Float)
+internal data class ShelfFit(
+    val cardWidth: Float,
+    val cardHeight: Float,
+    val centerY: Float,
+    val aspectRatio: Float,
+    val centerX: Float,
+)
 
 /**
  * Fits the card into whatever height is left, for example under the Continue playing card.
  * [topMargin] leaves room for the focus float, and [captionReserve] keeps the title and its gap
  * inside the shelf. The card keeps [geometry]'s width when there is room and sits near its
- * [LibraryShelfGeometry.centerY], and otherwise shrinks and centers in the space it has.
+ * [LibraryShelfGeometry.centerY], and otherwise shrinks and centers in the space it has. Across,
+ * it sits at [LibraryShelfGeometry.focusX], kept far enough in that its focus border stays inside.
  */
 internal fun shelfFit(
     width: Float,
@@ -214,14 +233,22 @@ internal fun shelfFit(
     val highest = topMargin + cardHeight / 2
     val lowest = topMargin + area - cardHeight / 2
     val centerY = (height * geometry.centerY).coerceIn(highest, maxOf(highest, lowest))
-    return ShelfFit(cardHeight * aspect, cardHeight, centerY, aspect)
+    val cardWidth = cardHeight * aspect
+    return ShelfFit(cardWidth, cardHeight, centerY, aspect, shelfCenterX(width, cardWidth, cardHeight, geometry.focusX))
+}
+
+/** The centered card's middle across a [width] wide row: at [focusX] of it, or its middle. */
+private fun shelfCenterX(width: Float, cardWidth: Float, cardHeight: Float, focusX: Float?): Float {
+    val wanted = focusX ?: return width / 2
+    val half = cardWidth / 2 + jarnFocusBorderReach(cardWidth, cardHeight).sides
+    return (width * wanted).coerceIn(half, maxOf(half, width - half))
 }
 
 /** A vertical shelf's card: its width when the column has room for it, centered on the column's middle. */
 private fun verticalShelfFit(width: Float, height: Float, geometry: LibraryShelfGeometry, margin: Float): ShelfFit {
     val aspect = geometry.cardAspect(width, height, narrow = false)
     val cardHeight = minOf(width * geometry.cardWidthFraction(narrow = false) / aspect, (height - 2 * margin).coerceAtLeast(0f))
-    return ShelfFit(cardHeight * aspect, cardHeight, height / 2, aspect)
+    return ShelfFit(cardHeight * aspect, cardHeight, height / 2, aspect, width / 2)
 }
 
 /**

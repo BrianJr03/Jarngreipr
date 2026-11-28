@@ -108,6 +108,8 @@ enum class EsdeTranslationNote {
     TextRoomShared,
     /** Turned at an angle, which Jarn can't draw yet. */
     Rotated,
+    /** The theme's selector picture; Jarn draws focus on the item itself. */
+    SelectorDrawnByJarn,
     /** A label whose value Jarn doesn't show, so the label went too. */
     LabelWithoutValue,
     /** A per-system overlay shows the theme's default picture on every system. */

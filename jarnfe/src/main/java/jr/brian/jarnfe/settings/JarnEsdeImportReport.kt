@@ -123,6 +123,7 @@ internal val EsdeTranslationNote.messageRes: Int
         EsdeTranslationNote.TextRoomGrown -> R.string.jarnfe_esde_note_text_room_grown
         EsdeTranslationNote.TextRoomShared -> R.string.jarnfe_esde_note_text_room_shared
         EsdeTranslationNote.Rotated -> R.string.jarnfe_esde_note_rotated
+        EsdeTranslationNote.SelectorDrawnByJarn -> R.string.jarnfe_esde_note_selector_drawn_by_jarn
         EsdeTranslationNote.LabelWithoutValue -> R.string.jarnfe_esde_note_label_without_value
         EsdeTranslationNote.PerSystemOverlayAsDefault -> R.string.jarnfe_esde_note_overlay_default
         EsdeTranslationNote.KeptOnScreen -> R.string.jarnfe_esde_note_kept_on_screen

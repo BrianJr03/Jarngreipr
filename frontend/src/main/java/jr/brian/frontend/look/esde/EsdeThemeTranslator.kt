@@ -207,8 +207,9 @@ object EsdeThemeTranslator {
         // ES-DE shows an item's name only when it has no picture, so a shelf of art has no captions.
         val showTitle = art == null
         val box = element.rect(DefaultCarouselBox.width to DefaultCarouselBox.height).rect.withDefaultPos(element, DefaultCarouselBox)
-        return ThemePrimary.Shelf(
-            box = if (axis == ThemeAxis.Horizontal) box.tallEnoughFor(element, scale, showTitle) else box.wheelColumn(element, scale),
+        val horizontal = axis == ThemeAxis.Horizontal
+        val shelf = ThemePrimary.Shelf(
+            box = if (horizontal) box.tallEnoughFor(element, scale, showTitle) else box.wheelColumn(element, scale),
             art = art,
             axis = axis,
             itemsBefore = element.float("itemsBeforeCenter")?.roundToInt() ?: side,
@@ -217,7 +218,10 @@ object EsdeThemeTranslator {
             showTitle = showTitle,
             itemSize = focusedItemSize(element, scale),
             artTint = element.themeTint(IMAGE_TINT_PREFIX),
+            itemFit = art?.let { element.itemFit() },
+            itemPlate = art == null,
         )
+        return if (horizontal) shelf.focusedAt(element.carouselFocus(box, scale, DEFAULT_CAROUSEL_ITEM_HEIGHT)) else shelf
     }
 
     /**
@@ -258,7 +262,7 @@ object EsdeThemeTranslator {
         report.adjusted(view, key, EsdeTranslationNote.KeptOnScreen)
         val width = right - left
         val height = bottom - top
-        return copy(box = ThemeRect(left + box.originX * width, top + box.originY * height, width, height, box.originX, box.originY))
+        return movedTo(ThemeRect(left + box.originX * width, top + box.originY * height, width, height, box.originX, box.originY))
     }
 
     /**
@@ -291,6 +295,8 @@ object EsdeThemeTranslator {
             itemAspect = if (itemHeight > 0f) itemWidth * aspect / itemHeight else 1f,
             spacing = (spacing / box.width).coerceIn(0f, 1f),
             artTint = element.themeTint(IMAGE_TINT_PREFIX),
+            itemFit = element.itemFit(),
+            wholeRows = true,
         )
     }
 

@@ -98,6 +98,7 @@
     <string name="jarnfe_esde_note_text_room_grown">Small text got a little more room so it can be read.</string>
     <string name="jarnfe_esde_note_text_room_shared">Longer text gave a little room to small text beside it.</string>
     <string name="jarnfe_esde_note_rotated">Turned at an angle, which Jarn can\'t draw yet.</string>
+    <string name="jarnfe_esde_note_selector_drawn_by_jarn">The theme\'s focus frame. Jarn draws focus on the item itself.</string>
     <string name="jarnfe_esde_note_label_without_value">A label whose value Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_overlay_default">A per-system overlay shows the theme\'s default picture instead.</string>
     <string name="jarnfe_esde_note_theme_video_still">A theme\'s moving background shows as a still picture.</string>

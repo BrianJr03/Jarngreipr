@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import kotlin.math.abs
@@ -53,13 +54,18 @@ import kotlinx.coroutines.launch
 private const val SHELF_SETTLED_PX = 0.5f
 private const val SHELF_SETTLED_FRACTION = 0.001f
 
-/** What the shelf hands a card: its slot shape, focus and click wiring, and how dim its art is. */
+/**
+ * What the shelf hands a card: its slot shape, focus and click wiring, how dim its art is, how the
+ * art fills it ([artFit], null for the card's own way) and whether a [plate] sits behind the art.
+ */
 internal class LibraryShelfSlotCard(
     val aspectRatio: Float,
     val modifier: Modifier,
     val onClick: () -> Unit,
     val description: String,
     val artAlpha: () -> Float,
+    val artFit: ThemeFit? = null,
+    val plate: Boolean = true,
 )
 
 /**
@@ -181,7 +187,11 @@ internal fun <T : Any> LibraryShelf(
             captionReserve = if (showsCaption) geometry.captionReserve else SHELF_NO_CAPTION,
         )
         val minGap = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical)
-        val shown = geometry.withNeighborsThatFit(maxHeight.value, fit.cardHeight, minGap)
+        val shown = if (geometry.vertical) {
+            geometry.withNeighborsThatFit(maxHeight.value, fit.cardHeight, minGap)
+        } else {
+            geometry.withNeighborsThatFit(maxWidth.value, fit.cardWidth, minGap, fit.centerX)
+        }
         val metrics = ShelfMetrics(shown, maxWidth, fit, maxHeight)
         val cardWidth = metrics.cardWidth
         val alongCard = if (shown.vertical) metrics.cardHeight else cardWidth
@@ -211,7 +221,11 @@ internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, f
     val cardWidth: Dp = fit.cardWidth.dp
     val cardHeight: Dp = fit.cardHeight.dp
     val centerY: Dp = fit.centerY.dp
+    val centerX: Dp = fit.centerX.dp
     val aspectRatio: Float = fit.aspectRatio
+
+    /** How far the centered card sits right of the shelf's middle. */
+    val centerShift: Dp get() = centerX - width / 2
 
     /** Room for the centered card's focus border, so it never reaches a neighbor. */
     val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical).dp
@@ -348,10 +362,13 @@ private fun BoxScope.ShelfSlot(
         }
     }
     val top = with(density) { (metrics.centerY - metrics.cardHeight / 2).roundToPx() }
+    val shift = with(density) { metrics.centerShift.toPx() }
     Box(
         Modifier
             .align(Alignment.TopCenter)
-            .offset { if (geometry.vertical) IntOffset(0, top + x.value.roundToInt()) else IntOffset(x.value.roundToInt(), top) }
+            .offset {
+                if (geometry.vertical) IntOffset(0, top + x.value.roundToInt()) else IntOffset((shift + x.value).roundToInt(), top)
+            }
             .zIndex((SHELF_COMPOSED_REACH - abs(distance)).toFloat())
             .graphicsLayer {
                 scaleX = scale.value
@@ -367,6 +384,8 @@ private fun BoxScope.ShelfSlot(
                 onClick = onClick,
                 description = description,
                 artAlpha = { shelfArtAlpha(alpha.value) },
+                artFit = geometry.artFit,
+                plate = geometry.plate,
             ),
         )
     }

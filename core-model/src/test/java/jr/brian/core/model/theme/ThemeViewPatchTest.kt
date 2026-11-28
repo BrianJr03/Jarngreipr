@@ -102,4 +102,20 @@ class ThemeViewPatchTest {
         assertNull(view.withoutNarrowPrimary().narrow?.primary)
         assertNull(ViewSpec(ThemePrimary.Shelf(box), narrow = ThemeViewPatch(hide = listOf("x"))).withoutNarrowLayer("x").narrow)
     }
+
+    @Test
+    fun `a shelf's focus point can differ on the narrow screen and survives a narrow edit`() {
+        val shelf = ViewSpec(
+            primary = ThemePrimary.Shelf(box, focusX = 0.25f),
+            narrow = ThemeViewPatch(primary = ThemePrimaryPatch(focusX = 0.4f, focusY = 0.3f)),
+        )
+        val narrow = shelf.forArea(1240, 860).primary as ThemePrimary.Shelf
+        assertEquals(0.4f, narrow.focusX)
+        assertEquals(0.3f, narrow.focusY)
+        assertEquals(0.25f, (shelf.forArea(1920, 805).primary as ThemePrimary.Shelf).focusX)
+
+        val edited = shelf.withNarrowEdit(shelf.forArea(1240, 860).copy(primary = narrow.copy(focusX = 0.5f)))
+        assertEquals(0.25f, (edited.primary as ThemePrimary.Shelf).focusX)
+        assertEquals(0.5f, edited.narrow?.primary?.focusX)
+    }
 }

@@ -204,6 +204,8 @@ private fun primaryPatch(wide: ThemePrimary, narrow: ThemePrimary): ThemePrimary
             itemsAfter = changed(wide.itemsAfter, narrow.itemsAfter),
             focusedScale = changed(wide.focusedScale, narrow.focusedScale),
             showTitle = changed(wide.showTitle, narrow.showTitle),
+            focusX = changed(wide.focusX, narrow.focusX),
+            focusY = changed(wide.focusY, narrow.focusY),
         )
         wide is ThemePrimary.Grid && narrow is ThemePrimary.Grid -> ThemePrimaryPatch(
             box = changed(wide.box, narrow.box),
