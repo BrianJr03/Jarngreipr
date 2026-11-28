@@ -133,6 +133,18 @@ class JarnThemeEsdeSourceConfigTest {
     }
 
     @Test
+    fun `restoring a backup that names a deleted layout keeps the id, recreates nothing and makes no offer`() = runTest {
+        installImport("mine")
+        File(themesRoot, "mine").deleteRecursively()
+
+        importBackup(backupWith("""{ "id": "mine" }"""))
+
+        assertEquals("mine", store.activeThemeId)
+        assertTrue(!File(themesRoot, "mine").exists())
+        assertNull(readEsdeRestoreOffer(offerFile))
+    }
+
+    @Test
     fun `older and v78 backups change nothing about offers`() = runTest {
         val existing = EsdeRestoreOffer("old", source)
         jr.brian.frontend.look.themes.writeEsdeRestoreOffer(offerFile, existing)

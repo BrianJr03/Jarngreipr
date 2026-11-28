@@ -18,6 +18,7 @@ import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.themes.JarnThemeEntry
 import jr.brian.jarnfe.themes.JarnThemeRegistry
+import jr.brian.jarnfe.themes.deletable
 import jr.brian.jarnfe.themes.jarnUserThemeStore
 import kotlinx.coroutines.launch
 
@@ -43,9 +44,9 @@ internal fun JarnThemeCardOptionsInput(focused: JarnThemeEntry?, onOptions: (Jar
     )
 }
 
-/** Edit (themes on this device) and Duplicate and edit (any layout). */
+/** Edit (themes on this device), Duplicate and edit (any layout), Share, and Delete (on this device). */
 @Composable
-internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit) {
+internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit, onDelete: (JarnThemeEntry) -> Unit) {
     val launch = rememberEditorLauncher()
     JarnSheet(visible = entry != null, onDismiss = onDismiss, title = entry?.displayName()) {
         val shown = entry ?: return@JarnSheet
@@ -70,6 +71,12 @@ internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit)
             supporting = stringResource(R.string.jarnfe_editor_duplicate_edit_hint).takeUnless { shown.editableInPlace },
         )
         JarnThemeShareRow(shown.id, onDone = onDismiss)
+        if (shown.deletable) {
+            JarnThemeDeleteRow {
+                onDismiss()
+                onDelete(shown)
+            }
+        }
     }
 }
 
