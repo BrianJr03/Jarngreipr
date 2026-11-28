@@ -36,7 +36,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import jr.brian.core.ui.focus.JarnFocusGlide
 import jr.brian.core.ui.focus.JarnTabsFocus
+import jr.brian.core.ui.focus.jarnFocusGlideHost
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.splash.jarnSplashTile
@@ -74,7 +76,7 @@ internal data class LibraryGridGeometry(
  * [rememberedOrFirst]). With [itemTitle] and [letterJumpEnabled], holding Up
  * or Down jumps by letter (see [gridLetterJumpKeys]) and shows the letter badge. Each change of
  * [takeFocusSignal] focuses [focusedKey] even when the tab strip holds focus. [geometry] sizes and
- * spaces the cells.
+ * spaces the cells. Items that hand their ring to [focusGlide] share one ring that slides between them.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,6 +95,7 @@ internal fun <T : Any> LibraryFocusGrid(
     itemTitle: ((T) -> String)? = null,
     letterJumpEnabled: Boolean = true,
     titleKey: (String) -> String = { it },
+    focusGlide: JarnFocusGlide? = null,
     itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
@@ -143,6 +146,7 @@ internal fun <T : Any> LibraryFocusGrid(
                 state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(focusGlide?.let { Modifier.jarnFocusGlideHost(it) } ?: Modifier)
                     .libraryJumpStopper(landing)
                     .gridLetterJumpKeys(letterJump, enabled = letterTitle != null) { forward ->
                         val title = letterTitle ?: return@gridLetterJumpKeys null
