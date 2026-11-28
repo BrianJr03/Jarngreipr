@@ -52,7 +52,7 @@ internal fun ThemeLayer.withFittedRole(): ThemeLayer = when (this) {
 internal fun ThemeLayer.elementKey() = EsdeElementKey(id.substringBefore('-'), id.substringAfter('-'))
 
 /**
- * Text and dates the layout left too little room for would draw cut off. Fixed text too narrow
+ * Text, dates and rating stars the layout left too little room for would draw cut off. Fixed text too narrow
  * for its words widens away from its alignment; anything shorter than one line on its plate
  * grows to one line, around its spot or else down or up from it. Room is taken only where it
  * covers no other text or small picture, or from taller text next to it that keeps a line
@@ -63,7 +63,7 @@ internal fun ViewSpec.withReadableText(view: EsdeView, report: EsdeReportBuilder
     val out = layers.toMutableList()
     val area = TextArea(primary.box, bottom)
     var changed = false
-    layers.filter { it.isDetail() }.forEach { layer ->
+    layers.filter { it.isDetail() || it is ThemeLayer.Rating }.forEach { layer ->
         val index = out.indexOfFirst { it.id == layer.id }
         val original = out[index]
         val others = out.filterIndexed { i, _ -> i != index }
@@ -88,7 +88,7 @@ internal fun ViewSpec.withReadableText(view: EsdeView, report: EsdeReportBuilder
     return if (changed) copy(layers = out) else this
 }
 
-private fun ThemeLayer.isDetail(): Boolean = this is ThemeLayer.Text || this is ThemeLayer.Date
+internal fun ThemeLayer.isDetail(): Boolean = this is ThemeLayer.Text || this is ThemeLayer.Date
 
 /** Where text may grow: above [bottom], and preferably off the [primary] list. */
 private class TextArea(val primary: ThemeRect, val bottom: Float)
@@ -96,7 +96,7 @@ private class TextArea(val primary: ThemeRect, val bottom: Float)
 /** Fixed text as wide as its words need, or null when no direction has room. */
 private fun ThemeLayer.wideEnough(others: List<ThemeLayer>, area: TextArea): ThemeLayer? {
     val text = ((this as? ThemeLayer.Text)?.content as? ThemeText.Static)?.text?.trim() ?: return this
-    val needed = (text.length * GLYPH_EM * roleFontDp(textRole) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
+    val needed = wordsWidth(text.length, textRole)
     if (rect.width + ROOM_SLACK >= needed) return this
     val left = rect.left()
     val right = left + rect.width
@@ -109,6 +109,10 @@ private fun ThemeLayer.wideEnough(others: List<ThemeLayer>, area: TextArea): The
         .firstOrNull { it.fitsIn(area) && others.none { other -> other.blocksRoom(it) } }
         ?.let { withRect(it) }
 }
+
+/** How wide [glyphs] characters of [role] are on their plate, as a fraction of the screen width. */
+internal fun wordsWidth(glyphs: Int, role: ThemeTextRole): Float =
+    (glyphs * GLYPH_EM * roleFontDp(role) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
 
 /** A layer with room to read, and the neighbors that gave it some. */
 private class TextRoom(val layer: ThemeLayer, val yielded: List<ThemeLayer> = emptyList())
@@ -152,14 +156,14 @@ private fun ThemeLayer.Text.steppedAsideFrom(taken: ThemeRect): ThemeLayer? {
     return if (cut.height >= MIN_TEXT_ROOM) withRect(cut).withFittedRole() else null
 }
 
-private val ThemeLayer.textRole: ThemeTextRole
+internal val ThemeLayer.textRole: ThemeTextRole
     get() = when (this) {
         is ThemeLayer.Text -> style
         is ThemeLayer.Date -> style
         else -> ThemeTextRole.Caption
     }
 
-private val ThemeLayer.textAlign: ThemeAlign
+internal val ThemeLayer.textAlign: ThemeAlign
     get() = when (this) {
         is ThemeLayer.Text -> align
         is ThemeLayer.Date -> align
@@ -170,6 +174,7 @@ private val ThemeLayer.stackName: String?
     get() = when (this) {
         is ThemeLayer.Text -> stack
         is ThemeLayer.Date -> stack
+        is ThemeLayer.Rating -> stack
         else -> null
     }
 
@@ -179,16 +184,16 @@ private fun ThemeLayer.blocksRoom(rect: ThemeRect): Boolean {
     return counts && this.rect.overlapsBox(rect)
 }
 
-private fun ThemeRect.area(): Float = width * height
+internal fun ThemeRect.area(): Float = width * height
 
 private fun ThemeRect.fitsIn(area: TextArea): Boolean =
     left() >= -ROOM_SLACK && top() >= -ROOM_SLACK && left() + width <= 1f + ROOM_SLACK && top() + height <= area.bottom + ROOM_SLACK
 
-private fun verticalOverlap(a: ThemeRect, b: ThemeRect): Float =
+internal fun verticalOverlap(a: ThemeRect, b: ThemeRect): Float =
     (min(a.top() + a.height, b.top() + b.height) - max(a.top(), b.top())).coerceAtLeast(0f)
 
 /** This rect's origin, moved to start at [left], [top] with the given size. */
-private fun ThemeRect.placed(left: Float, top: Float, width: Float, height: Float): ThemeRect =
+internal fun ThemeRect.placed(left: Float, top: Float, width: Float, height: Float): ThemeRect =
     copy(x = left + originX * width, y = top + originY * height, width = width, height = height)
 
 internal fun ThemeRect.overlapsBox(other: ThemeRect): Boolean =
@@ -210,11 +215,10 @@ internal fun List<ThemeLayer>.withDecorPartners(
     return mapNotNull { layer ->
         if (!layer.isDecor()) return@mapNotNull layer
         val name = layer.id.substringAfter('-')
+        val partnerLeftOut = layer is ThemeLayer.Picture && leftOut.any { it.type in VALUE_TYPES && namesPair(it.name, name) }
         val partner = values.firstOrNull { it.id != layer.id && namesPair(it.id.substringAfter('-'), name) }
-            ?: values.filter { it.rect.sharesRowWith(layer.rect) && gapBetween(it.rect, layer.rect) <= PARTNER_GAP }
-                .minByOrNull { gapBetween(it.rect, layer.rect) }
+            ?: values.takeUnless { partnerLeftOut }?.let { layer.rowPartnerIn(it) }
         if (partner == null) {
-            val partnerLeftOut = layer is ThemeLayer.Picture && leftOut.any { it.type in VALUE_TYPES && namesPair(it.name, name) }
             if (!partnerLeftOut) return@mapNotNull layer
             report.dropped(view, layer.elementKey(), EsdeTranslationNote.IconWithoutValue)
             return@mapNotNull null
@@ -231,19 +235,29 @@ internal fun List<ThemeLayer>.withDecorPartners(
     }
 }
 
-private fun ThemeLayer.isValue(): Boolean =
+/** The value this icon or label marks: its partner by name, else the nearest value on its row. */
+internal fun ThemeLayer.decorPartnerIn(layers: List<ThemeLayer>): ThemeLayer? {
+    val values = layers.filter { it.isValue() && it.id != id }
+    val name = id.substringAfter('-')
+    return values.firstOrNull { namesPair(it.id.substringAfter('-'), name) } ?: rowPartnerIn(values)
+}
+
+private fun ThemeLayer.rowPartnerIn(values: List<ThemeLayer>): ThemeLayer? =
+    values.filter { it.rect.sharesRowWith(rect) && gapBetween(it.rect, rect) <= PARTNER_GAP }.minByOrNull { gapBetween(it.rect, rect) }
+
+internal fun ThemeLayer.isValue(): Boolean =
     (this is ThemeLayer.Text && content !is ThemeText.Static) || this is ThemeLayer.Date || this is ThemeLayer.Rating
 
-private fun ThemeLayer.isDecor(): Boolean = when (this) {
+internal fun ThemeLayer.isDecor(): Boolean = when (this) {
     is ThemeLayer.Picture -> source !is ThemePicture.GameMedia && !isBackdrop() && rect.area() <= DECOR_MAX_AREA
     is ThemeLayer.Text -> content is ThemeText.Static
     else -> false
 }
 
-private fun gapBetween(a: ThemeRect, b: ThemeRect): Float =
+internal fun gapBetween(a: ThemeRect, b: ThemeRect): Float =
     max(a.left(), b.left()) - min(a.left() + a.width, b.left() + b.width)
 
-private fun ThemeLayer.withVisibleWhen(rule: ThemeVisibleWhen): ThemeLayer = when (this) {
+internal fun ThemeLayer.withVisibleWhen(rule: ThemeVisibleWhen): ThemeLayer = when (this) {
     is ThemeLayer.Picture -> copy(visibleWhen = rule)
     is ThemeLayer.Text -> copy(visibleWhen = rule)
     else -> this

@@ -128,6 +128,10 @@ internal val EsdeTranslationNote.messageRes: Int
         EsdeTranslationNote.KeptOnScreen -> R.string.jarnfe_esde_note_kept_on_screen
         EsdeTranslationNote.IconWithoutValue -> R.string.jarnfe_esde_note_icon_without_value
         EsdeTranslationNote.ShownWithItsValue -> R.string.jarnfe_esde_note_shown_with_value
+        EsdeTranslationNote.DividerInDetails -> R.string.jarnfe_esde_note_divider_in_details
+        EsdeTranslationNote.FrameWithoutValue -> R.string.jarnfe_esde_note_frame_without_value
+        EsdeTranslationNote.KeptClearOfFocus -> R.string.jarnfe_esde_note_kept_clear_of_focus
+        EsdeTranslationNote.NarrowListWidened -> R.string.jarnfe_esde_note_narrow_list_widened
     }
 
 /** "31 of 34 came over. 3 need a fix.", then what changed, what was left out, and the fallback lines. */

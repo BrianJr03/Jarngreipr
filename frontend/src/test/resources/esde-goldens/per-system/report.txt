@@ -9,6 +9,7 @@
   gamelist image systemLogo: SizeGuessed
   gamelist image systemLogo: ShownOnSomeSystems
   gamelist -: FittedAboveHints
+  gamelist -: NarrowListWidened
 [notUsed]
   system -: NoPrimary
   theme -: TransitionsAndTriggers

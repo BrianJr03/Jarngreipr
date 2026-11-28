@@ -104,6 +104,10 @@
     <string name="jarnfe_esde_note_icon_without_value">An icon for info Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_shown_with_value">Icons and labels show only when the info beside them does.</string>
     <string name="jarnfe_esde_note_transitions">Transitions and variant switches aren\'t read yet.</string>
+    <string name="jarnfe_esde_note_divider_in_details">A divider line that would cross the game details.</string>
+    <string name="jarnfe_esde_note_frame_without_value">A frame around info Jarn doesn\'t show.</string>
+    <string name="jarnfe_esde_note_kept_clear_of_focus">Moved off the selected tile, which Jarn draws bigger.</string>
+    <string name="jarnfe_esde_note_narrow_list_widened">On narrow screens the list widens so names fit.</string>
 
     <!-- What the colors, art and fonts fallback did -->
     <string name="jarnfe_esde_fallback_full_palette">Its colors came over.</string>

@@ -120,4 +120,12 @@ enum class EsdeTranslationNote {
     ShownWithItsValue,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
+    /** A divider line between game details, which would cross them once they move up or down. */
+    DividerInDetails,
+    /** A frame or plate around info Jarn doesn't show, so it would draw empty. */
+    FrameWithoutValue,
+    /** Text moved off the focused tile, which Jarn draws bigger than ES-DE does. */
+    KeptClearOfFocus,
+    /** On narrow screens the list widens into free room beside it, so names fit. */
+    NarrowListWidened,
 }

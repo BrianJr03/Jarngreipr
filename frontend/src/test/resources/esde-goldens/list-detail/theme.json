@@ -28,6 +28,16 @@
                     "height": 0.7
                 },
                 "rows": 6
+            },
+            "narrow": {
+                "primary": {
+                    "box": {
+                        "x": 0.01,
+                        "y": 0.2,
+                        "width": 0.98,
+                        "height": 0.7
+                    }
+                }
             }
         },
         "games": {
@@ -97,12 +107,22 @@
                         "x": 0.52,
                         "y": 0.6,
                         "width": 0.2,
-                        "height": 0.04
+                        "height": 0.068767905
                     },
                     "z": -5,
                     "stack": "stack-rating-stars"
                 }
-            ]
+            ],
+            "narrow": {
+                "primary": {
+                    "box": {
+                        "x": 0.01,
+                        "y": 0.15,
+                        "width": 0.505,
+                        "height": 0.75
+                    }
+                }
+            }
         }
     }
 }
