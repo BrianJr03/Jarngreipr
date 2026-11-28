@@ -83,7 +83,9 @@ sealed interface ThemePrimary {
      * screen fractions, like [box]: each item's art fits inside it keeping its own shape, neighbors
      * are that box over [focusedScale], and a box taller than the shelf has room for shrinks to fit,
      * keeping its shape. A narrow screen still widens it so one neighbor peeks each side. Null
-     * keeps Jarn's own card for the view.
+     * keeps Jarn's own card for the view. [focusX] and [focusY] put the centered item's middle at
+     * that point of [box], 0 to 1, so the focus lands where the theme marks it; null keeps Jarn's
+     * spot.
      */
     @Serializable
     @SerialName("shelf")
@@ -96,6 +98,8 @@ sealed interface ThemePrimary {
         val focusedScale: Float = 1.2f,
         val showTitle: Boolean = true,
         val itemSize: ThemeSize? = null,
+        val focusX: Float? = null,
+        val focusY: Float? = null,
     ) : ThemePrimary
 
     @Serializable

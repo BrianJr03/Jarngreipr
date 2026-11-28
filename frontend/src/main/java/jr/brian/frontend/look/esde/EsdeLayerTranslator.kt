@@ -50,6 +50,7 @@ internal class EsdeLayerTranslator(
         if (element.props.values.all { it.isBlank() }) return notUsed(element, EsdeTranslationNote.NothingReadable)
         if (element.bool("visible") == false) return notUsed(element, EsdeTranslationNote.Hidden)
         if (element.isRotated()) return notUsed(element, EsdeTranslationNote.Rotated)
+        if (element.isFocusSelector()) return notUsed(element, EsdeTranslationNote.SelectorDrawnByJarn)
         val layer = when (element.key.type) {
             "image" -> image(element)
             "video" -> video(element)

@@ -181,7 +181,11 @@ internal fun <T : Any> LibraryShelf(
             captionReserve = if (showsCaption) geometry.captionReserve else SHELF_NO_CAPTION,
         )
         val minGap = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical)
-        val shown = geometry.withNeighborsThatFit(maxHeight.value, fit.cardHeight, minGap)
+        val shown = if (geometry.vertical) {
+            geometry.withNeighborsThatFit(maxHeight.value, fit.cardHeight, minGap)
+        } else {
+            geometry.withNeighborsThatFit(maxWidth.value, fit.cardWidth, minGap, fit.centerX)
+        }
         val metrics = ShelfMetrics(shown, maxWidth, fit, maxHeight)
         val cardWidth = metrics.cardWidth
         val alongCard = if (shown.vertical) metrics.cardHeight else cardWidth
@@ -211,7 +215,11 @@ internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, f
     val cardWidth: Dp = fit.cardWidth.dp
     val cardHeight: Dp = fit.cardHeight.dp
     val centerY: Dp = fit.centerY.dp
+    val centerX: Dp = fit.centerX.dp
     val aspectRatio: Float = fit.aspectRatio
+
+    /** How far the centered card sits right of the shelf's middle. */
+    val centerShift: Dp get() = centerX - width / 2
 
     /** Room for the centered card's focus border, so it never reaches a neighbor. */
     val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical).dp
@@ -348,10 +356,13 @@ private fun BoxScope.ShelfSlot(
         }
     }
     val top = with(density) { (metrics.centerY - metrics.cardHeight / 2).roundToPx() }
+    val shift = with(density) { metrics.centerShift.toPx() }
     Box(
         Modifier
             .align(Alignment.TopCenter)
-            .offset { if (geometry.vertical) IntOffset(0, top + x.value.roundToInt()) else IntOffset(x.value.roundToInt(), top) }
+            .offset {
+                if (geometry.vertical) IntOffset(0, top + x.value.roundToInt()) else IntOffset((shift + x.value).roundToInt(), top)
+            }
             .zIndex((SHELF_COMPOSED_REACH - abs(distance)).toFloat())
             .graphicsLayer {
                 scaleX = scale.value

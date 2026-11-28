@@ -42,6 +42,8 @@ internal fun libraryShelfGeometry(
         neighborsAfter = primary.itemsAfter,
         showsCaption = primary.showTitle && !vertical,
         vertical = vertical,
+        centerY = primary.focusY.takeUnless { vertical } ?: base.centerY,
+        focusX = primary.focusX.takeUnless { vertical },
     )
 }
 

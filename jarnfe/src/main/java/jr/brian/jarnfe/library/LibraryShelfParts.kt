@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,8 +60,8 @@ internal fun <T> BoxScope.LibraryShelfCaption(item: T, content: LibraryShelfCont
     Column(
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .offset(y = metrics.centerY + metrics.cardHeight / 2 + space.lg)
-            .fillMaxWidth()
+            .offset(x = metrics.centerShift, y = metrics.centerY + metrics.cardHeight / 2 + space.lg)
+            .width(minOf(metrics.centerX, metrics.width - metrics.centerX) * 2)
             .padding(horizontal = JarnTheme.space.stageMargin),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.xs),
