@@ -12,6 +12,7 @@ import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeSize
 import jr.brian.core.model.theme.ThemeSource
+import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.model.theme.ThemeTokens
 import jr.brian.core.model.theme.ThemeViews
 import jr.brian.core.model.theme.ViewSpec
@@ -33,6 +34,8 @@ private const val MIN_ROWS = 3
 private const val MAX_ROWS = 20
 private const val DEFAULT_LIST_FONT_SIZE = 0.045f
 private const val DEFAULT_LIST_LINE_SPACING = 1.5f
+/** A text list column thinner than this cuts names in Jarn's row text. */
+private const val THIN_LIST_WIDTH = 0.3f
 private const val MIN_PRIMARY_HEIGHT = 0.15f
 /** ES-DE's default carousel itemSize height, as a fraction of the screen. */
 private const val DEFAULT_CAROUSEL_ITEM_HEIGHT = 0.155f
@@ -330,7 +333,14 @@ object EsdeThemeTranslator {
             box = box,
             rows = minOf(linesThatFit(box.height, lineHeight), readableRows).coerceIn(MIN_ROWS, MAX_ROWS),
             align = alignOf(element.props["horizontalAlignment"]),
+            rowStyle = rowStyleOf(element, box),
         )
+    }
+
+    /** A thin column whose theme font is smaller than Jarn's row text steps down a size, so names fit as in ES-DE. */
+    private fun rowStyleOf(element: EsdeElementAcrossSystems, box: ThemeRect): ThemeTextRole? {
+        val fontDp = (element.float("fontSize") ?: DEFAULT_LIST_FONT_SIZE) * ESDE_REFERENCE_STAGE_DP
+        return ThemeTextRole.CaptionStrong.takeIf { box.width < THIN_LIST_WIDTH && fontDp < roleFontDp(ThemeTextRole.Label) }
     }
 
     /** A primary with no pos or size takes ES-DE's default placement for its type. */

@@ -84,8 +84,16 @@ internal class EsdeLayerTranslator(
 
     private fun squareSide(): Pair<Float, Float> = GUESSED_SIDE / aspect to GUESSED_SIDE
 
+    /** The theme file's own shape in screen fractions, for a side the theme leaves at zero. */
+    private fun fileShapeOf(element: EsdeElementAcrossSystems): Float? {
+        if (mediaKindsOf(element.props["imageType"]).isNotEmpty()) return null
+        return listOf("path", "default").firstNotNullOfOrNull { property ->
+            element.props[property]?.ifBlank { null }?.let { fills.aspect(themeFilePath(it)) }
+        }?.let { it / aspect }
+    }
+
     private fun image(element: EsdeElementAcrossSystems): ThemeLayer? {
-        val rect = element.rect(squareSide())
+        val rect = element.rect(squareSide(), fileShapeOf(element))
         tintedFill(element, rect)?.let { return it }
         val chain = pictureChainOf(element, rect.rect) ?: return null
         if (element.bool("tile") == true) report.adjusted(view, element.key, EsdeTranslationNote.TileAsCrop)

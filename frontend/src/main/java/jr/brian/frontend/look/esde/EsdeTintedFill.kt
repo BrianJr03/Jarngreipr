@@ -138,6 +138,9 @@ fun interface EsdePlainImageCheck {
     /** The file's average opaque color as ARGB, or null when it can't tell. */
     fun tone(path: String): Int? = null
 
+    /** The file's own width over height, or null when it can't tell. */
+    fun aspect(path: String): Float? = null
+
     companion object {
         val Unknown = EsdePlainImageCheck { null }
 
@@ -145,14 +148,18 @@ fun interface EsdePlainImageCheck {
         fun sampled(themeDir: File, sampler: EsdeColorSampler = AndroidEsdeColorSampler): EsdePlainImageCheck {
             val root = themeDir.canonicalFile
             val cache = HashMap<String, IntArray?>()
+            val aspects = HashMap<String, Float?>()
+            fun inTheme(path: String): File? = File(root, path).canonicalFile.takeIf { it.isFile && it.toPath().startsWith(root.toPath()) }
             fun pixels(path: String): IntArray? = cache.getOrPut(path) {
-                val file = File(root, path).canonicalFile
-                val readable = file.isFile && file.toPath().startsWith(root.toPath()) && !file.extension.equals("svg", ignoreCase = true)
-                if (!readable) null else runCatching { sampler.pixels(file) }.getOrNull()
+                val file = inTheme(path)?.takeUnless { it.extension.equals("svg", ignoreCase = true) }
+                if (file == null) null else runCatching { sampler.pixels(file) }.getOrNull()
             }
             return object : EsdePlainImageCheck {
                 override fun isPlain(path: String): Boolean? = pixels(path)?.let(::isNearUniform)
                 override fun tone(path: String): Int? = pixels(path)?.let(::averageOpaque)
+                override fun aspect(path: String): Float? = aspects.getOrPut(path) {
+                    inTheme(path)?.let { runCatching { sampler.aspect(it) }.getOrNull() }
+                }
             }
         }
     }
@@ -192,6 +199,8 @@ internal class EsdeTintedFills(private val check: EsdePlainImageCheck, private v
     fun isPlain(path: String): Boolean = check.isPlain(path) ?: (path in reused)
 
     fun tone(path: String): Int? = check.tone(path)
+
+    fun aspect(path: String): Float? = check.aspect(path)
 
     companion object {
         fun of(model: EsdeThemeModel, check: EsdePlainImageCheck): EsdeTintedFills {

@@ -103,6 +103,13 @@ class EsdeImageCodecTest {
         assertNull(dominantDarkColor(IntArray(10)))
     }
 
+    @Test
+    fun `a picture's shape is read from its size alone`() {
+        val strip = png(320, 80) { drawColor(android.graphics.Color.RED) }
+        assertEquals(4f, AndroidEsdeColorSampler.aspect(strip)!!, 0.001f)
+        assertNull(AndroidEsdeColorSampler.aspect(temp.newFile("broken.png").apply { writeText("nope") }))
+    }
+
     private fun assertClose(expected: Color, actual: Color) {
         val channels = listOf(expected.red - actual.red, expected.green - actual.green, expected.blue - actual.blue)
         assertTrue("expected $expected, got $actual", channels.all { abs(it) < 0.03f })

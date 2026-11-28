@@ -217,6 +217,24 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1ThemeArt, JarnThemeFormat.encode(spec))
     }
 
+    /** Added with #608: a list's row text role. */
+    private val schema1RowStyle = """
+        {"schema":1,"meta":{"name":"Rows"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.1,"y":0.1,"width":0.2,"height":0.8},"rowStyle":"captionStrong"}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 list row style decodes and re-encodes byte for byte, and older lists keep Jarn's`() {
+        val spec = (JarnThemeFormat.decode(schema1RowStyle) as JarnThemeDecodeResult.Decoded).spec
+
+        assertEquals(ThemeTextRole.CaptionStrong, (spec.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+        assertEquals(schema1RowStyle, JarnThemeFormat.encode(spec))
+        val older = (JarnThemeFormat.decode(schema1Tints) as JarnThemeDecodeResult.Decoded).spec
+        assertEquals(null, (older.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+    }
+
     /** Added with #584: a shelf's centered item box. */
     private val schema1ItemSize = """
         {"schema":1,"meta":{"name":"Item box"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
