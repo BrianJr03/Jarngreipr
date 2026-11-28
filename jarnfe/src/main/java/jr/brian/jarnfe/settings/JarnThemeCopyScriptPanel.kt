@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,12 +84,13 @@ internal fun JarnThemeCopyScriptPanel(onClose: () -> Unit) {
     val lines = remember(script, explanations) { script?.let { jarnScriptLines(it, explanations) }.orEmpty() }
     var saved by remember { mutableStateOf<ScriptSaveResult.Saved?>(null) }
     val save = rememberScriptSave(script) { saved = it }
-    CopyScriptViewOpen()
+    val close = {
+        JarnThemeCopyScriptView.returnToImport = true
+        onClose()
+    }
+    CopyScriptViewOpen(save, close)
     UtilityLayer(
-        onBack = {
-            JarnThemeCopyScriptView.returnToImport = true
-            onClose()
-        },
+        onBack = close,
         bindings = {
             hint(JarnAction.Confirm, R.string.jarnfe_hint_confirm)
             on(JarnAction.Search, R.string.jarnfe_esde_script_save) { save() }
@@ -138,12 +140,18 @@ private fun rememberScriptSave(script: String?, onSaved: (ScriptSaveResult.Saved
 }
 
 @Composable
-private fun CopyScriptViewOpen() {
+private fun CopyScriptViewOpen(save: () -> Unit, close: () -> Unit) {
+    SideEffect {
+        JarnThemeCopyScriptView.save = save
+        JarnThemeCopyScriptView.close = close
+    }
     DisposableEffect(Unit) {
         JarnThemeCopyScriptView.open = true
         onDispose {
             JarnThemeCopyScriptView.open = false
             JarnThemeCopyScriptView.focusedLine = null
+            JarnThemeCopyScriptView.save = {}
+            JarnThemeCopyScriptView.close = {}
         }
     }
 }

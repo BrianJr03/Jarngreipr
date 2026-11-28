@@ -41,6 +41,10 @@ internal object JarnThemeCopyScriptView {
     var open by mutableStateOf(false)
     var focusedLine by mutableStateOf<Int?>(null)
 
+    /** The deck's Save and Back, so the stage's buttons do the same while it shows the script. */
+    var save: () -> Unit = {}
+    var close: () -> Unit = {}
+
     /** Set as the screen closes, so Import from ES-DE opens again under its row. */
     var returnToImport = false
 

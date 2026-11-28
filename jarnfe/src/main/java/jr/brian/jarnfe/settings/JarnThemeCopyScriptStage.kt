@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -22,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.themes.JarnThemeCopyScript
 import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
+import jr.brian.jarnfe.utilities.UtilityLayer
 import jr.brian.jarnfe.utilities.UtilityTitle
 
 private val LineNumberWidth = 24.dp
@@ -41,6 +44,16 @@ internal fun JarnThemeCopyScriptStage(modifier: Modifier = Modifier) {
     LaunchedEffect(focused) {
         focused?.let { list.animateScrollToItem((it - 1 - LEAD_LINES).coerceAtLeast(0)) }
     }
+    UtilityLayer(
+        onBack = { JarnThemeCopyScriptView.close() },
+        bindings = { on(JarnAction.Search, R.string.jarnfe_esde_script_save) { JarnThemeCopyScriptView.save() } },
+    ) {
+        StageScriptBody(lines, focused, list, modifier)
+    }
+}
+
+@Composable
+private fun StageScriptBody(lines: List<String>, focused: Int?, list: LazyListState, modifier: Modifier) {
     Column(
         modifier = modifier.padding(horizontal = JarnTheme.space.stageMargin, vertical = JarnTheme.space.focusEdge),
         verticalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
