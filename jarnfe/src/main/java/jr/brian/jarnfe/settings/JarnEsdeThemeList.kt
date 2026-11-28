@@ -3,6 +3,7 @@ package jr.brian.jarnfe.settings
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.look.jarnLookStoreOrNull
 import jr.brian.jarnfe.themes.EsdeImportStep
+import jr.brian.jarnfe.themes.EsdeThemeFit
 import jr.brian.jarnfe.themes.JarnEsdeFocusPreview
 import jr.brian.jarnfe.themes.JarnEsdePreviewLoading
 import jr.brian.jarnfe.themes.JarnEsdeThemeReads
@@ -28,7 +30,8 @@ import jr.brian.jarnfe.themes.ThemePreviewEffect
 
 /**
  * The ES-DE themes to pick from. Resting on one shows it in the live preview, read in memory
- * from ES-DE's folder; nothing is installed until A.
+ * from ES-DE's folder; nothing is installed until A. Every theme is read in the background, a
+ * few at a time, so each row fills in how well it fits.
  */
 @Composable
 internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPick: (EsdeThemeFolder, EsdeSettings?) -> Unit) {
@@ -36,9 +39,11 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     val scope = rememberCoroutineScope()
     val preview = remember(reads) { JarnEsdeFocusPreview(reads, scope) }
     EsdeFocusedThemePreview(preview)
+    LaunchedEffect(reads, step.themes) { reads.fitAll(step.themes) }
     step.themes.forEachIndexed { index, theme ->
         EsdeThemeRow(
             theme = theme,
+            fit = reads.fits[theme.folder],
             onClick = { onPick(theme, step.settings) },
             onFocus = { focused -> if (focused) preview.focus(theme) else preview.blur(theme) },
             modifier = if (index == 0) focus else Modifier.fillMaxWidth(),
@@ -46,13 +51,23 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     }
 }
 
+/** A theme, with how well it fits (#601) once it has been read: words in the supporting line and an icon by the arrow. */
 @Composable
-private fun EsdeThemeRow(theme: EsdeThemeFolder, onClick: () -> Unit, onFocus: (Boolean) -> Unit, modifier: Modifier) {
+private fun EsdeThemeRow(
+    theme: EsdeThemeFolder,
+    fit: EsdeThemeFit?,
+    onClick: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
+    val level = fit?.level
     JarnValueRow(
         label = theme.name,
         value = if (theme.isCurrent) stringResource(R.string.jarnfe_esde_import_in_use) else "",
         onClick = onClick,
         modifier = modifier.onFocusChanged { onFocus(it.isFocused) },
+        supporting = fit?.supportingText(),
+        statusIcon = level?.let { { EsdeThemeFitIcon(it) } },
     )
 }
 

@@ -15,6 +15,12 @@ val JarnFocusGapColor = Color(0xFF0A0908)
 val JarnCaptionScrimColor = Color(0xFF080706).copy(alpha = JARN_CAPTION_SCRIM_ALPHA)
 val JarnCaptionTextColor = Color(0xFFE5DED8)
 
+/**
+ * The status color between [JarnColors.success] and [JarnColors.danger]: "works, with some fixes".
+ * Every Look is dark, so one warm yellow reads on all of them.
+ */
+val JarnCautionColor = Color(0xFFF2C14E)
+
 @Immutable
 data class JarnColors(
     val bg: Color,

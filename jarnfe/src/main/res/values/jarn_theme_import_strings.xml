@@ -45,6 +45,21 @@
 
     <!-- Import from ES-DE theme list: live preview and how well each theme fits -->
     <string name="jarnfe_esde_preview_loading">Loading %1$s</string>
+    <plurals name="jarnfe_esde_fit_good">
+        <item quantity="one">%1$d of %2$d came over</item>
+        <item quantity="other">%1$d of %2$d came over</item>
+    </plurals>
+    <plurals name="jarnfe_esde_fit_partial">
+        <item quantity="one">%1$d of %2$d came over, some need a fix</item>
+        <item quantity="other">%1$d of %2$d came over, some need a fix</item>
+    </plurals>
+    <plurals name="jarnfe_esde_fit_poor">
+        <item quantity="one">%1$d of %2$d came over, many need a fix</item>
+        <item quantity="other">%1$d of %2$d came over, many need a fix</item>
+    </plurals>
+    <string name="jarnfe_esde_fit_good_description">Comes over well</string>
+    <string name="jarnfe_esde_fit_partial_description">Comes over with some fixes</string>
+    <string name="jarnfe_esde_fit_poor_description">Many parts need a fix</string>
     <string name="jarnfe_esde_import_note_count">%1$s (%2$d)</string>
     <plurals name="jarnfe_esde_import_unusable_files">
         <item quantity="one">%1$d file couldn\'t be used.</item>
