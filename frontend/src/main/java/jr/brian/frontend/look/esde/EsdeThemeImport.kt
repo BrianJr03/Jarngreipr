@@ -7,9 +7,11 @@ import jr.brian.frontend.library.setup.EsdeSettings
 import jr.brian.frontend.library.systems.SystemCatalog
 import jr.brian.frontend.look.themes.EsdeImportRecord
 import jr.brian.frontend.look.themes.EsdeThemeFolder
+import jr.brian.frontend.look.themes.EsdeThemeStamp
 import jr.brian.frontend.look.themes.JarnThemeInstaller
 import jr.brian.frontend.look.themes.ThemeImportProblem
 import jr.brian.frontend.look.themes.ThemeImportResult
+import jr.brian.frontend.look.themes.checkThemeFilesInPlace
 import jr.brian.frontend.look.themes.readEsdeImportRecord
 import jr.brian.frontend.look.themes.readEsdeThemeStamp
 import jr.brian.frontend.look.themes.writeEsdeImportRecord
@@ -30,14 +32,15 @@ data class EsdeFallbackOutcome(
 
 /**
  * The colors, art and fonts step between translation and install. It may write files into
- * `outDir`, the theme's unchecked install folder; they go through the installer's checks.
+ * `outDir`, the theme's unchecked install folder; they go through the installer's checks. With no
+ * `outDir` (a preview) it writes nothing and names the theme's own files in `themeDir`.
  */
 fun interface EsdeImportFallback {
     fun apply(
         model: EsdeThemeModel,
         translation: EsdeTranslation,
         themeDir: File,
-        outDir: File,
+        outDir: File?,
         reparse: (colorScheme: String) -> EsdeThemeModel,
     ): EsdeFallbackOutcome
 
@@ -99,6 +102,25 @@ sealed interface EsdeImportOutcome {
     data class Failed(val problem: ThemeImportProblem) : EsdeImportOutcome
 }
 
+/** An ES-DE theme read and translated in memory, before anything is installed. */
+sealed interface EsdeReadOutcome {
+    /** [systems] are the ones the theme was read for: the player's, or the theme's own with no library. */
+    data class Read(
+        val source: File,
+        val stamp: EsdeThemeStamp,
+        val systems: List<EsdeSystemRef>,
+        val model: EsdeThemeModel,
+        val translation: EsdeTranslation,
+    ) : EsdeReadOutcome
+
+    data object Legacy : EsdeReadOutcome
+
+    data class Failed(val problem: ThemeImportProblem) : EsdeReadOutcome
+}
+
+/** A theme as it would import, with its files still in ES-DE's folder. [report] is the import's own. */
+data class EsdeThemePreview(val spec: JarnThemeSpec, val report: EsdeTranslationReport, val fontsUsed: Boolean)
+
 /** What the player picked in ES-DE, used for the theme ES-DE uses now. */
 fun EsdeSettings?.selectionFor(theme: EsdeThemeFolder): EsdeThemeSelection =
     if (this != null && theme.isCurrent) {
@@ -123,17 +145,47 @@ class EsdeThemeImport(
     private val now: () -> Long = System::currentTimeMillis,
     private val plainCheck: (themeDir: File) -> EsdePlainImageCheck = { EsdePlainImageCheck.sampled(it) },
 ) {
+    /**
+     * Reads and translates [source] in memory, the first half of [run]. Writes nothing anywhere,
+     * so the Import from ES-DE list can call it for every theme it shows (#600, #601).
+     */
+    fun translate(
+        source: File,
+        systems: List<EsdeSystemRef>,
+        selection: EsdeThemeSelection,
+        options: EsdeTranslateOptions,
+    ): EsdeReadOutcome {
+        val stamp = readEsdeThemeStamp(source) ?: return EsdeReadOutcome.Failed(ThemeImportProblem.Unreadable)
+        val refs = systems.ifEmpty { systemsInTheme(source) }
+        val model = parser.parse(source, refs, selection)
+        if (model.isLegacy) return EsdeReadOutcome.Legacy
+        val translation = EsdeThemeTranslator.translate(model, options, plainCheck = plainCheck(source))
+        return EsdeReadOutcome.Read(source, stamp, refs, model, translation)
+    }
+
+    /**
+     * [read] as [run] would install it, with the same colors, art and fonts, but every file named
+     * where it is in the ES-DE folder instead of copied. Draw it with that folder as the theme's
+     * own folder. Reads only; nothing is written to Jarn's themes or to ES-DE.
+     */
+    fun preview(read: EsdeReadOutcome.Read): EsdeThemePreview {
+        val reparse = { scheme: String -> parser.parse(read.source, read.systems, read.model.selection.copy(colorScheme = scheme)) }
+        val outcome = fallback.apply(read.model, read.translation, read.source, null, reparse).withReadableFills()
+        return EsdeThemePreview(checkThemeFilesInPlace(outcome.spec, read.source), read.translation.report, outcome.fontsUsed)
+    }
+
     fun run(
         source: File,
         systems: List<EsdeSystemRef>,
         selection: EsdeThemeSelection,
         options: EsdeTranslateOptions,
     ): EsdeImportOutcome {
-        val stamp = readEsdeThemeStamp(source) ?: return EsdeImportOutcome.Failed(ThemeImportProblem.Unreadable)
-        val refs = systems.ifEmpty { systemsInTheme(source) }
-        val model = parser.parse(source, refs, selection)
-        if (model.isLegacy) return EsdeImportOutcome.Legacy
-        val translation = EsdeThemeTranslator.translate(model, options, plainCheck = plainCheck(source))
+        val read = when (val outcome = translate(source, systems, selection, options)) {
+            is EsdeReadOutcome.Read -> outcome
+            EsdeReadOutcome.Legacy -> return EsdeImportOutcome.Legacy
+            is EsdeReadOutcome.Failed -> return EsdeImportOutcome.Failed(outcome.problem)
+        }
+        val (_, stamp, refs, model, translation) = read
         val record = EsdeImportRecord(
             sourceFolder = source.path,
             variant = model.selection.variant,

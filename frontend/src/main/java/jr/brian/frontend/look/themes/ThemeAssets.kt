@@ -1,5 +1,6 @@
 package jr.brian.frontend.look.themes
 
+import jr.brian.core.model.theme.JarnThemeSpec
 import jr.brian.core.ui.theme.jarnCmapCoverage
 import java.io.File
 import java.nio.ByteBuffer
@@ -96,14 +97,33 @@ internal fun checkThemeAssets(root: File): Map<String, ThemeAssetKind> {
     root.walkTopDown().filter { it.isFile }.forEach { file ->
         val relative = file.relativeTo(root).invariantSeparatorsPath
         if (relative == THEME_FILE) return@forEach
-        val ok = when (themeAssetKind(relative)) {
-            ThemeAssetKind.Image -> if (file.isSvg) isSafeThemeSvgFile(file) else isImageWithinCaps(readImageSize(file.readHeader()))
-            ThemeAssetKind.Font -> isUsableFont(file.readBytes())
-            null -> false
-        }
-        if (ok) passed[relative] = themeAssetKind(relative)!! else file.delete()
+        val kind = themeAssetKind(relative)?.takeIf { passesAssetCheck(file, it) }
+        if (kind != null) passed[relative] = kind else file.delete()
     }
     return passed
+}
+
+/**
+ * The [paths] inside [root] that pass the same checks as [checkThemeAssets], read where they are:
+ * nothing is deleted or written, so it is safe on a folder Jarn doesn't own (ES-DE's).
+ */
+internal fun checkThemeAssetsInPlace(root: File, paths: Collection<String>): Map<String, ThemeAssetKind> {
+    val dir = root.canonicalFile
+    return paths.distinct().mapNotNull { path ->
+        val kind = themeAssetKind(path)?.takeIf { isSafeThemePath(path) } ?: return@mapNotNull null
+        val file = File(dir, path).canonicalFile
+        val inside = file.path.startsWith(dir.path + File.separator) && file.isFile
+        (path to kind).takeIf { inside && passesAssetCheck(file, kind) }
+    }.toMap()
+}
+
+/** [spec] with every file it names checked against [root] in place, as an install would check its copy. */
+fun checkThemeFilesInPlace(spec: JarnThemeSpec, root: File): JarnThemeSpec =
+    checkFileRefs(spec, checkThemeAssetsInPlace(root, themeFilePaths(spec))).spec
+
+private fun passesAssetCheck(file: File, kind: ThemeAssetKind): Boolean = when (kind) {
+    ThemeAssetKind.Image -> if (file.isSvg) isSafeThemeSvgFile(file) else isImageWithinCaps(readImageSize(file.readHeader()))
+    ThemeAssetKind.Font -> isUsableFont(file.readBytes())
 }
 
 private fun File.readHeader(): ByteArray = inputStream().use { input ->

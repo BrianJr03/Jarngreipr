@@ -50,6 +50,7 @@ import jr.brian.jarnfe.library.LibrarySystemArt
 import jr.brian.jarnfe.library.SystemCellMinSize
 import jr.brian.jarnfe.library.gameCountText
 import jr.brian.jarnfe.look.rememberJarnDisplay
+import jr.brian.jarnfe.themes.JarnEsdePreviewLoading
 import jr.brian.jarnfe.themes.JarnThemeEntry
 import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
 import jr.brian.jarnfe.themes.JarnThemeKind
@@ -180,8 +181,10 @@ private fun PreviewHeading() {
             color = JarnTheme.colors.textHigh,
             maxLines = 1,
         )
+        val loading = JarnEsdePreviewLoading.name
         JarnText(
-            text = stringResource(R.string.jarnfe_settings_preview_hint),
+            text = loading?.let { stringResource(R.string.jarnfe_esde_preview_loading, it) }
+                ?: stringResource(R.string.jarnfe_settings_preview_hint),
             style = JarnTheme.type.caption,
             color = JarnTheme.colors.textMid,
             maxLines = 1,

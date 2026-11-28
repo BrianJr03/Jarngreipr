@@ -108,7 +108,7 @@ class EsdeThemeImportTest {
         var seen = 0
         val fallback = EsdeImportFallback { _, t, _, outDir, _ ->
             seen++
-            assertTrue(outDir.path.contains(".incoming-"))
+            assertTrue(outDir!!.path.contains(".incoming-"))
             EsdeFallbackOutcome(t.spec.copy(meta = t.spec.meta.copy(name = "Fixed")))
         }
         val source = EsdeSyntheticTheme.ListDetail.install(temp.newFolder())
