@@ -45,7 +45,7 @@
     <string name="jarnfe_esde_script_already_saved">It\'s already in Downloads. Saved the latest version.</string>
 
     <string name="jarnfe_esde_script_steps_title">Now run it</string>
-    <string name="jarnfe_esde_script_step_1">Open your Thor\'s Settings (Odin Settings), then Advanced, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_step_1">Open Thor settings, then Advanced Settings, then Run script as Root.</string>
     <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
     <string name="jarnfe_esde_script_step_3">Wait until it says Done. Big themes can take a few minutes.</string>
     <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
