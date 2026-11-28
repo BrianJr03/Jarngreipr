@@ -1,6 +1,8 @@
 package jr.brian.jarnfe.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import jr.brian.core.model.theme.ThemeAlign
+import jr.brian.core.model.theme.ThemeListColors
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeText
 import jr.brian.core.ui.components.JarnText
@@ -32,17 +35,23 @@ internal val LibraryListOneLineMin = 32.dp
 internal val LibraryListTwoLineMin = 44.dp
 
 /**
- * How a theme's list lays out: [rows] rows fill the box, their text sits at [align], and
- * [secondary] adds a second line read from each row's own item.
+ * How a theme's list lays out: [rows] rows fill the box, their text sits at [align],
+ * [secondary] adds a second line read from each row's own item, and [colors] are the theme's own
+ * (see [libraryListRowColors]).
  */
 internal data class LibraryListGeometry(
     val rows: Int,
     val align: ThemeAlign = ThemeAlign.Start,
     val secondary: ThemeText? = null,
+    val colors: ThemeListColors? = null,
 )
 
-internal fun libraryListGeometry(primary: ThemePrimary.List) =
-    LibraryListGeometry(rows = primary.rows.coerceAtLeast(1), align = primary.align, secondary = primary.secondary)
+internal fun libraryListGeometry(primary: ThemePrimary.List) = LibraryListGeometry(
+    rows = primary.rows.coerceAtLeast(1),
+    align = primary.align,
+    secondary = primary.secondary,
+    colors = primary.colors,
+)
 
 /** [boxHeight] split into the theme's rows, after the list's own top and bottom padding. */
 internal fun libraryListRowHeight(boxHeight: Dp, padding: Dp, spacing: Dp, geometry: LibraryListGeometry): Dp {
@@ -84,6 +93,8 @@ internal fun <T : Any> LibraryThemeList(
 ) {
     val spacing = JarnTheme.space.xs
     val glide = rememberJarnFocusGlide(JarnTheme.radius.smShape)
+    val jarnColors = JarnTheme.colors
+    val rowColors = remember(geometry.colors, jarnColors) { libraryListRowColors(geometry.colors, jarnColors) }
     BoxWithConstraints(modifier) {
         val rowHeight = libraryListRowHeight(maxHeight, JarnTheme.space.focusEdge, spacing, geometry)
         LibraryFocusGrid(
@@ -108,6 +119,7 @@ internal fun <T : Any> LibraryThemeList(
                 onClick = { content.onOpen(item) },
                 modifier = itemModifier.then(content.itemModifier(item)).jarnFocusGlideItem(glide).height(rowHeight),
                 focusStyle = JarnFocusStyle.Glide,
+                colors = rowColors,
             )
         }
     }
@@ -115,7 +127,8 @@ internal fun <T : Any> LibraryThemeList(
 
 /**
  * One list row: the item's name and an optional second line, aligned as the theme asks. In a theme
- * list its ring glides from row to row (see [rememberJarnFocusGlide]).
+ * list its ring glides from row to row (see [rememberJarnFocusGlide]); a theme with a selector bar
+ * also fills the focused row with it.
  */
 @Composable
 internal fun LibraryThemeListRow(
@@ -125,19 +138,24 @@ internal fun LibraryThemeListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusStyle: JarnFocusStyle = JarnFocusStyle.Ring,
+    colors: LibraryListRowColors = LibraryListRowColors(JarnTheme.colors.textHigh, JarnTheme.colors.textMid),
 ) {
     val source = remember { MutableInteractionSource() }
-    val colors = JarnTheme.colors
+    val filled = colors.focusFill != null && source.collectIsFocusedAsState().value
+    val shape = JarnTheme.radius.smShape
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .then(colors.focusFill?.takeIf { filled }?.let { Modifier.background(it, shape) } ?: Modifier)
             .jarnInteractive(JarnTheme.radius.smShape, source, focusStyle = focusStyle, onClick = onClick)
             .padding(horizontal = JarnTheme.space.md),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = align.horizontal,
     ) {
-        JarnText(title, JarnTheme.type.labelStrong, colors.textHigh, maxLines = 1, textAlign = align.textAlign)
-        secondary?.let { JarnText(it, JarnTheme.type.caption, colors.textMid, maxLines = 1, textAlign = align.textAlign) }
+        val titleColor = if (filled) colors.focusTitle else colors.title
+        val secondaryColor = if (filled) colors.focusSecondary else colors.secondary
+        JarnText(title, JarnTheme.type.labelStrong, titleColor, maxLines = 1, textAlign = align.textAlign)
+        secondary?.let { JarnText(it, JarnTheme.type.caption, secondaryColor, maxLines = 1, textAlign = align.textAlign) }
     }
 }
 

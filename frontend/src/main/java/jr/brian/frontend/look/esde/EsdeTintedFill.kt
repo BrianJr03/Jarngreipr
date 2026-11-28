@@ -2,12 +2,16 @@ package jr.brian.frontend.look.esde
 
 import androidx.compose.ui.graphics.Color
 import jr.brian.core.model.theme.JarnThemeSpec
+import jr.brian.core.model.theme.ThemeAxis
+import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColorRole
 import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.model.theme.ThemeEdge
 import jr.brian.core.model.theme.ThemeFade
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemeRect
+import jr.brian.core.model.theme.ThemeTint
+import jr.brian.core.model.theme.ThemeTintColors
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.ui.theme.JARN_READABLE_CONTRAST
 import jr.brian.core.ui.theme.jarnBlend
@@ -16,6 +20,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private const val HEX_RGB = 6
 private const val HEX_RGBA = 8
@@ -75,18 +80,52 @@ internal data class EsdeImageTint(val color: EsdeTint, val end: EsdeTint?, val v
             return ThemeFade(edge, FULL_FADE)
         }
 
+    /** Jarn's tint: an end only when it differs from the start. */
+    fun toThemeTint(): ThemeTint = ThemeTint(
+        color = color.toThemeColor(),
+        end = end?.takeIf { it != color }?.toThemeColor(),
+        axis = if (vertical) ThemeAxis.Vertical else ThemeAxis.Horizontal,
+    )
+
     companion object {
-        /** The element's tint, or null when it has none or only ES-DE's white, which leaves the image as it is. */
-        fun of(props: Map<String, String>): EsdeImageTint? {
-            val color = parseEsdeTint(props["color"])
-            val end = parseEsdeTint(props["colorEnd"])
+        /**
+         * The element's tint, or null when it has none or only ES-DE's white, which leaves the image
+         * as it is. [prefix] reads a carousel's or grid's `imageColor`, `imageColorEnd` and `imageGradientType`.
+         */
+        fun of(props: Map<String, String>, prefix: String = ""): EsdeImageTint? {
+            val color = parseEsdeTint(props[tintKey(prefix, "color")])
+            val end = parseEsdeTint(props[tintKey(prefix, "colorEnd")])
             if (color == null && end == null) return null
-            val start = color ?: EsdeTint(1f, 1f, 1f, 1f)
+            val start = color ?: WHITE_TINT
             if (start.isWhite && (end == null || end.isWhite)) return null
-            val vertical = props["gradientType"]?.trim()?.lowercase() == "vertical"
+            val vertical = props[tintKey(prefix, "gradientType")]?.trim()?.lowercase() == "vertical"
             return EsdeImageTint(start, end, vertical)
         }
     }
+}
+
+private val WHITE_TINT = EsdeTint(1f, 1f, 1f, 1f)
+private val WHITE_COLOR = ThemeColor(0xFFFFFFFF.toInt())
+
+private fun tintKey(prefix: String, name: String) = if (prefix.isEmpty()) name else prefix + name.replaceFirstChar(Char::uppercaseChar)
+
+/**
+ * The element's tint as Jarn's, with each system's own colors where they differ. A system the
+ * theme doesn't tint keeps its picture white. Null when no system tints it.
+ */
+internal fun EsdeElementAcrossSystems.themeTint(prefix: String = ""): ThemeTint? {
+    val perSystem = bySystem.map { (system, props) -> system.name to EsdeImageTint.of(props, prefix)?.toThemeTint() }
+    val shared = perSystem.firstNotNullOfOrNull { it.second } ?: return null
+    val sharedColors = ThemeTintColors(shared.color, shared.end)
+    val own = perSystem
+        .associate { (name, tint) -> name to (tint?.let { ThemeTintColors(it.color, it.end) } ?: ThemeTintColors(WHITE_COLOR)) }
+        .filterValues { it != sharedColors }
+    return shared.copy(systems = own)
+}
+
+private fun EsdeTint.toThemeColor(): ThemeColor {
+    fun channel(value: Float) = (value * CHANNEL_MAX).roundToInt().coerceIn(0, CHANNEL_MAX.toInt())
+    return ThemeColor((channel(alpha) shl 24) or (channel(red) shl 16) or (channel(green) shl 8) or channel(blue))
 }
 
 /**
@@ -96,22 +135,35 @@ internal data class EsdeImageTint(val color: EsdeTint, val end: EsdeTint?, val v
 fun interface EsdePlainImageCheck {
     fun isPlain(path: String): Boolean?
 
+    /** The file's average opaque color as ARGB, or null when it can't tell. */
+    fun tone(path: String): Int? = null
+
     companion object {
         val Unknown = EsdePlainImageCheck { null }
 
         /** Reads the file's pixels from [themeDir] through [sampler]; each path is read once. */
         fun sampled(themeDir: File, sampler: EsdeColorSampler = AndroidEsdeColorSampler): EsdePlainImageCheck {
             val root = themeDir.canonicalFile
-            val cache = HashMap<String, Boolean?>()
-            return EsdePlainImageCheck { path ->
-                cache.getOrPut(path) {
-                    val file = File(root, path).canonicalFile
-                    val readable = file.isFile && file.toPath().startsWith(root.toPath()) && !file.extension.equals("svg", ignoreCase = true)
-                    if (!readable) null else runCatching { sampler.pixels(file) }.getOrNull()?.let(::isNearUniform)
-                }
+            val cache = HashMap<String, IntArray?>()
+            fun pixels(path: String): IntArray? = cache.getOrPut(path) {
+                val file = File(root, path).canonicalFile
+                val readable = file.isFile && file.toPath().startsWith(root.toPath()) && !file.extension.equals("svg", ignoreCase = true)
+                if (!readable) null else runCatching { sampler.pixels(file) }.getOrNull()
+            }
+            return object : EsdePlainImageCheck {
+                override fun isPlain(path: String): Boolean? = pixels(path)?.let(::isNearUniform)
+                override fun tone(path: String): Int? = pixels(path)?.let(::averageOpaque)
             }
         }
     }
+}
+
+/** The average of the mostly opaque pixels, as opaque ARGB; null when there are none. */
+internal fun averageOpaque(pixels: IntArray): Int? {
+    val opaque = pixels.filter { (it ushr 24) >= OPAQUE_ALPHA }
+    if (opaque.isEmpty()) return null
+    fun mean(shift: Int) = opaque.sumOf { (it ushr shift) and 0xFF } / opaque.size
+    return (0xFF shl 24) or (mean(16) shl 16) or (mean(8) shl 8) or mean(0)
 }
 
 /**
@@ -138,6 +190,8 @@ internal fun isNearUniform(pixels: IntArray): Boolean {
  */
 internal class EsdeTintedFills(private val check: EsdePlainImageCheck, private val reused: Set<String>) {
     fun isPlain(path: String): Boolean = check.isPlain(path) ?: (path in reused)
+
+    fun tone(path: String): Int? = check.tone(path)
 
     companion object {
         fun of(model: EsdeThemeModel, check: EsdePlainImageCheck): EsdeTintedFills {

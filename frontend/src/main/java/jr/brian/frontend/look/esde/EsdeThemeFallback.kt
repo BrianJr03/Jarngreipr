@@ -13,8 +13,11 @@ import jr.brian.core.ui.theme.JarnColors
 import jr.brian.core.ui.theme.JarnLook
 import jr.brian.core.ui.theme.JarnPaletteMatch
 import jr.brian.core.ui.theme.JarnType
+import jr.brian.core.ui.theme.jarnRelativeLuminance
 import jr.brian.frontend.library.systems.SystemCatalog
 import java.io.File
+
+private const val WHITE_FILL_LUMINANCE = 0.8
 
 /** Something the fallback did that the import report tells the player about. jarnfe words each one. */
 sealed interface EsdeFallbackNote {
@@ -120,7 +123,8 @@ object EsdeThemeFallback {
         sampler: EsdeColorSampler = AndroidEsdeColorSampler,
     ): EsdeFallbackResult {
         val notes = mutableListOf<EsdeFallbackNote>()
-        val (candidates, unknown) = EsdeArtFallback.systemArt(model, catalog)
+        val (found, unknown) = EsdeArtFallback.systemArt(model, catalog)
+        val candidates = found.withoutWhiteFills(EsdePlainImageCheck.sampled(themeDir, sampler))
         val sampledBg = { sampleBackground(themeDir, candidates.flatMap { it.background }, sampler) }
         val colors = pickColors(model, savedLook, reparse, sampledBg, notes)
 
@@ -162,6 +166,20 @@ object EsdeThemeFallback {
         if (raw.isLight && pick.tier == JarnPaletteMatch.AccentOnSavedLook) notes += EsdeFallbackNote.LightThemeAccentOnly
         return Picked(pick.colors, pick.tier, null)
     }
+
+    /**
+     * A plain white file is a shape the theme colors at draw time, not art: as a card or Now backdrop
+     * it would be a white wash, so it never becomes a system background.
+     */
+    private fun List<EsdeSystemArtCandidates>.withoutWhiteFills(check: EsdePlainImageCheck): List<EsdeSystemArtCandidates> =
+        map { art ->
+            art.copy(
+                background = art.background.filterNot { path ->
+                    val file = themeFilePath(path)
+                    check.isPlain(file) == true && check.tone(file)?.let { jarnRelativeLuminance(Color(it)) >= WHITE_FILL_LUMINANCE } == true
+                },
+            )
+        }
 
     /** The main dark tone of the first background picture that exists in the theme and decodes. */
     private fun sampleBackground(themeDir: File, paths: List<String>, sampler: EsdeColorSampler): Color? {

@@ -236,6 +236,46 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1ItemSize, JarnThemeFormat.encode(spec))
     }
 
+    /** Added with #604: picture and logo tints, and a list's own colors. */
+    private val schema1Tints = """
+        {"schema":1,"meta":{"name":"Tints"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "artTint":{"color":"#DDAA00"}},
+        "layers":[{"type":"picture","id":"shade","rect":{"x":0.0,"y":0.0,"width":1.0,"height":1.0},
+        "source":{"type":"file","path":"img/shade.png"},"tint":{"color":"#33000000"}},
+        {"type":"picture","id":"band","rect":{"x":0.0,"y":0.0,"width":1.0,"height":0.2},
+        "source":{"type":"file","path":"img/band.png"},
+        "tint":{"color":"#C43D41","end":"#00C43D41","axis":"vertical","systems":{"snes":{"color":"#2040A0"}}}}]},
+        "games":{"primary":{"type":"list","box":{"x":0.1,"y":0.1,"width":0.4,"height":0.8},
+        "colors":{"surface":"#FBFBFB","text":"#A0A0A0","focusFill":"#404040","focusText":"#FFFFFF"}}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 tints and list colors decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1Tints) as JarnThemeDecodeResult.Decoded).spec
+        val systems = spec.views[ThemeView.Systems]!!
+        val band = systems.layers.last() as ThemeLayer.Picture
+
+        assertEquals(ThemeTint(ThemeColor(0xFFDDAA00.toInt())), (systems.primary as ThemePrimary.Shelf).artTint)
+        assertEquals(ThemeColor(0x33000000), (systems.layers.first() as ThemeLayer.Picture).tint?.color)
+        assertEquals(ThemeAxis.Vertical, band.tint?.axis)
+        assertEquals(ThemeTintColors(ThemeColor(0xFF2040A0.toInt())), band.tint?.forSystem("snes"))
+        assertEquals(ThemeTintColors(ThemeColor(0xFFC43D41.toInt()), ThemeColor(0x00C43D41)), band.tint?.forSystem("nes"))
+        val list = spec.views[ThemeView.Games]!!.primary as ThemePrimary.List
+        assertEquals(ThemeColor(0xFF404040.toInt()), list.colors?.focusFill)
+        assertEquals(schema1Tints, JarnThemeFormat.encode(spec))
+    }
+
+    @Test
+    fun `the golden schema 1 theme has no tints or list colors`() {
+        val spec = decodeGolden()
+        assertEquals(null, (spec.views[ThemeView.Systems]!!.layers.first() as ThemeLayer.Picture).tint)
+        assertEquals(null, (spec.views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf).artTint)
+        assertEquals(null, (spec.views[ThemeView.Games]!!.primary as ThemePrimary.Grid).artTint)
+    }
+
     @Test
     fun `the golden schema 1 theme has no narrow patch`() {
         assertEquals(null, decodeGolden().views[ThemeView.Systems]?.narrow)

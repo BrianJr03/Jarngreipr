@@ -21,6 +21,7 @@ import jr.brian.frontend.look.JarnBrowseView
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themekit.JarnThemeDecorView
 import jr.brian.jarnfe.themekit.JarnThemeLayout
+import jr.brian.jarnfe.themekit.LocalThemeArtTint
 import jr.brian.jarnfe.themes.JarnThemeEntry
 import jr.brian.jarnfe.themekit.ThemeInsets
 
@@ -130,8 +131,12 @@ private fun LibraryThemePrimary(
     list: @Composable (LibraryListGeometry) -> Unit,
 ) {
     when (primary) {
-        is ThemePrimary.Shelf -> shelf(libraryShelfGeometry(primary, kind, pins.shelf))
-        is ThemePrimary.Grid -> LibraryThemeGrid(primary, pins.grid, cellMinSize, grid)
+        is ThemePrimary.Shelf -> CompositionLocalProvider(LocalThemeArtTint provides primary.artTint) {
+            shelf(libraryShelfGeometry(primary, kind, pins.shelf))
+        }
+        is ThemePrimary.Grid -> CompositionLocalProvider(LocalThemeArtTint provides primary.artTint) {
+            LibraryThemeGrid(primary, pins.grid, cellMinSize, grid)
+        }
         is ThemePrimary.List -> list(libraryListGeometry(primary))
     }
 }

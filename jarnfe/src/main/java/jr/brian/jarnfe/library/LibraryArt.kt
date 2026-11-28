@@ -20,6 +20,9 @@ import coil.decode.BitmapFactoryDecoder
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import jr.brian.core.ui.library.JarnArtPlaceholder
+import jr.brian.jarnfe.themekit.LocalThemeArtTint
+import jr.brian.jarnfe.themekit.brushFor
+import jr.brian.jarnfe.themekit.themeTint
 import jr.brian.jarnfe.themekit.withThemeArt
 
 private const val SYSTEM_LOGO_FRACTION = 0.62f
@@ -103,7 +106,8 @@ internal fun BoxScope.LibrarySystemArt(shown: JarnLibrarySystem, logoAlignment: 
             modifier = Modifier
                 .align(logoAlignment)
                 .fillMaxHeight(SYSTEM_LOGO_AREA_HEIGHT)
-                .fillMaxWidth(SYSTEM_LOGO_FRACTION),
+                .fillMaxWidth(SYSTEM_LOGO_FRACTION)
+                .themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
             contentScale = ContentScale.Fit,
         )
     }

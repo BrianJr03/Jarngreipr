@@ -96,6 +96,8 @@ sealed interface ThemePrimary {
         val focusedScale: Float = 1.2f,
         val showTitle: Boolean = true,
         val itemSize: ThemeSize? = null,
+        /** Multiplies each item's logo, as ES-DE's carousel `imageColor` does. */
+        val artTint: ThemeTint? = null,
     ) : ThemePrimary
 
     @Serializable
@@ -109,6 +111,8 @@ sealed interface ThemePrimary {
         /** Gap between items as a fraction of the box width. */
         val spacing: Float = 0.01f,
         val showTitle: Boolean = false,
+        /** Multiplies each item's logo, as ES-DE's grid `imageColor` does. */
+        val artTint: ThemeTint? = null,
     ) : ThemePrimary
 
     @Serializable
@@ -119,5 +123,6 @@ sealed interface ThemePrimary {
         val rows: Int = 10,
         val align: ThemeAlign = ThemeAlign.Start,
         val secondary: ThemeText? = null,
+        val colors: ThemeListColors? = null,
     ) : ThemePrimary
 }

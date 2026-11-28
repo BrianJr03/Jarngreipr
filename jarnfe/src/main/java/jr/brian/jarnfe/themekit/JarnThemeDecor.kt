@@ -70,5 +70,6 @@ internal fun ThemeDecorLayer(placed: PlacedThemeLayer, decor: ThemeDecorFocus) {
 private fun ThemeBoundPicture(layer: ThemeLayer.Picture, decor: ThemeDecorFocus, decodeCap: ThemePxSize?) {
     val paths = resolveThemePictures(listOf(layer.source) + layer.fallbacks, decor.settled, decor.media, decor.themeDir)
     if (paths.isEmpty()) return
-    ThemePictureLayer(paths, layer.fit, layer.corner, decodeCap)
+    val tint = layer.tint?.brushFor(decor.settled.system?.id)
+    ThemePictureLayer(paths, layer.fit, layer.corner, decodeCap, tint)
 }

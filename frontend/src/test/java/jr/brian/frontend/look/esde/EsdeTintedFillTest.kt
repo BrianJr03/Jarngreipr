@@ -10,6 +10,7 @@ import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.model.theme.ThemeEdge
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemePicture
+import jr.brian.core.model.theme.ThemeTint
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.ui.theme.JARN_READABLE_CONTRAST
 import jr.brian.core.ui.theme.JarnLooks
@@ -118,7 +119,7 @@ class EsdeTintedFillTest {
 
     /** CoinOPS's shape: a grey tint on a real overlay picture. */
     @Test
-    fun `a tint on real art keeps the art and says the tint was not used`() {
+    fun `a tint on real art keeps the art and its tint`() {
         val result = translate(
             """
             <view name="system">
@@ -131,8 +132,10 @@ class EsdeTintedFillTest {
         )
         val overlay = result.spec.views.systems!!.layers.first { it.id == "image-overlay" } as ThemeLayer.Picture
         assertEquals(ThemePicture.File("img/overlay.png"), overlay.source)
-        val notes = result.report.adjusted.filter { it.note == EsdeTranslationNote.TintNotUsed }.map { it.element?.name }
-        assertEquals(listOf("overlay"), notes)
+        assertEquals(ThemeTint(ThemeColor(0xFF959595.toInt())), overlay.tint)
+        val logo = result.spec.views.systems!!.layers.first { it.id == "image-logo" } as ThemeLayer.Picture
+        assertNull(logo.tint)
+        assertTrue(result.report.adjusted.none { it.note == EsdeTranslationNote.TintNotUsed })
     }
 
     @Test
