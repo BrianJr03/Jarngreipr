@@ -131,6 +131,12 @@ internal val EsdeTranslationNote.messageRes: Int
         EsdeTranslationNote.ShownWithItsValue -> R.string.jarnfe_esde_note_shown_with_value
         EsdeTranslationNote.ThemeVideoAsStill -> R.string.jarnfe_esde_note_theme_video_still
         EsdeTranslationNote.ThemeVideoNotPlayed -> R.string.jarnfe_esde_note_theme_video_not_played
+        EsdeTranslationNote.DividerInDetails -> R.string.jarnfe_esde_note_divider_in_details
+        EsdeTranslationNote.FrameWithoutValue -> R.string.jarnfe_esde_note_frame_without_value
+        EsdeTranslationNote.KeptClearOfFocus -> R.string.jarnfe_esde_note_kept_clear_of_focus
+        EsdeTranslationNote.NarrowListWidened -> R.string.jarnfe_esde_note_narrow_list_widened
+        EsdeTranslationNote.ShadowCopy -> R.string.jarnfe_esde_note_shadow_copy
+        EsdeTranslationNote.DarkSchemeArt -> R.string.jarnfe_esde_note_dark_scheme_art
     }
 
 /** "31 of 34 came over. 3 need a fix.", then what changed, what was left out, and the fallback lines. */

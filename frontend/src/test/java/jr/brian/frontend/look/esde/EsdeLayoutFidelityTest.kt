@@ -70,7 +70,7 @@ class EsdeLayoutFidelityTest {
     }
 
     @Test
-    fun `text with no width keeps to the edge its origin anchors`() {
+    fun `text with no width keeps to the edge its origin anchors, whatever its alignment says`() {
         val result = translate(
             """
             <view name="gamelist">
@@ -90,7 +90,7 @@ class EsdeLayoutFidelityTest {
         val wild = layers.getValue("text-wild")
         assertEquals(1f, wild.rect.originX, EPSILON)
         assertTrue(wild.rect.left() >= 0f)
-        assertEquals(ThemeAlign.Start, layers.getValue("text-told").align)
+        assertEquals(ThemeAlign.End, layers.getValue("text-told").align)
     }
 
     @Test

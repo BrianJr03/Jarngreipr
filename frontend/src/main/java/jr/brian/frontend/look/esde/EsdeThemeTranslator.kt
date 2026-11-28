@@ -47,6 +47,8 @@ private const val WHEEL_FOCUS_ROOM = 0.025f
 private const val MIN_LIST_ROW_DP = 40f
 private val DefaultCarouselBox = ThemeRect(0f, 0.38f, 1f, 0.24f)
 private val DefaultBox = ThemeRect(0.05f, 0.1f, 0.9f, 0.8f)
+/** The size assumed for a left-out element that states none, to find what frames it. */
+private val LEFT_OUT_SIZE = 0.1f to 0.03f
 
 /**
  * Turns a parsed ES-DE theme into a Jarn theme: the layout keeps its shape, anything Jarn can't
@@ -67,7 +69,12 @@ object EsdeThemeTranslator {
     ): EsdeTranslation {
         val report = EsdeReportBuilder()
         val wide = translateViews(model, options, report, plainCheck)
-        val views = narrowModel?.let { withNarrowPatches(wide, it, options, report, plainCheck) } ?: wide
+        val views = (narrowModel?.let { withNarrowPatches(wide, it, options, report, plainCheck) } ?: wide).let { views ->
+            views.copy(
+                systems = views.systems?.withNarrowListRoom(EsdeView.System, report),
+                games = views.games?.withNarrowListRoom(EsdeView.Gamelist, report),
+            )
+        }
         val themeNote = if (model.isLegacy) EsdeTranslationNote.LegacyTheme else EsdeTranslationNote.TransitionsAndTriggers
         report.notUsed(null, null, themeNote)
         val spec = JarnThemeSpec(
@@ -96,10 +103,14 @@ object EsdeThemeTranslator {
             systems = translateView(model, EsdeView.System, aspect, report, fills, themeBg)
                 ?.clearOfBand(band, report)
                 ?.fittedAbove(options.safeBottom, band, EsdeView.System, report)
-                ?.withReadableText(EsdeView.System, report, options.safeBottom),
+                ?.withRowRoom(EsdeView.System, report)
+                ?.withReadableText(EsdeView.System, report, options.safeBottom)
+                ?.clearOfFocusedTile(band, options.safeBottom, EsdeView.System, report),
             games = translateView(model, EsdeView.Gamelist, aspect, report, fills, themeBg)
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
-                ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom),
+                ?.withRowRoom(EsdeView.Gamelist, report)
+                ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom)
+                ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report),
         )
     }
 
@@ -170,11 +181,21 @@ object EsdeThemeTranslator {
         report.translated(view, primaryElement.key)
 
         val primaryZ = primaryElement.float("zIndex") ?: ESDE_PRIMARY_Z
+        val shadows = elements.shadowCopies()
+        shadows.forEach { report.notUsed(view, it, EsdeTranslationNote.ShadowCopy) }
         val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills, elements).let { translator ->
-            elements.filter { it.key.type !in PRIMARY_TYPES }.mapNotNull(translator::translate)
+            elements.filter { it.key.type !in PRIMARY_TYPES && it.key !in shadows }.mapNotNull(translator::translate)
         }
+        val leftOut = report.notUsedIn(view).toSet()
+        val leftOutInfo = elements.filter { it.key in leftOut && it.key !in shadows && it.key.type in ESDE_INFO_TYPES }.map { it.rect(LEFT_OUT_SIZE).rect }
         val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report)
-            .withDecorPartners(view, report.notUsedIn(view), report).logoOrName(view, report).stacked(view, report)
+            .withDecorPartners(view, report.notUsedIn(view), report)
+            .withoutEmptyFrames(view, leftOutInfo, report)
+            .withIconsAtTheirSpot(aspect)
+            .withLabelsBesideValues(view, report)
+            .logoOrName(view, report)
+            .let { placed -> placed.stacked(view, report).withRidersInStacks(placed) }
+            .withoutDividersInStacks(view, report).withDecorTextBehindStacks()
         val below = elements.filter { it.key.type !in PRIMARY_TYPES && it.zIndex() < primaryZ }
         val listed = primary.keptOnScreen(view, primaryElement.key, report)
             .withListColors(primaryElement, EsdeListBackdrop(below, fills, themeBg))

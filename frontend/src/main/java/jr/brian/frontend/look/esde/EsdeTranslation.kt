@@ -13,7 +13,11 @@ data class EsdeTranslation(
     val assets: List<String>,
     val colorCandidates: List<EsdeColorCandidate>,
     val report: EsdeTranslationReport,
-)
+) {
+    /** This translation with [note] reported as a change to the whole theme. */
+    fun withThemeNote(note: EsdeTranslationNote): EsdeTranslation =
+        copy(report = report.copy(adjusted = listOf(EsdeReportItem(null, null, note)) + report.adjusted))
+}
 
 /**
  * [systemsTopClear] is the top band of the Systems view that stays free for the Continue playing
@@ -126,4 +130,16 @@ enum class EsdeTranslationNote {
     ThemeVideoNotPlayed,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
+    /** A divider line between game details, which would cross them once they move up or down. */
+    DividerInDetails,
+    /** A frame or plate around info Jarn doesn't show, so it would draw empty. */
+    FrameWithoutValue,
+    /** Text moved off the focused tile, which Jarn draws bigger than ES-DE does. */
+    KeptClearOfFocus,
+    /** On narrow screens the list widens into free room beside it, so names fit. */
+    NarrowListWidened,
+    /** A text shadow drawn as a second, darker copy of the text; Jarn's text plates keep text readable instead. */
+    ShadowCopy,
+    /** A light theme whose own dark color scheme's pictures are used, so they suit Jarn's light text. */
+    DarkSchemeArt,
 }

@@ -12,6 +12,7 @@
   system -: FittedAboveHints
   system text systemInfo: TextRoomGrown
   system -: NarrowScreenLayout
+  gamelist -: NarrowListWidened
 [notUsed]
   theme -: TransitionsAndTriggers
 [assets]

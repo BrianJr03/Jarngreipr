@@ -85,8 +85,12 @@ private fun List<ThemeLayer>.canTake(layer: ThemeLayer): Boolean {
     if (abs(layer.rect.top() - lastTop) <= SAME_ROW) return horizontalGap <= MAX_ROW_GAP
     if (horizontalGap >= 0f) return false
     val gap = layer.rect.top() - lastRow.maxOf { it.rect.top() + it.rect.height }
-    return gap in -MAX_STACK_OVERLAP..MAX_STACK_GAP
+    return gap in -MAX_STACK_OVERLAP..(if (layer.isDescription()) MAX_ROW_GAP else MAX_STACK_GAP)
 }
+
+/** A description under a column of details closes the stack, so grown rows push it down instead of covering it. */
+private fun ThemeLayer.isDescription(): Boolean =
+    this is ThemeLayer.Text && content == ThemeText.Game(GameTextField.Description)
 
 /**
  * Stack members sit at the top of their rect, so the room they don't use flows to the rows below.
@@ -125,9 +129,6 @@ internal fun List<ThemeLayer>.withoutOrphanLabels(
     val ids = orphans.mapTo(HashSet()) { it.id }
     return filterNot { it.id in ids }
 }
-
-private fun ThemeLayer.isValue(): Boolean =
-    (this is ThemeLayer.Text && content !is ThemeText.Static) || this is ThemeLayer.Date || this is ThemeLayer.Rating
 
 /** Same name once trailing digits go, or one name extending the other. */
 internal fun namesPair(a: String, b: String): Boolean {

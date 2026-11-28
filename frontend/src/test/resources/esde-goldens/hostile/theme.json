@@ -28,6 +28,16 @@
                     "height": 0.8
                 },
                 "rows": 6
+            },
+            "narrow": {
+                "primary": {
+                    "box": {
+                        "x": 0.01,
+                        "y": 0.1,
+                        "width": 0.99,
+                        "height": 0.8
+                    }
+                }
             }
         }
     }

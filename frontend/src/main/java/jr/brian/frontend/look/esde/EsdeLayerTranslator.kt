@@ -342,13 +342,13 @@ internal class EsdeLayerTranslator(
     }
 
     /**
-     * The theme's alignment, or, when it left both the alignment and the width open, the side the
-     * origin anchors: ES-DE sizes such text to its words, so they grow away from that side.
+     * The theme's alignment when it set a width. With the width left open ES-DE sizes the text to
+     * its words, leaving its alignment nothing to act on, so the side the origin anchors decides:
+     * the words grow away from it.
      */
     private fun textAlignOf(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeAlign {
-        element.props["horizontalAlignment"]?.let { return alignOf(it) }
         val widthSet = (element.pair("size") ?: element.pair("maxSize"))?.first?.let { it > 0f } == true
-        if (widthSet) return ThemeAlign.Start
+        if (widthSet) return element.props["horizontalAlignment"]?.let { alignOf(it) } ?: ThemeAlign.Start
         return when {
             rect.rect.originX >= ORIGIN_END -> ThemeAlign.End
             rect.rect.originX > ORIGIN_START -> ThemeAlign.Center

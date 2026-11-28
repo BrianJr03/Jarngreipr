@@ -38,7 +38,9 @@ sealed interface ThemeLayer {
         /** Tried in order when [source] has nothing for the focused item or fails to load. */
         val fallbacks: List<ThemePicture> = emptyList(),
         val tint: ThemeTint? = null,
-    ) : ThemeLayer
+        /** An icon or divider in a stack moves with the row it marks instead of making a row of its own. */
+        override val stack: String? = null,
+    ) : ThemeLayer, ThemeStackable
 
     @Serializable
     @SerialName("text")
@@ -147,7 +149,8 @@ enum class ThemeEdge {
 /**
  * Text, dates and ratings that share a [stack] name draw as one column: rows (members with the same
  * top) keep their order, and a member with nothing to show, or less text than its rect holds,
- * gives its room to the rows below instead of leaving a hole.
+ * gives its room to the rows below instead of leaving a hole. Pictures in a stack ride along with
+ * the row nearest them and hide when it does.
  */
 interface ThemeStackable {
     val stack: String?

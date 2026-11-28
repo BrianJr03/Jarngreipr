@@ -11,6 +11,9 @@
   gamelist datetime released: SizeGuessed
   gamelist -: StackedDetails
   gamelist datetime released: TextRoomGrown
+  gamelist rating stars: TextRoomGrown
+  system -: NarrowListWidened
+  gamelist -: NarrowListWidened
 [notUsed]
   theme -: TransitionsAndTriggers
 [assets]

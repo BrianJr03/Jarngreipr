@@ -2,6 +2,7 @@
 [translated]
   gamelist textlist gamelistTextlist
 [adjusted]
+  gamelist -: NarrowListWidened
 [notUsed]
   system -: NoPrimary
   gamelist image escape: NothingReadable
