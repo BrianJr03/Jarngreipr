@@ -136,6 +136,19 @@ internal fun shelfSlotX(
     return distance.sign * (card / 2 + gap + side / 2 + (steps - 1) * (side + gap))
 }
 
+/**
+ * A [vertical][LibraryShelfGeometry.vertical] shelf shows only the neighbors whose whole card fits
+ * in its [height] around the centered [card] tall one, like a row whose ends run off the screen.
+ * A row keeps its counts.
+ */
+internal fun LibraryShelfGeometry.withNeighborsThatFit(height: Float, card: Float, minGap: Float): LibraryShelfGeometry {
+    if (!vertical) return this
+    val fitting = (1..maxOf(neighborsBefore, neighborsAfter)).takeWhile { slot ->
+        abs(shelfSlotX(slot, height, this, card, minGap)) + card * neighborScale / 2 <= height / 2
+    }.size
+    return copy(neighborsBefore = minOf(neighborsBefore, fitting), neighborsAfter = minOf(neighborsAfter, fitting))
+}
+
 internal fun shelfSlotScale(distance: Int, geometry: LibraryShelfGeometry): Float =
     if (distance == 0) 1f else geometry.neighborScale
 

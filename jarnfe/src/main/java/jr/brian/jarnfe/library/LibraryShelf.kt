@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -165,7 +167,8 @@ internal fun <T : Any> LibraryShelf(
             .onPreviewKeyEvent(onKey)
             .shelfSwipe(geometry.vertical, { swipeStepPx }) { delta -> latestStep(delta) }
             .focusProperties { onEnter = { requesterFor(centerKey).requestFocus() } }
-            .focusGroup(),
+            .focusGroup()
+            .then(if (geometry.vertical) Modifier.clipTopAndBottom() else Modifier),
     ) {
         val narrow = maxWidth < SHELF_NARROW_WIDTH
         val showsCaption = content.showsCaption && geometry.showsCaption
@@ -177,12 +180,14 @@ internal fun <T : Any> LibraryShelf(
             topMargin = JarnTheme.space.focusEdge.value,
             captionReserve = if (showsCaption) geometry.captionReserve else SHELF_NO_CAPTION,
         )
-        val metrics = ShelfMetrics(geometry, maxWidth, fit, maxHeight)
+        val minGap = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical)
+        val shown = geometry.withNeighborsThatFit(maxHeight.value, fit.cardHeight, minGap)
+        val metrics = ShelfMetrics(shown, maxWidth, fit, maxHeight)
         val cardWidth = metrics.cardWidth
-        val alongCard = if (geometry.vertical) metrics.cardHeight else cardWidth
-        swipeStepPx = with(LocalDensity.current) { (alongCard * geometry.neighborScale).toPx() }
+        val alongCard = if (shown.vertical) metrics.cardHeight else cardWidth
+        swipeStepPx = with(LocalDensity.current) { (alongCard * shown.neighborScale).toPx() }
         LibraryShelfWash(items[center], content)
-        shelfComposedIndices(center, items.size, geometry.neighborsBefore, geometry.neighborsAfter).forEach { index ->
+        shelfComposedIndices(center, items.size, shown.neighborsBefore, shown.neighborsAfter).forEach { index ->
             val item = items[index]
             val itemKey = content.itemKey(item)
             key(itemKey) {
@@ -216,6 +221,16 @@ private fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen:
     val byChosen = items.indexOfFirst { itemKey(it) == chosen }
     if (byChosen >= 0) return byChosen
     return items.indexOfFirst { itemKey(it) == focused }.coerceAtLeast(0)
+}
+
+/**
+ * A vertical shelf stays inside its box: a card sliding out past the top or bottom is cut there,
+ * while the sides stay open for the centered card's focus border.
+ */
+private fun Modifier.clipTopAndBottom(): Modifier = drawWithContent {
+    clipRect(left = -size.width, top = 0f, right = size.width * 2f, bottom = size.height) {
+        this@drawWithContent.drawContent()
+    }
 }
 
 /**

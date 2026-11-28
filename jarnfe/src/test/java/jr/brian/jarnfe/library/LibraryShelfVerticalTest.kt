@@ -5,6 +5,7 @@ import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeSize
+import jr.brian.core.ui.focus.jarnFocusBorderReach
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,35 @@ class LibraryShelfVerticalTest {
         assertTrue(fit.cardWidth <= 230f + EPSILON)
         assertTrue(fit.cardHeight <= 310f - 40f + EPSILON)
         assertEquals(230f * 0.225f / 0.28f, fit.cardWidth, 0.5f)
+    }
+
+    @Test
+    fun `a vertical shelf shows only the neighbors that fit inside its box`() {
+        val geometry = libraryShelfGeometry(wheel, LibraryShelfKind.Games)
+        val height = 310f
+        val fit = shelfFit(width = 230f, height = height, geometry = geometry, narrow = false, topMargin = 20f, captionReserve = 0f)
+        val gap = shelfMinGap(fit.cardWidth, fit.cardHeight, vertical = true)
+        val shown = geometry.withNeighborsThatFit(height, fit.cardHeight, gap)
+        assertTrue(shown.neighborsBefore in 1 until 6)
+        assertEquals(shown.neighborsBefore, shown.neighborsAfter)
+        (-shown.neighborsBefore..shown.neighborsAfter).filter { it != 0 }.forEach { slot ->
+            val center = fit.centerY + shelfSlotX(slot, height, shown, fit.cardHeight, gap)
+            val half = fit.cardHeight * shown.neighborScale / 2
+            assertTrue("slot $slot starts above the box", center - half >= -EPSILON)
+            assertTrue("slot $slot ends below the box", center + half <= height + EPSILON)
+        }
+        val past = shown.neighborsAfter + 1
+        assertTrue(fit.centerY + shelfSlotX(past, height, shown, fit.cardHeight, gap) + fit.cardHeight * shown.neighborScale / 2 > height)
+        assertEquals(0f, shelfSlotAlpha(past, shown.neighborsBefore, shown.neighborsAfter))
+        val reach = jarnFocusBorderReach(fit.cardWidth, fit.cardHeight)
+        assertTrue(fit.centerY - fit.cardHeight / 2 - reach.top >= 0f)
+        assertTrue(fit.centerY + fit.cardHeight / 2 + reach.bottom <= height)
+    }
+
+    @Test
+    fun `a row keeps its neighbor counts`() {
+        val row = libraryShelfGeometry(wheel.copy(axis = ThemeAxis.Horizontal), LibraryShelfKind.Games)
+        assertEquals(row, row.withNeighborsThatFit(100f, 80f, 4f))
     }
 
     @Test
