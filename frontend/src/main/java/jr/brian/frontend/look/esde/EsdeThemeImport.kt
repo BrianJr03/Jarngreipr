@@ -159,7 +159,8 @@ class EsdeThemeImport(
         val refs = systems.ifEmpty { systemsInTheme(source) }
         val model = parser.parse(source, refs, selection)
         if (model.isLegacy) return EsdeReadOutcome.Legacy
-        val translation = EsdeThemeTranslator.translate(model, options, plainCheck = plainCheck(source))
+        val narrowModel = parser.narrowModelOf(source, refs, model)
+        val translation = EsdeThemeTranslator.translate(model, options, narrowModel, plainCheck(source))
         return EsdeReadOutcome.Read(source, stamp, refs, model, translation)
     }
 
@@ -190,7 +191,7 @@ class EsdeThemeImport(
             sourceFolder = source.path,
             variant = model.selection.variant,
             colorScheme = model.selection.colorScheme,
-            aspectRatio = model.selection.aspectRatio,
+            aspectRatio = selection.aspectRatio?.takeIf { it in model.capabilities.aspectRatios },
             stamp = stamp,
             importedAtMs = now(),
         )

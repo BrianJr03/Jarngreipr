@@ -243,6 +243,26 @@ class EsdeThemeParserTest {
     }
 
     @Test
+    fun `a missing or automatic aspect ratio picks the one closest to 16 by 9`() {
+        fixture.capabilities(aspectRatios = listOf("1:1", "4:3", "16:10", "16:9", "21:9"))
+        fixture.theme(body = "")
+
+        assertEquals("16:9", parse().selection.aspectRatio)
+        val automatic = parse(selection = EsdeThemeSelection(aspectRatio = "automatic"))
+        assertEquals("16:9", automatic.selection.aspectRatio)
+        assertTrue(automatic.issues.isEmpty())
+        assertEquals("1:1", parse(selection = EsdeThemeSelection(aspectRatio = "1:1")).selection.aspectRatio)
+    }
+
+    @Test
+    fun `without 16 by 9 the nearest wide ratio wins over a square one listed first`() {
+        fixture.capabilities(aspectRatios = listOf("1:1", "4:3", "16:10"))
+        fixture.theme(body = "")
+
+        assertEquals("16:10", parse(selection = EsdeThemeSelection(aspectRatio = "automatic")).selection.aspectRatio)
+    }
+
+    @Test
     fun `parse order lets variants override views and color schemes override variables`() {
         fixture.capabilities(variants = listOf("v"), colorSchemes = listOf("c"))
         fixture.theme(

@@ -375,7 +375,9 @@ class EsdeThemeTranslatorTest {
         fixture.theme(body = fixture.element("gamelist", "carousel", "c"))
 
         assertNull(EsdeThemeParser().translate(fixture.root, listOf(nes), EsdeThemeSelection(), options).games().narrow)
-        assertEquals("4:3", narrowAspectRatioOf(EsdeThemeCapabilities(aspectRatios = listOf("16:10", "4:3", "5:4"))))
+        assertEquals("5:4", narrowAspectRatioOf(EsdeThemeCapabilities(aspectRatios = listOf("16:10", "4:3", "5:4"))))
+        assertEquals("8:7", narrowAspectRatioOf(EsdeThemeCapabilities(aspectRatios = listOf("1:1", "4:3", "8:7", "16:9"))))
+        assertEquals("1:1", narrowAspectRatioOf(EsdeThemeCapabilities(aspectRatios = listOf("1:1", "4:3", "16:9"))))
         assertEquals("16:10", narrowAspectRatioOf(EsdeThemeCapabilities(aspectRatios = listOf("16:9", "16:10"))))
     }
 
