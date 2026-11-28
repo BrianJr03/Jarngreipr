@@ -102,7 +102,8 @@ object EsdeThemeTranslator {
 
     /**
      * Squeezes the view between [top] and [safeBottom] when anything ends below the hint bar line,
-     * scaling every placement the same way so nothing starts to overlap. Full-width backdrops stay.
+     * scaling every placement the same way so nothing starts to overlap. Full-width backdrops stay,
+     * except frames over smaller art ([overlayFrameIds]), which squeeze with it.
      * Text that no longer fits its role steps down to a smaller one.
      */
     private fun ViewSpec.fittedAbove(safeBottom: Float, top: Float, view: EsdeView, report: EsdeReportBuilder): ViewSpec {
@@ -116,9 +117,10 @@ object EsdeThemeTranslator {
             return copy(y = newTop + originY * newHeight, height = newHeight)
         }
         report.adjusted(view, null, EsdeTranslationNote.FittedAboveHints)
+        val frames = layers.overlayFrameIds()
         return copy(
             primary = primary.withBox(primary.box.squeezed()),
-            layers = layers.map { layer -> if (layer.isBackdrop()) layer else layer.withRect(layer.rect.squeezed()).withFittedRole() },
+            layers = layers.map { layer -> if (layer.staysPut(frames)) layer else layer.withRect(layer.rect.squeezed()).withFittedRole() },
         )
     }
 
@@ -297,7 +299,8 @@ object EsdeThemeTranslator {
     }
 
     /**
-     * Keeps the top [band] of the Systems view free; full-width backdrops may still sit behind it.
+     * Keeps the top [band] of the Systems view free; full-width backdrops may still sit behind it,
+     * but frames over smaller art ([overlayFrameIds]) move with what they frame.
      * When anything starts inside the band, the whole layout moves down as one, squeezed from the
      * screen into the room under the band, so pieces keep their order and never start to overlap.
      */
@@ -310,11 +313,14 @@ object EsdeThemeTranslator {
             val newHeight = height * factor
             return copy(y = band + top().coerceAtLeast(0f) * factor + originY * newHeight, height = newHeight)
         }
+        val frames = layers.overlayFrameIds()
         return copy(
             primary = primary.withBox(primary.box.belowBand()),
-            layers = layers.map { layer -> if (layer.isBackdrop()) layer else layer.withRect(layer.rect.belowBand()).withFittedRole() },
+            layers = layers.map { layer -> if (layer.staysPut(frames)) layer else layer.withRect(layer.rect.belowBand()).withFittedRole() },
         )
     }
+
+    private fun ThemeLayer.staysPut(frames: Set<String>): Boolean = isBackdrop() && id !in frames
 
     private fun ThemePrimary.withBox(box: ThemeRect): ThemePrimary = when (this) {
         is ThemePrimary.Shelf -> copy(box = box)

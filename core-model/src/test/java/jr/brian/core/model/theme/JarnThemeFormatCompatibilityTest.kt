@@ -140,6 +140,23 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(null, games.layers.last().stack)
     }
 
+    /** Added with #605: how a video sits in its rect. */
+    private val schema1VideoFit = """
+        {"schema":1,"meta":{"name":"Video fit"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.05,"y":0.1,"width":0.4,"height":0.8}},
+        "layers":[{"type":"video","id":"clip","rect":{"x":0.5,"y":0.1,"width":0.45,"height":0.4},"fit":"fit"}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 video fit decodes and re-encodes byte for byte, and older videos keep cropping`() {
+        val spec = (JarnThemeFormat.decode(schema1VideoFit) as JarnThemeDecodeResult.Decoded).spec
+        assertEquals(ThemeFit.Fit, (spec.views[ThemeView.Games]!!.layers.single() as ThemeLayer.Video).fit)
+        assertEquals(schema1VideoFit, JarnThemeFormat.encode(spec))
+        assertEquals(ThemeFit.Crop, (decodeGolden().views[ThemeView.Games]!!.layers.first() as ThemeLayer.Video).fit)
+    }
+
     /** Added with #577: a layer shown only when the system has no logo. */
     private val schema1SystemArt = """
         {"schema":1,"meta":{"name":"Logo or name"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",

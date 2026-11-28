@@ -219,3 +219,21 @@ private fun primaryPatch(wide: ThemePrimary, narrow: ThemePrimary): ThemePrimary
 }
 
 internal fun ThemeRect.left(): Float = x - originX * width
+
+/**
+ * Ids of full-width pictures drawn over smaller art (a cabinet over its video, a TV over its
+ * screen). When the layout is squeezed these move and scale with the rest, so what shows through
+ * their holes stays in them.
+ */
+internal fun List<ThemeLayer>.overlayFrameIds(): Set<String> = filter { it is ThemeLayer.Picture && it.isBackdrop() }
+    .filter { frame -> isOverlayFrame(frame, this, { it.z.toFloat() }) { part, over -> part.isFramedBy(over) } }
+    .mapTo(HashSet()) { it.id }
+
+private fun ThemeLayer.isFramedBy(frame: ThemeLayer): Boolean {
+    if (isBackdrop() || isStackable() || this is ThemeLayer.Panel) return false
+    val centerX = rect.left() + rect.width / 2f
+    val centerY = rect.top() + rect.height / 2f
+    val frameLeft = frame.rect.left()
+    val frameTop = frame.rect.top()
+    return centerX in frameLeft..frameLeft + frame.rect.width && centerY in frameTop..frameTop + frame.rect.height
+}

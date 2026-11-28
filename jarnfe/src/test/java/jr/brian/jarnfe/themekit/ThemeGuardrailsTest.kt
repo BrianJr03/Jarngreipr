@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.themekit
 
 import jr.brian.core.model.MediaKind
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
@@ -60,6 +61,24 @@ class ThemeGuardrailsTest {
             ),
             placed.issues,
         )
+    }
+
+    @Test
+    fun `the video falling back to game art plays over an earlier one that doesn't`() {
+        val decor = video("decor", fallback = ThemePicture.File("loop.png")).copy(fit = ThemeFit.Fill)
+        val frame = video("frame").copy(fit = ThemeFit.Fit)
+        val layers = resolveThemeView(view(decor, frame), Screen).below.map { it.layer }
+
+        val still = layers.first { it.id == "decor" } as ThemeLayer.Picture
+        assertEquals(ThemePicture.File("loop.png"), still.source)
+        assertEquals(ThemeFit.Crop, still.fit)
+        assertTrue(layers.first { it.id == "frame" } is ThemeLayer.Video)
+    }
+
+    @Test
+    fun `a fitted video that can't play keeps its fit`() {
+        val layers = resolveThemeView(view(video("v1"), video("v2").copy(fit = ThemeFit.Fit)), Screen).below.map { it.layer }
+        assertEquals(ThemeFit.Fit, (layers[1] as ThemeLayer.Picture).fit)
     }
 
     @Test

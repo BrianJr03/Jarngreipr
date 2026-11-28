@@ -118,6 +118,10 @@ enum class EsdeTranslationNote {
     IconWithoutValue,
     /** Icons and labels show only when the value beside them has something to show. */
     ShownWithItsValue,
+    /** The theme's own moving decoration shows as its still picture. */
+    ThemeVideoAsStill,
+    /** The theme's own moving decoration has no still picture, and Jarn doesn't play theme videos yet. */
+    ThemeVideoNotPlayed,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
 }

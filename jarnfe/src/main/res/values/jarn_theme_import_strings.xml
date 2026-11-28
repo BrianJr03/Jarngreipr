@@ -100,6 +100,8 @@
     <string name="jarnfe_esde_note_rotated">Turned at an angle, which Jarn can\'t draw yet.</string>
     <string name="jarnfe_esde_note_label_without_value">A label whose value Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_overlay_default">A per-system overlay shows the theme\'s default picture instead.</string>
+    <string name="jarnfe_esde_note_theme_video_still">A theme\'s moving background shows as a still picture.</string>
+    <string name="jarnfe_esde_note_theme_video_not_played">A theme\'s moving background, which can\'t play yet.</string>
     <string name="jarnfe_esde_note_kept_on_screen">The list reached past the screen, so it was pulled back on.</string>
     <string name="jarnfe_esde_note_icon_without_value">An icon for info Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_shown_with_value">Icons and labels show only when the info beside them does.</string>

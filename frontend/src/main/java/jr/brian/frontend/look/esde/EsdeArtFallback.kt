@@ -91,14 +91,14 @@ internal object EsdeArtFallback {
             filter { it.key.type == "image" && it.props["size"] == FULL_SCREEN && isUnderEverythingSmaller(it) }.mapNotNull { it.props["path"] }
         ).distinct().filterNot { it in sharedFills }
 
-    /** A full-screen picture with smaller parts under it (a cabinet frame over a video) is an overlay, not a background. */
-    private fun List<EsdeElement>.isUnderEverythingSmaller(element: EsdeElement): Boolean {
-        val z = esdeZIndex(element.key.type, element.props)
-        return none { other ->
-            other.view == element.view && other.key != element.key && isEsdeLayerType(other.key.type) &&
-                other.props["size"]?.trim() != FULL_SCREEN && esdeZIndex(other.key.type, other.props) < z
-        }
-    }
+    private fun List<EsdeElement>.isUnderEverythingSmaller(element: EsdeElement): Boolean = !isOverlayFrame(
+        frame = element,
+        others = this,
+        z = { esdeZIndex(it.key.type, it.props) },
+        isPartOf = { other, frame ->
+            other.view == frame.view && other.key != frame.key && isEsdeLayerType(other.key.type) && other.props["size"]?.trim() != FULL_SCREEN
+        },
+    )
 
     /** Paths of tinted images that are the same file on every system that has the element. */
     private fun EsdeThemeModel.sharedTintedPaths(): Set<String> = allElements()
@@ -116,4 +116,13 @@ internal object EsdeArtFallback {
         val name = Regex("(?<![A-Za-z0-9])${Regex.escape(ref.theme)}(?![A-Za-z0-9])")
         return (this + map { it.replace(name, parent) }).distinct()
     }
+}
+
+/**
+ * A full-screen picture with smaller parts under it (a cabinet frame over its video) is an
+ * overlay, not a background. [isPartOf] says whether an element is a smaller part of [frame].
+ */
+internal fun <T> isOverlayFrame(frame: T, others: List<T>, z: (T) -> Float, isPartOf: (T, T) -> Boolean): Boolean {
+    val frameZ = z(frame)
+    return others.any { it !== frame && isPartOf(it, frame) && z(it) < frameZ }
 }
