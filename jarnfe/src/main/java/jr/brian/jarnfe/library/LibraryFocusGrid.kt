@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -34,8 +35,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.JarnFocusGlide
 import jr.brian.core.ui.focus.JarnTabsFocus
@@ -57,8 +60,9 @@ internal val LibraryGridColumnSpacing = 12.dp
  * How a grid sizes and spaces its cells. Columns fit as many [cellMinSize] cells as there is room
  * for, unless [columns] fixes the count. An unspecified [rowSpacing] takes the theme's medium space.
  * [itemAspect] (width over height) replaces the tiles' own slot shape when set, and [showTitle]
- * off hides the name on tiles that carry one. [artFit] fills each tile with its art that way, and
- * [wholeRows] hides rows that only part fit, at either edge.
+ * off hides the name on tiles that carry one. [artFit] fills each tile with its art that way,
+ * [artKind] is the system picture a theme's tiles show, and [wholeRows] hides rows that only part
+ * fit, at either edge.
  */
 internal data class LibraryGridGeometry(
     val cellMinSize: Dp,
@@ -68,9 +72,13 @@ internal data class LibraryGridGeometry(
     val itemAspect: Float? = null,
     val showTitle: Boolean = true,
     val artFit: ThemeFit? = null,
+    val artKind: SystemArtKind? = null,
     val wholeRows: Boolean = false,
 ) {
     val cells: GridCells get() = columns?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(cellMinSize)
+
+    /** Each tile is drawn this far in from its cell's sides, so a focused tile clears its neighbors on a tight grid. */
+    val tileInset: Dp get() = ((LibraryGridColumnSpacing - columnSpacing) / 2).coerceAtLeast(0.dp)
 }
 
 /**
@@ -180,7 +188,7 @@ internal fun <T : Any> LibraryFocusGrid(
                     val jumpLanding = if (id == letterJump.targetKey) Modifier.focusRequester(letterJump.requester) else Modifier
                     itemContent(
                         item,
-                        Modifier.jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
+                        Modifier.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
                             if (focus.isFocused) {
                                 lastFocused = id
                                 onFocused(id)

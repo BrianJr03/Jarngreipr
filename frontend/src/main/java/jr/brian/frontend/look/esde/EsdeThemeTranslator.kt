@@ -241,6 +241,7 @@ object EsdeThemeTranslator {
             artTint = element.themeTint(IMAGE_TINT_PREFIX),
             itemFit = art?.let { element.itemFit() },
             itemPlate = art == null,
+            maxItemCount = element.float("maxItemCount")?.takeIf { horizontal && !type.endsWith("Wheel") },
         )
         return if (horizontal) shelf.focusedAt(element.carouselFocus(box, scale, DEFAULT_CAROUSEL_ITEM_HEIGHT)) else shelf
     }

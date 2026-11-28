@@ -192,7 +192,7 @@ private fun LibrarySystemGrid(
                 modifier = tileModifier,
                 focusBorder = true,
                 aspectRatio = aspect,
-            ) { LibrarySystemArt(system, fit = geometry.artFit) }
+            ) { LibrarySystemArt(system, fit = geometry.artFit, artKind = geometry.artKind) }
         } else {
             LibrarySystemCard(
                 system = system,
@@ -200,6 +200,7 @@ private fun LibrarySystemGrid(
                 modifier = tileModifier,
                 aspectRatio = aspect,
                 artFit = geometry.artFit,
+                artKind = geometry.artKind,
             )
         }
     }
@@ -252,9 +253,7 @@ private fun systemShelfContent(onOpenSystem: (String) -> Unit, namesVisible: Boo
     showsCaption = namesVisible,
     headline = { stringResource(R.string.jarnfe_library_system_line, it.title, gameCountText(it.gameCount)) },
     art = { LibrarySystemArt(it, logoAlignment = Alignment.Center) },
-    card = { system, slot ->
-        LibraryShelfCard(slot) { LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = slot.artFit) }
-    },
+    card = { system, slot -> LibrarySystemShelfCard(system, slot) },
 )
 
 private fun gameShelfContent(library: JarnLibraryStore) = LibraryShelfContent<JarnLibraryGame>(

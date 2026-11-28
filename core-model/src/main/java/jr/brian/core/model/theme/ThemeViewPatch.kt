@@ -29,6 +29,7 @@ data class ThemePrimaryPatch(
     val rows: Int? = null,
     val focusX: Float? = null,
     val focusY: Float? = null,
+    val maxItemCount: Float? = null,
 )
 
 /**
@@ -56,6 +57,7 @@ private fun ThemePrimary.patched(patch: ThemePrimaryPatch?): ThemePrimary {
             showTitle = patch.showTitle ?: showTitle,
             focusX = patch.focusX ?: focusX,
             focusY = patch.focusY ?: focusY,
+            maxItemCount = patch.maxItemCount ?: maxItemCount,
         )
         is ThemePrimary.Grid -> copy(
             box = patch.box ?: box,
@@ -125,6 +127,7 @@ private fun splitPrimary(wide: ThemePrimary, edited: ThemePrimary): Pair<ThemePr
             showTitle = wide.showTitle,
             focusX = wide.focusX,
             focusY = wide.focusY,
+            maxItemCount = wide.maxItemCount,
         ) to ThemePrimaryPatch(
             box = box,
             itemsBefore = edited.itemsBefore.takeIf { it != wide.itemsBefore },
@@ -133,6 +136,7 @@ private fun splitPrimary(wide: ThemePrimary, edited: ThemePrimary): Pair<ThemePr
             showTitle = edited.showTitle.takeIf { it != wide.showTitle },
             focusX = edited.focusX.takeIf { it != wide.focusX },
             focusY = edited.focusY.takeIf { it != wide.focusY },
+            maxItemCount = edited.maxItemCount.takeIf { it != wide.maxItemCount },
         )
         edited is ThemePrimary.Grid && wide is ThemePrimary.Grid -> edited.copy(
             box = wide.box,

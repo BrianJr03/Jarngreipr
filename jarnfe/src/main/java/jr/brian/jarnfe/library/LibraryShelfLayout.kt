@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.ui.input.key.Key
+import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.jarnFocusBorderReach
 import kotlin.math.abs
@@ -30,6 +31,9 @@ internal const val SHELF_NO_CAPTION = 20f
 /** Kept between the focus border's furthest reach and a neighbor, in dp. */
 internal const val SHELF_BORDER_CLEARANCE = 2f
 
+/** The most neighbors a row filling to its edges shows on one side. */
+internal const val SHELF_FILL_MAX = 12
+
 /** Narrow windows get a wider card, so one partial neighbor peeks on each side. */
 private const val SHELF_NARROW_GROWTH = 1.8f
 
@@ -42,7 +46,9 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * shape follows from the shelf's size instead of [aspectRatio]. A [vertical] shelf runs top to
  * bottom with the centered card in the middle, and Up and Down move it. With [focusX] a row's
  * centered card sits at that point across the shelf instead of its middle. [artFit] fills each
- * card with its art that way, and [plate] off draws the art with no card behind it.
+ * card with its art that way, [artKind] is the system picture a theme's cards show, and [plate]
+ * off draws the art with no card behind it. With [pitchFraction] a row's item middles sit that
+ * fraction of the shelf width apart, as a theme's carousel spaces them.
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -58,7 +64,9 @@ internal data class LibraryShelfGeometry(
     val vertical: Boolean = false,
     val focusX: Float? = null,
     val artFit: ThemeFit? = null,
+    val artKind: SystemArtKind? = null,
     val plate: Boolean = true,
+    val pitchFraction: Float? = null,
 ) {
     /** The card's width over height on a [width] by [height] shelf. */
     fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {
@@ -136,6 +144,7 @@ internal fun shelfSlotX(
     minGap: Float = 0f,
 ): Float {
     if (distance == 0) return 0f
+    geometry.pitchFraction?.takeUnless { geometry.vertical }?.let { return distance * it * shelfWidth }
     val side = card * geometry.neighborScale
     val gap = maxOf(geometry.gapFraction * shelfWidth, minGap)
     val steps = abs(distance)
@@ -144,9 +153,10 @@ internal fun shelfSlotX(
 
 /**
  * A [vertical][LibraryShelfGeometry.vertical] shelf shows only the neighbors whose whole card fits
- * in its [along] long side around the centered [card] long one, and so does a row with its focus
- * moved off the middle to [center], each side by its own room. A centered row keeps its counts,
- * its ends running off the screen.
+ * in its [along] long side around the centered [card] long one. A row with its focus moved off the
+ * middle to [center] fills each side out to its edge, a card reaching past it cut there (see
+ * [shelfClipsSides]), so neither side is left empty. A centered row keeps its counts, its ends
+ * running off the screen.
  */
 internal fun LibraryShelfGeometry.withNeighborsThatFit(
     along: Float,
@@ -154,11 +164,32 @@ internal fun LibraryShelfGeometry.withNeighborsThatFit(
     minGap: Float,
     center: Float = along / 2,
 ): LibraryShelfGeometry {
-    if (!vertical && focusX == null) return this
-    fun fitting(count: Int, room: Float) = (1..count).takeWhile { slot ->
-        abs(shelfSlotX(slot, along, this, card, minGap)) + card * neighborScale / 2 <= room
+    if (!shelfClipsSides) {
+        if (!vertical) return this
+        fun fitting(count: Int, room: Float) = (1..count).takeWhile { slot ->
+            abs(shelfSlotX(slot, along, this, card, minGap)) + card * neighborScale / 2 <= room
+        }.size
+        return copy(neighborsBefore = fitting(neighborsBefore, center), neighborsAfter = fitting(neighborsAfter, along - center))
+    }
+    fun reaching(room: Float) = (1..SHELF_FILL_MAX).takeWhile { slot ->
+        abs(shelfSlotX(slot, along, this, card, minGap)) - card * neighborScale / 2 < room
     }.size
-    return copy(neighborsBefore = fitting(neighborsBefore, center), neighborsAfter = fitting(neighborsAfter, along - center))
+    return copy(neighborsBefore = reaching(center), neighborsAfter = reaching(along - center))
+}
+
+/** A row with its focus off the middle fills to its edges, so it cuts what reaches past them. */
+internal val LibraryShelfGeometry.shelfClipsSides: Boolean get() = !vertical && focusX != null
+
+/**
+ * Signed slots from [center] to [index] on a row showing [before] and [after] neighbors. Each item
+ * goes to the side it sits nearer on, relative to how far that side reaches, so a row with its
+ * focus off the middle shows a short list on both sides instead of hiding part of it.
+ */
+internal fun shelfDistance(index: Int, center: Int, count: Int, before: Int, after: Int): Int {
+    if (count < SHELF_WRAP_MIN_ITEMS) return index - center
+    val ahead = Math.floorMod(index - center, count)
+    val behind = count - ahead
+    return if (ahead > 0 && behind.toLong() * after < ahead.toLong() * before) -behind else ahead
 }
 
 internal fun shelfSlotScale(distance: Int, geometry: LibraryShelfGeometry): Float =

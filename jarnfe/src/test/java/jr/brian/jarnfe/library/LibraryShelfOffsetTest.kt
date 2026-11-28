@@ -65,19 +65,21 @@ class LibraryShelfOffsetTest {
     }
 
     @Test
-    fun `a row moved left shows only the neighbors that fit whole on each side`() {
+    fun `a row moved left fills both sides out to its edges and cuts there`() {
         val geometry = libraryShelfGeometry(row.copy(focusX = 0.2f), LibraryShelfKind.Systems)
         val fit = shelfFit(1000f, 300f, geometry, narrow = false, topMargin = 20f, captionReserve = 20f)
         val gap = shelfMinGap(fit.cardWidth, fit.cardHeight)
         val shown = geometry.withNeighborsThatFit(1000f, fit.cardWidth, gap, fit.centerX)
+        val half = fit.cardWidth * shown.neighborScale / 2
+        assertTrue(shown.shelfClipsSides)
+        assertTrue(shown.neighborsBefore >= 1)
         assertTrue(shown.neighborsBefore < shown.neighborsAfter)
-        listOf(-shown.neighborsBefore, shown.neighborsAfter).filter { it != 0 }.forEach { slot ->
-            val center = fit.centerX + shelfSlotX(slot, 1000f, shown, fit.cardWidth, gap)
-            val half = fit.cardWidth * shown.neighborScale / 2
-            assertTrue(center - half >= -EPSILON && center + half <= 1000f + EPSILON)
-        }
-        val past = fit.centerX + shelfSlotX(-(shown.neighborsBefore + 1), 1000f, shown, fit.cardWidth, gap)
-        assertTrue(past - fit.cardWidth * shown.neighborScale / 2 < 0f)
+        val first = fit.centerX + shelfSlotX(-shown.neighborsBefore, 1000f, shown, fit.cardWidth, gap)
+        val last = fit.centerX + shelfSlotX(shown.neighborsAfter, 1000f, shown, fit.cardWidth, gap)
+        assertTrue(first + half > 0f && last - half < 1000f)
+        val pastFirst = fit.centerX + shelfSlotX(-(shown.neighborsBefore + 1), 1000f, shown, fit.cardWidth, gap)
+        val pastLast = fit.centerX + shelfSlotX(shown.neighborsAfter + 1, 1000f, shown, fit.cardWidth, gap)
+        assertTrue(pastFirst + half <= 0f && pastLast - half >= 1000f)
     }
 
     @Test
