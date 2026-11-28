@@ -177,15 +177,19 @@ internal class EsdeLayerTranslator(
         return report.asset(themeFilePath(path))
     }
 
-    /** Logos by name, backgrounds by name or as a full-screen picture under everything smaller; null for an overlay or decoration. */
+    /**
+     * Logos by name, backgrounds by name or as a full-screen picture under everything smaller
+     * (whatever its path says, so a `console-bg` room stays the background); null for an overlay or
+     * decoration.
+     */
     private fun systemArtFor(element: EsdeElementAcrossSystems, path: String, rect: ThemeRect): SystemArtKind? {
         val name = element.key.name.lowercase()
         val large = rect.width * rect.height >= BACKGROUND_AREA
         return when {
             "logo" in name || "logo" in path.lowercase() -> SystemArtKind.Logo
             ("background" in name || "backdrop" in name) && "overlay" !in name -> SystemArtKind.Background
-            DECOR_WORDS.any { it in name || it in path.lowercase() } -> null
             large && isUnderEverythingSmaller(element) -> SystemArtKind.Background
+            DECOR_WORDS.any { it in name || it in path.lowercase() } -> null
             large -> null
             else -> SystemArtKind.Art
         }

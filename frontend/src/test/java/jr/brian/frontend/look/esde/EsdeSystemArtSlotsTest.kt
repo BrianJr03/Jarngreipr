@@ -125,5 +125,20 @@ class EsdeSystemArtSlotsTest {
         assertEquals(ThemePicture.SystemArt(SystemArtKind.Art), (layers.getValue("image-promo") as ThemeLayer.Picture).source)
     }
 
+    /** Cathode's shape: a per-system console room picture under the whole games view. */
+    @Test
+    fun `a full-screen picture under everything is the background even with a console path`() {
+        val body = """
+            <view name="gamelist">
+              <textlist name="games"><pos>0.5 0.3</pos><size>0.4 0.6</size></textlist>
+              <image name="bg"><pos>0 0</pos><size>1 1</size><path>./cabinets/images/${'$'}{system.theme}/console-bg.webp</path><zIndex>1</zIndex></image>
+              <image name="logo"><pos>0.05 0.05</pos><maxSize>0.2 0.1</maxSize><path>./logos/${'$'}{system.theme}.svg</path></image>
+            </view>
+        """
+        val layers = EsdeThemeTranslator.translate(model(body), options).spec.views.games!!.layers.associateBy { it.id }
+
+        assertEquals(ThemePicture.SystemArt(SystemArtKind.Background), (layers.getValue("image-bg") as ThemeLayer.Picture).source)
+    }
+
     private fun ThemeLayer.Picture.sources() = listOf(source) + fallbacks
 }
