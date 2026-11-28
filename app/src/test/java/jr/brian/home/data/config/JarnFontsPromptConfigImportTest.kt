@@ -65,7 +65,7 @@ class JarnFontsPromptConfigImportTest {
 
     @Test
     fun `schema version covers the fonts prompt`() {
-        assertEquals(80, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(81, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

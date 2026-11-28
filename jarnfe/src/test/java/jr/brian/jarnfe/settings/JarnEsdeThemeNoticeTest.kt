@@ -1,0 +1,109 @@
+package jr.brian.jarnfe.settings
+
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.frontend.look.JarnLookStore
+import jr.brian.jarnfe.R
+import jr.brian.jarnfe.input.JarnInputRouter
+import jr.brian.jarnfe.input.JarnScreen
+import jr.brian.jarnfe.input.ProvideJarnInput
+import jr.brian.jarnfe.themes.JarnThemeChoice
+import jr.brian.jarnfe.themes.JarnThemeRegistry
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** No theme import provider in tests, so the list step is "No ES-DE themes found" with Check again focused. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class JarnEsdeThemeNoticeTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private fun string(id: Int) = context.getString(id)
+    private val store by lazy { JarnLookStore(context) }
+
+    private fun show() {
+        rule.setContent {
+            ProvideJarnInput(JarnInputRouter(), JarnScreen.Deck) {
+                JarnTheme {
+                    Box {
+                        Column { JarnThemeImportRows(store, JarnThemeChoice(JarnThemeRegistry.Grid), onOpenCopyScript = {}) }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun openImport() {
+        rule.onNodeWithText(string(R.string.jarnfe_esde_import_entry)).performClick()
+        rule.waitForIdle()
+    }
+
+    private val notice get() = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_message))
+    private val gotIt get() = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_ok))
+    private val firstRow get() = rule.onNodeWithText(string(R.string.jarnfe_esde_import_check_again))
+
+    @Test
+    fun `the first open shows the notice with Got it focused, then the list takes focus`() {
+        show()
+        openImport()
+        notice.assertExists()
+        gotIt.assertIsFocused()
+        firstRow.assertDoesNotExist()
+
+        gotIt.performClick()
+        rule.waitForIdle()
+
+        notice.assertDoesNotExist()
+        assertTrue(store.esdeThemeNoticeShown)
+        firstRow.assertIsFocused()
+    }
+
+    @Test
+    fun `B dismisses the notice and counts as seen`() {
+        show()
+        openImport()
+        rule.onRoot().performKeyInput { pressKey(Key.Back) }
+        rule.waitForIdle()
+
+        notice.assertDoesNotExist()
+        assertTrue(store.esdeThemeNoticeShown)
+        firstRow.assertIsFocused()
+    }
+
+    @Test
+    fun `once seen the notice never shows again, even after a restart`() {
+        JarnLookStore(context).markEsdeThemeNoticeShown()
+        show()
+        openImport()
+        notice.assertDoesNotExist()
+        firstRow.assertIsFocused()
+    }
+
+    @Test
+    fun `nothing shows until Import from ES-DE is opened`() {
+        show()
+        assertFalse(store.esdeThemeNoticeShown)
+        notice.assertDoesNotExist()
+    }
+}

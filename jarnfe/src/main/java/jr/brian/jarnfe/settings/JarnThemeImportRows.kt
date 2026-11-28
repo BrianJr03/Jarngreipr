@@ -8,11 +8,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -24,6 +21,7 @@ import androidx.core.net.toUri
 import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.ui.components.JarnNavigateRow
+import jr.brian.core.ui.components.JarnNoticeDialog
 import jr.brian.core.ui.components.JarnValueRow
 import jr.brian.core.ui.theme.JarnColors
 import jr.brian.core.ui.theme.JarnLooks
@@ -67,26 +65,32 @@ internal sealed interface EsdeImportMode {
 /**
  * The Layout section's import entries: an update offer for the active ES-DE theme, Import from
  * ES-DE (opens in place), the theme copy script and Load a theme file. Coming back from the
- * script reopens Import from ES-DE.
+ * script reopens Import from ES-DE. The first browse shows the ES-DE theme notice first.
  */
 @Composable
 internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice, onOpenCopyScript: () -> Unit) {
-    var mode by remember {
-        mutableStateOf<EsdeImportMode?>(EsdeImportMode.Browse.takeIf { JarnThemeCopyScriptView.consumeReturnToImport() })
+    val entry = remember(store) {
+        EsdeImportEntryState(
+            noticeSeen = { store.esdeThemeNoticeShown },
+            markNoticeSeen = store::markEsdeThemeNoticeShown,
+            returningFromScript = JarnThemeCopyScriptView.consumeReturnToImport(),
+        )
     }
+    val mode = entry.mode
     val entryFocus = remember { FocusRequester() }
-    RestoreOfferRows { mode = EsdeImportMode.Reimport(it) }
-    PendingUpdateRows(saved) { mode = EsdeImportMode.Reimport(it) }
+    RestoreOfferRows { entry.mode = EsdeImportMode.Reimport(it) }
+    PendingUpdateRows(saved) { entry.mode = EsdeImportMode.Reimport(it) }
     JarnNavigateRow(
         label = stringResource(R.string.jarnfe_esde_import_entry),
-        onClick = { mode = if (mode == null) EsdeImportMode.Browse else null },
+        onClick = entry::toggle,
         modifier = Modifier.fillMaxWidth().focusRequester(entryFocus),
         supporting = stringResource(R.string.jarnfe_esde_import_entry_hint),
     )
+    EsdeThemeNotice(entry, entryFocus)
     mode?.let { current ->
         val close = {
             runCatching { entryFocus.requestFocus() }
-            mode = null
+            entry.mode = null
         }
         EsdeImportPanel(
             mode = current,
@@ -97,6 +101,23 @@ internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice, o
     }
     JarnCopyScriptRow(onOpenCopyScript)
     ThemeFileRow()
+}
+
+/**
+ * Gets Got it or B, which both count as seen. The list opens only once the notice has left, so
+ * focus moves from Import from ES-DE to the list's first row.
+ */
+@Composable
+private fun EsdeThemeNotice(entry: EsdeImportEntryState, entryFocus: FocusRequester) {
+    JarnNoticeDialog(
+        visible = entry.noticeOpen,
+        title = stringResource(R.string.jarnfe_esde_theme_notice_title),
+        message = stringResource(R.string.jarnfe_esde_theme_notice_message),
+        buttonLabel = stringResource(R.string.jarnfe_esde_theme_notice_ok),
+        onDismiss = entry::dismissNotice,
+        restoreFocusTo = entryFocus,
+        onClosed = entry::noticeClosed,
+    )
 }
 
 @Composable

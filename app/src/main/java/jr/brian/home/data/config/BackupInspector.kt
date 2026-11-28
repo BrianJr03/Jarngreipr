@@ -314,6 +314,7 @@ private fun JarngreiprConfig.otherSettings(current: JarngreiprConfig): Jarngreip
         jarnFontsPromptShown = null,
         jarnEsdeImportNoticeShown = null,
         jarnVideoHintShown = null,
+        jarnEsdeThemeNoticeShown = null,
         jarnSystemSorts = feature.jarnSystemSorts ?: current.feature.jarnSystemSorts,
         jarnWallpaperScreens = null,
         jarnPreview = null,

@@ -265,6 +265,9 @@ data class JarngreiprConfig(
         // v80: added JarnDisplayConfig.continuePlaying, the Jarn FE Library's Continue Playing card
         //      ("large", "compact" or "off"). Null on older blobs, or an unknown id, keeps the current
         //      value (large on a fresh install).
-        const val CONFIG_VERSION = 80
+        // v81: added FeatureConfig.jarnEsdeThemeNoticeShown, whether Jarn FE's one-time "ES-DE themes may
+        //      not come over exactly" notice in Import from ES-DE was dismissed. Null on older blobs keeps
+        //      it. Import only sets it.
+        const val CONFIG_VERSION = 81
     }
 }
