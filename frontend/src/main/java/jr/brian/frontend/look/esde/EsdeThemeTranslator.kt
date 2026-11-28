@@ -2,6 +2,7 @@ package jr.brian.frontend.look.esde
 
 import jr.brian.core.model.theme.JarnThemeSpec
 import jr.brian.core.model.theme.SystemArtKind
+import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemeMeta
@@ -31,8 +32,6 @@ private const val MAX_ROWS = 20
 private const val DEFAULT_LIST_FONT_SIZE = 0.045f
 private const val DEFAULT_LIST_LINE_SPACING = 1.5f
 private const val MIN_PRIMARY_HEIGHT = 0.15f
-private const val MIN_LAYER_HEIGHT = 0.03f
-private const val BACKDROP_WIDTH = 0.95f
 /** ES-DE's default carousel itemSize height, as a fraction of the screen. */
 private const val DEFAULT_CAROUSEL_ITEM_HEIGHT = 0.155f
 /** The shelf's 20dp focus float on the 349dp reference stage, as a fraction of the screen. */
@@ -40,10 +39,10 @@ private const val SHELF_FOCUS_ROOM = 0.06f
 /** The shelf's 48dp one-line caption reserve on the reference stage. */
 private const val SHELF_CAPTION_ROOM = 0.14f
 private const val FIT_SLACK = 0.001f
+/** The shelf's 20dp focus float on the reference stage's width, as a fraction of the screen. */
+private const val WHEEL_FOCUS_ROOM = 0.025f
 /** The shortest list row that stays readable on the reference stage; ES-DE's small rows merge into fewer. */
 private const val MIN_LIST_ROW_DP = 40f
-/** One caption line on the reference stage. */
-private const val MIN_TEXT_ROOM_DP = 16f
 private val DefaultCarouselBox = ThemeRect(0f, 0.38f, 1f, 0.24f)
 private val DefaultBox = ThemeRect(0.05f, 0.1f, 0.9f, 0.8f)
 
@@ -94,46 +93,12 @@ object EsdeThemeTranslator {
             systems = translateView(model, EsdeView.System, aspect, report, fills)
                 ?.clearOfBand(band, report)
                 ?.fittedAbove(options.safeBottom, band, EsdeView.System, report)
-                ?.withoutUnreadableText(EsdeView.System, report),
+                ?.withReadableText(EsdeView.System, report, options.safeBottom),
             games = translateView(model, EsdeView.Gamelist, aspect, report, fills)
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
-                ?.withoutUnreadableText(EsdeView.Gamelist, report),
+                ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom),
         )
     }
-
-    /**
-     * Text and dates left less than one caption line of room would draw as an empty plate. They
-     * grow to one line where that covers no other text (a stack flows its rows, so its members
-     * always can), and are dropped where it would.
-     */
-    private fun ViewSpec.withoutUnreadableText(view: EsdeView, report: EsdeReportBuilder): ViewSpec {
-        val minHeight = MIN_TEXT_ROOM_DP / ESDE_REFERENCE_STAGE_DP
-        val details = layers.filter { it.isDetail() }
-        var changed = false
-        val kept = layers.mapNotNull { layer ->
-            if (!layer.isDetail() || layer.rect.height >= minHeight) return@mapNotNull layer
-            changed = true
-            val grown = layer.rect.copy(y = layer.rect.top() + layer.rect.originY * minHeight, height = minHeight)
-            val fits = layer.stack != null ||
-                (grown.top() + minHeight <= 1f && details.none { it.id != layer.id && it.rect.overlapsBox(grown) })
-            if (fits) {
-                report.adjusted(view, layer.elementKey(), EsdeTranslationNote.TextRoomGrown)
-                layer.withRect(grown).withFittedRole()
-            } else {
-                report.dropped(view, layer.elementKey(), EsdeTranslationNote.TextTooSmall)
-                null
-            }
-        }
-        return if (changed) copy(layers = kept) else this
-    }
-
-    private fun ThemeLayer.isDetail(): Boolean = this is ThemeLayer.Text || this is ThemeLayer.Date
-
-    private fun ThemeRect.overlapsBox(other: ThemeRect): Boolean =
-        left() < other.left() + other.width && other.left() < left() + width &&
-            top() < other.top() + other.height && other.top() < top() + height
-
-    private fun ThemeLayer.elementKey() = EsdeElementKey(id.substringBefore('-'), id.substringAfter('-'))
 
     /**
      * Squeezes the view between [top] and [safeBottom] when anything ends below the hint bar line,
@@ -155,12 +120,6 @@ object EsdeThemeTranslator {
             primary = primary.withBox(primary.box.squeezed()),
             layers = layers.map { layer -> if (layer.isBackdrop()) layer else layer.withRect(layer.rect.squeezed()).withFittedRole() },
         )
-    }
-
-    private fun ThemeLayer.withFittedRole(): ThemeLayer = when (this) {
-        is ThemeLayer.Text -> copy(style = fittedRole(style, rect.height))
-        is ThemeLayer.Date -> copy(style = fittedRole(style, rect.height))
-        else -> this
     }
 
     /** The narrow pass reports only how it differs; its assets join the theme's. */
@@ -208,7 +167,8 @@ object EsdeThemeTranslator {
         val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills, elements).let { translator ->
             elements.filter { it.key.type !in PRIMARY_TYPES }.mapNotNull(translator::translate)
         }
-        val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report).logoOrName(view, report).stacked(view, report)
+        val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report)
+            .withDecorPartners(view, report.notUsedIn(view), report).logoOrName(view, report).stacked(view, report)
         return ViewSpec(primary = primary.keptOnScreen(view, primaryElement.key, report), layers = arranged.sortedBy { it.z })
     }
 
@@ -231,7 +191,7 @@ object EsdeThemeTranslator {
         val showTitle = art == null
         val box = element.rect(DefaultCarouselBox.width to DefaultCarouselBox.height).rect.withDefaultPos(element, DefaultCarouselBox)
         return ThemePrimary.Shelf(
-            box = if (axis == ThemeAxis.Horizontal) box.tallEnoughFor(element, scale, showTitle) else box,
+            box = if (axis == ThemeAxis.Horizontal) box.tallEnoughFor(element, scale, showTitle) else box.wheelColumn(element, scale),
             art = art,
             axis = axis,
             itemsBefore = element.float("itemsBeforeCenter")?.roundToInt() ?: side,
@@ -240,6 +200,25 @@ object EsdeThemeTranslator {
             showTitle = showTitle,
             itemSize = focusedItemSize(element, scale),
         )
+    }
+
+    /**
+     * A vertical carousel's items sit in one column of its box: placed by its item (or, for a
+     * wheel, wheel) alignment, then moved by `horizontalOffset` of the box width. Jarn's shelf
+     * centers its column, so the box narrows to that column with room for the focus float.
+     */
+    private fun ThemeRect.wheelColumn(element: EsdeElementAcrossSystems, scale: Float): ThemeRect {
+        val itemWidth = element.pair("itemSize")?.first?.takeIf { it > 0f } ?: DefaultCarouselBox.height
+        val alignment = element.props[if (element.props["type"]?.trim()?.endsWith("Wheel") == true) "wheelHorizontalAlignment" else "itemHorizontalAlignment"]
+        val itemLeft = when (alignOf(alignment ?: "center")) {
+            ThemeAlign.Start -> left()
+            ThemeAlign.End -> left() + width - itemWidth
+            ThemeAlign.Center -> left() + (width - itemWidth) / 2f
+        } + (element.float("horizontalOffset") ?: 0f) * width
+        val columnWidth = itemWidth * scale + 2f * WHEEL_FOCUS_ROOM
+        val columnCenter = itemLeft + itemWidth / 2f
+        if (columnWidth >= width) return this
+        return ThemeRect(columnCenter - columnWidth / 2f, top(), columnWidth, height)
     }
 
     /** ES-DE's itemSize is an unfocused item; Jarn's is the centered one, so it grows by the item scale. */
@@ -317,46 +296,30 @@ object EsdeThemeTranslator {
         return report.asset(themeFilePath(path))
     }
 
-    /** Keeps the top [band] of the Systems view free; full-width backdrops may still sit behind it. */
+    /**
+     * Keeps the top [band] of the Systems view free; full-width backdrops may still sit behind it.
+     * When anything starts inside the band, the whole layout moves down as one, squeezed from the
+     * screen into the room under the band, so pieces keep their order and never start to overlap.
+     */
     private fun ViewSpec.clearOfBand(band: Float, report: EsdeReportBuilder): ViewSpec {
-        val box = primary.box
-        val clearedPrimary = if (box.top() < band) {
-            val bottom = box.top() + box.height
-            val height = (bottom - band).coerceAtLeast(MIN_PRIMARY_HEIGHT)
-            report.adjusted(EsdeView.System, null, EsdeTranslationNote.MovedBelowHeaderBand)
-            primary.withBox(ThemeRect(box.x, band + box.originY * height, box.width, height, box.originX, box.originY))
-        } else {
-            primary
+        val placed = layers.filterNot { it.isBackdrop() }.map { it.rect } + primary.box
+        if (placed.none { it.top() < band - FIT_SLACK }) return this
+        report.adjusted(EsdeView.System, null, EsdeTranslationNote.MovedBelowHeaderBand)
+        val factor = 1f - band
+        fun ThemeRect.belowBand(): ThemeRect {
+            val newHeight = height * factor
+            return copy(y = band + top().coerceAtLeast(0f) * factor + originY * newHeight, height = newHeight)
         }
-        val clearedLayers = layers.map { layer ->
-            if (layer.isBackdrop() || layer.rect.top() >= band) return@map layer
-            report.adjusted(EsdeView.System, null, EsdeTranslationNote.MovedBelowHeaderBand)
-            layer.withRect(layer.rect.shiftedBelow(band))
-        }
-        return copy(primary = clearedPrimary, layers = clearedLayers)
-    }
-
-    private fun ThemeLayer.isBackdrop(): Boolean =
-        (this is ThemeLayer.Picture || this is ThemeLayer.Panel || this is ThemeLayer.Video) && rect.width >= BACKDROP_WIDTH
-
-    private fun ThemeRect.shiftedBelow(band: Float): ThemeRect {
-        val height = height.coerceAtMost(1f - band).coerceAtLeast(MIN_LAYER_HEIGHT)
-        return copy(y = band + originY * height, height = height)
+        return copy(
+            primary = primary.withBox(primary.box.belowBand()),
+            layers = layers.map { layer -> if (layer.isBackdrop()) layer else layer.withRect(layer.rect.belowBand()).withFittedRole() },
+        )
     }
 
     private fun ThemePrimary.withBox(box: ThemeRect): ThemePrimary = when (this) {
         is ThemePrimary.Shelf -> copy(box = box)
         is ThemePrimary.Grid -> copy(box = box)
         is ThemePrimary.List -> copy(box = box)
-    }
-
-    private fun ThemeLayer.withRect(rect: ThemeRect): ThemeLayer = when (this) {
-        is ThemeLayer.Picture -> copy(rect = rect)
-        is ThemeLayer.Text -> copy(rect = rect)
-        is ThemeLayer.Rating -> copy(rect = rect)
-        is ThemeLayer.Date -> copy(rect = rect)
-        is ThemeLayer.Panel -> copy(rect = rect)
-        is ThemeLayer.Video -> copy(rect = rect)
     }
 }
 

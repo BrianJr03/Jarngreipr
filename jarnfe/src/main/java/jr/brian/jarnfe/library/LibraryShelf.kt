@@ -3,6 +3,7 @@ package jr.brian.jarnfe.library
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,12 +29,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -152,7 +153,7 @@ internal fun <T : Any> LibraryShelf(
     val latestStep by rememberUpdatedState<(Int) -> Unit>(::stepBy)
 
     val onKey: (KeyEvent) -> Boolean = { event ->
-        handleShelfKey(event, onFast = { repeat ->
+        handleShelfKey(event, geometry.vertical, onFast = { repeat ->
             fast = repeat
             if (repeat) badgeTick++
         }, onStep = { delta -> moveBy(delta, event) })
@@ -162,7 +163,7 @@ internal fun <T : Any> LibraryShelf(
             .fillMaxSize()
             .libraryJumpStopper(landing)
             .onPreviewKeyEvent(onKey)
-            .shelfSwipe({ swipeStepPx }) { delta -> latestStep(delta) }
+            .shelfSwipe(geometry.vertical, { swipeStepPx }) { delta -> latestStep(delta) }
             .focusProperties { onEnter = { requesterFor(centerKey).requestFocus() } }
             .focusGroup(),
     ) {
@@ -176,9 +177,10 @@ internal fun <T : Any> LibraryShelf(
             topMargin = JarnTheme.space.focusEdge.value,
             captionReserve = if (showsCaption) geometry.captionReserve else SHELF_NO_CAPTION,
         )
-        val metrics = ShelfMetrics(geometry, maxWidth, fit)
+        val metrics = ShelfMetrics(geometry, maxWidth, fit, maxHeight)
         val cardWidth = metrics.cardWidth
-        swipeStepPx = with(LocalDensity.current) { (cardWidth * geometry.neighborScale).toPx() }
+        val alongCard = if (geometry.vertical) metrics.cardHeight else cardWidth
+        swipeStepPx = with(LocalDensity.current) { (alongCard * geometry.neighborScale).toPx() }
         LibraryShelfWash(items[center], content)
         shelfComposedIndices(center, items.size, geometry.neighborsBefore, geometry.neighborsAfter).forEach { index ->
             val item = items[index]
@@ -200,14 +202,14 @@ internal fun <T : Any> LibraryShelf(
 
 internal val SHELF_NARROW_WIDTH = 600.dp
 
-internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, fit: ShelfFit) {
+internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, fit: ShelfFit, val height: Dp = 0.dp) {
     val cardWidth: Dp = fit.cardWidth.dp
     val cardHeight: Dp = fit.cardHeight.dp
     val centerY: Dp = fit.centerY.dp
     val aspectRatio: Float = fit.aspectRatio
 
     /** Room for the centered card's focus border, so it never reaches a neighbor. */
-    val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight).dp
+    val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical).dp
 }
 
 private fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen: String?, focused: String?): Int {
@@ -216,10 +218,13 @@ private fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen:
     return items.indexOfFirst { itemKey(it) == focused }.coerceAtLeast(0)
 }
 
-/** A swipe steps once per neighbor width dragged, so a long drag runs through several items. */
-private fun Modifier.shelfSwipe(stepPx: () -> Float, onStep: (Int) -> Unit): Modifier = pointerInput(Unit) {
+/**
+ * A swipe steps once per neighbor dragged, so a long drag runs through several items. A
+ * [vertical] shelf follows up and down drags instead.
+ */
+private fun Modifier.shelfSwipe(vertical: Boolean, stepPx: () -> Float, onStep: (Int) -> Unit): Modifier = pointerInput(vertical) {
     var dragged = 0f
-    detectHorizontalDragGestures(onDragStart = { dragged = 0f }) { change, amount ->
+    val onDrag = { change: PointerInputChange, amount: Float ->
         change.consume()
         dragged += amount
         val step = stepPx()
@@ -229,16 +234,19 @@ private fun Modifier.shelfSwipe(stepPx: () -> Float, onStep: (Int) -> Unit): Mod
             dragged += delta * step
         }
     }
+    if (vertical) {
+        detectVerticalDragGestures(onDragStart = { dragged = 0f }, onVerticalDrag = onDrag)
+    } else {
+        detectHorizontalDragGestures(onDragStart = { dragged = 0f }, onHorizontalDrag = onDrag)
+    }
 }
 
-/** Down is reserved, so it is swallowed rather than leaving the row. */
-private fun handleShelfKey(event: KeyEvent, onFast: (Boolean) -> Unit, onStep: (Int) -> Unit): Boolean {
-    val delta = when (event.key) {
-        Key.DirectionLeft -> -1
-        Key.DirectionRight -> 1
-        Key.DirectionDown -> 0
-        else -> return false
-    }
+/**
+ * Left and Right move a row, and Down is reserved, so it is swallowed rather than leaving the row.
+ * Up and Down move a [vertical] shelf, and Left and Right leave it like Up leaves a row.
+ */
+private fun handleShelfKey(event: KeyEvent, vertical: Boolean, onFast: (Boolean) -> Unit, onStep: (Int) -> Unit): Boolean {
+    val delta = shelfKeyDelta(event.key, vertical) ?: return false
     when (event.type) {
         KeyEventType.KeyDown -> if (delta != 0) {
             onFast(event.nativeKeyEvent.repeatCount > 0)
@@ -304,7 +312,9 @@ private fun BoxScope.ShelfSlot(
     val cardPx = with(density) { metrics.cardWidth.toPx() }
     val minGapPx = with(density) { metrics.minGap.toPx() }
     val geometry = metrics.geometry
-    val targetX = shelfSlotX(distance, widthPx, geometry, cardPx, minGapPx)
+    val alongPx = with(density) { if (geometry.vertical) metrics.height.toPx() else widthPx }
+    val alongCardPx = with(density) { if (geometry.vertical) metrics.cardHeight.toPx() else cardPx }
+    val targetX = shelfSlotX(distance, alongPx, geometry, alongCardPx, minGapPx)
     val targetScale = shelfSlotScale(distance, geometry)
     val targetAlpha = shelfSlotAlpha(distance, geometry.neighborsBefore, geometry.neighborsAfter)
     val x = remember { Animatable(targetX) }
@@ -326,7 +336,7 @@ private fun BoxScope.ShelfSlot(
     Box(
         Modifier
             .align(Alignment.TopCenter)
-            .offset { IntOffset(x.value.roundToInt(), top) }
+            .offset { if (geometry.vertical) IntOffset(0, top + x.value.roundToInt()) else IntOffset(x.value.roundToInt(), top) }
             .zIndex((SHELF_COMPOSED_REACH - abs(distance)).toFloat())
             .graphicsLayer {
                 scaleX = scale.value

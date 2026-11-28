@@ -23,9 +23,9 @@
                 "type": "grid",
                 "box": {
                     "x": 0.05,
-                    "y": 0.2,
+                    "y": 0.27777776,
                     "width": 0.9,
-                    "height": 0.70000005
+                    "height": 0.6222222
                 },
                 "art": {
                     "type": "system",

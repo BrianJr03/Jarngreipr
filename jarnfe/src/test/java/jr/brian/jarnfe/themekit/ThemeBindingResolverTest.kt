@@ -139,6 +139,13 @@ class ThemeBindingResolverTest {
     }
 
     @Test
+    fun `visibleWhen hasDate follows whether the focused game has that date`() {
+        assertTrue(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.ReleaseDate), focusedGame, media))
+        assertFalse(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.LastPlayed), focusedGame, media))
+        assertTrue(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.LastPlayed, missing = true), focusedGame, media))
+    }
+
+    @Test
     fun `browse selections map to focused items`() {
         val systems = mapOf("snes" to snes)
         assertEquals(focusedGame, LibrarySelection.Game(game).toFocusedItem(systems::get))

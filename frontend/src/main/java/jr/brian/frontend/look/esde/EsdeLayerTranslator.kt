@@ -233,6 +233,7 @@ internal class EsdeLayerTranslator(
         val lineHeight = fontSize * (element.float("lineSpacing") ?: DEFAULT_LINE_SPACING)
         val rect = element.rect(GUESSED_TEXT_WIDTH to lineHeight)
         val common = element.common(rect)
+        val style = textRoleFor(fontSize, common.rect.height)
         return ThemeLayer.Text(
             id = common.id,
             rect = common.rect,
@@ -240,9 +241,9 @@ internal class EsdeLayerTranslator(
             opacity = common.opacity,
             visibleWhen = common.visibleWhen,
             content = content,
-            style = textRoleFor(fontSize, common.rect.height),
+            style = style,
             align = textAlignOf(element, rect),
-            maxLines = linesThatFit(common.rect.height, lineHeight).coerceAtLeast(1),
+            maxLines = minOf(linesThatFit(common.rect.height, lineHeight), roleLinesThatFit(style, common.rect.height)).coerceAtLeast(1),
         )
     }
 
@@ -388,6 +389,18 @@ private val ROLE_METRICS = listOf(
 /** The Thor's Library stage height in dp (805px at 369 dpi), the screen Jarn's own layouts are sized for. */
 internal const val ESDE_REFERENCE_STAGE_DP = 349f
 
+/** The same stage's width in dp (1920px at 369 dpi). */
+internal const val ESDE_REFERENCE_STAGE_WIDTH_DP = 832f
+
+/** The readable plate Jarn draws text on adds this much height (4dp above and below)... */
+internal const val TEXT_PLATE_HEIGHT_DP = 8f
+
+/** ...and this much width (8dp each side). */
+internal const val TEXT_PLATE_WIDTH_DP = 16f
+
+/** One line of the smallest role on its plate, as a fraction of the reference stage. */
+internal const val MIN_TEXT_ROOM = (16f + TEXT_PLATE_HEIGHT_DP) / ESDE_REFERENCE_STAGE_DP
+
 /**
  * ES-DE font sizes are fractions of the screen height. On the reference stage that is a size in
  * dp; this picks Jarn's nearest role, then steps down until one line fits [rectHeight].
@@ -398,11 +411,29 @@ internal fun textRoleFor(fontSize: Float, rectHeight: Float): ThemeTextRole {
     return fittedRole(ROLE_METRICS[nearest].first, rectHeight)
 }
 
-/** [role], or the next smaller role whose line fits [rectHeight] of the reference stage. */
+/** [role], or the next smaller role whose line on its plate fits [rectHeight] of the reference stage. */
 internal fun fittedRole(role: ThemeTextRole, rectHeight: Float): ThemeTextRole {
-    val roomDp = rectHeight * ESDE_REFERENCE_STAGE_DP
+    val roomDp = rectHeight * ESDE_REFERENCE_STAGE_DP - TEXT_PLATE_HEIGHT_DP
     val start = ROLE_METRICS.indexOfFirst { it.first == role }.takeIf { it >= 0 } ?: return role
     return ROLE_METRICS.drop(start).firstOrNull { it.third <= roomDp }?.first ?: ThemeTextRole.Caption
+}
+
+/** Whole lines of [role] that fit [rectHeight] of the reference stage on their plate, at least one. */
+internal fun roleLinesThatFit(role: ThemeTextRole, rectHeight: Float): Int {
+    val lineDp = metricsOf(role).third
+    return ((rectHeight * ESDE_REFERENCE_STAGE_DP - TEXT_PLATE_HEIGHT_DP) / lineDp).toInt().coerceAtLeast(1)
+}
+
+/** The font size of [role] in dp; strong twins share their plain role's size. */
+internal fun roleFontDp(role: ThemeTextRole): Float = metricsOf(role).second
+
+private fun metricsOf(role: ThemeTextRole): Triple<ThemeTextRole, Float, Float> {
+    val plain = when (role) {
+        ThemeTextRole.LabelStrong -> ThemeTextRole.Label
+        ThemeTextRole.CaptionStrong -> ThemeTextRole.Caption
+        else -> role
+    }
+    return ROLE_METRICS.first { it.first == plain }
 }
 
 /** Whole lines of [lineHeight] in [height], forgiving float error just under a whole line. */

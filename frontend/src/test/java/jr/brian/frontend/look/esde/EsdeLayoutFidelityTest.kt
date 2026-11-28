@@ -3,6 +3,7 @@ package jr.brian.frontend.look.esde
 import android.app.Application
 import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeAlign
+import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
@@ -145,7 +146,7 @@ class EsdeLayoutFidelityTest {
 
     /** CoinOPS's shape: a vertical wheel 1.45 screens wide. */
     @Test
-    fun `a wheel wider than the screen becomes a vertical shelf on screen`() {
+    fun `a wheel wider than the screen becomes a vertical shelf on its column`() {
         val result = translate(
             """
             <view name="gamelist">
@@ -158,7 +159,9 @@ class EsdeLayoutFidelityTest {
         assertTrue(shelf.box.left() >= 0f)
         assertTrue(shelf.box.left() + shelf.box.width <= 1f + EPSILON)
         assertTrue(shelf.box.top() + shelf.box.height <= 1f + EPSILON)
-        assertEquals(listOf("wheel"), result.changed(EsdeTranslationNote.KeptOnScreen))
+        assertEquals(ThemeAxis.Vertical, shelf.axis)
+        // Centered in the 1.45 wide box, the wheel's column is the middle of that box.
+        assertEquals(0.725f, shelf.box.left() + shelf.box.width / 2f, EPSILON)
         assertEquals(listOf("wheel"), result.changed(EsdeTranslationNote.WheelAsShelf))
         assertEquals(0.225f, shelf.itemSize!!.width, EPSILON)
         assertEquals(0.1875f, shelf.itemSize!!.height, EPSILON)
