@@ -109,8 +109,8 @@ private fun BoxScope.ArtTileImage(
 ) {
     val shown = rememberHeldCanvasArt(art, item.resolvedImageType) ?: return
     val scale = if (shown.isLogo) ContentScale.Fit else item.resolvedContentScale.toContentScale()
-    CanvasImage(
-        model = rememberCanvasArtModel(shown.path, shown.previousPath),
+    CanvasLayeredArt(
+        path = shown.path,
         title = shown.title,
         scale = scale,
         imageModifier = artModifier,
@@ -124,12 +124,11 @@ private fun BoxScope.ArtTileImage(
     )
 }
 
-/** What an art tile draws. [previousPath] is the image it showed before, kept while [path] loads. */
+/** What an art tile draws. */
 internal data class CanvasHeldArt(
     val title: String,
     val path: String?,
     val isLogo: Boolean,
-    val previousPath: String? = null,
 )
 
 /** Null only while nothing has resolved yet. Pending art keeps the last image instead of guessing. */
@@ -137,7 +136,7 @@ internal fun canvasHeldArt(art: CanvasStageArt, type: GameImageType, held: Canva
     if (art.isPending) return held
     val path = art.pathFor(type)
     if (held != null && held.title == art.title && held.path == path) return held
-    return CanvasHeldArt(art.title, path, isLogo = path != null && path == art.logoPath, previousPath = held?.path)
+    return CanvasHeldArt(art.title, path, isLogo = path != null && path == art.logoPath)
 }
 
 @Composable

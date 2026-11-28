@@ -64,7 +64,6 @@ class CanvasArtResolutionTest {
             waiting,
         )
         assertEquals("/b/marquee.png", next?.path)
-        assertEquals("/a/marquee.png", next?.previousPath)
     }
 
     @Test
