@@ -46,11 +46,11 @@ class LibraryShelfVerticalTest {
     }
 
     @Test
-    fun `up and down move a vertical shelf, left and right stay on it`() {
+    fun `up and down move a vertical shelf, left and right leave it`() {
         assertEquals(-1, shelfKeyDelta(Key.DirectionUp, vertical = true))
         assertEquals(1, shelfKeyDelta(Key.DirectionDown, vertical = true))
-        assertEquals(0, shelfKeyDelta(Key.DirectionLeft, vertical = true))
-        assertEquals(0, shelfKeyDelta(Key.DirectionRight, vertical = true))
+        assertNull(shelfKeyDelta(Key.DirectionLeft, vertical = true))
+        assertNull(shelfKeyDelta(Key.DirectionRight, vertical = true))
     }
 
     @Test

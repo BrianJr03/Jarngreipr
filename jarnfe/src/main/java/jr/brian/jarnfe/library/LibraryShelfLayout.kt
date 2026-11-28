@@ -213,12 +213,13 @@ private fun verticalShelfFit(width: Float, height: Float, geometry: LibraryShelf
 
 /**
  * The step a direction key makes on a shelf: -1 or 1 along it, 0 for a key it swallows, null for
- * one it leaves alone. A row moves with Left and Right and swallows Down; a [vertical] shelf moves
- * with Up and Down and swallows Left and Right.
+ * one it leaves alone so focus moves on. A row moves with Left and Right, swallows Down and lets
+ * Up leave; a [vertical] shelf moves with Up and Down and lets Left and Right leave, so the D-pad
+ * always reaches the tabs. Along the shelf the ends behave the same either way (see [shelfStep]).
  */
 internal fun shelfKeyDelta(key: Key, vertical: Boolean): Int? = when (key) {
-    Key.DirectionLeft -> if (vertical) 0 else -1
-    Key.DirectionRight -> if (vertical) 0 else 1
+    Key.DirectionLeft -> if (vertical) null else -1
+    Key.DirectionRight -> if (vertical) null else 1
     Key.DirectionUp -> if (vertical) -1 else null
     Key.DirectionDown -> if (vertical) 1 else 0
     else -> null

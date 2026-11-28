@@ -29,7 +29,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -244,7 +243,7 @@ private fun Modifier.shelfSwipe(vertical: Boolean, stepPx: () -> Float, onStep: 
 
 /**
  * Left and Right move a row, and Down is reserved, so it is swallowed rather than leaving the row.
- * Up and Down move a [vertical] shelf, and Left and Right are swallowed, so the column keeps focus.
+ * Up and Down move a [vertical] shelf, and Left and Right leave it like Up leaves a row.
  */
 private fun handleShelfKey(event: KeyEvent, vertical: Boolean, onFast: (Boolean) -> Unit, onStep: (Int) -> Unit): Boolean {
     val delta = shelfKeyDelta(event.key, vertical) ?: return false
