@@ -15,6 +15,8 @@ import jr.brian.frontend.look.themes.EsdeThemeFolder
 import jr.brian.frontend.look.themes.readEsdeImportRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -77,6 +79,29 @@ class EsdeThemeImportTest {
         val record = readEsdeImportRecord(imported.folder)!!
         assertEquals(source.path, record.sourceFolder)
         assertTrue(imported.report.translated.isNotEmpty())
+    }
+
+    @Test
+    fun `a theme listing its square layout first imports wide with a narrow patch`() {
+        val source = temp.newFolder("square-first")
+        EsdeThemeFixture(source).run {
+            capabilities(aspectRatios = listOf("1:1", "16:9"))
+            theme(
+                body = """
+                    <view name="gamelist"><textlist name="list"><pos>0.5 0.1</pos><size>0.45 0.8</size></textlist></view>
+                    <aspectRatio name="1:1"><view name="gamelist"><textlist name="list"><pos>0.05 0.1</pos><size>0.9 0.8</size></textlist></view></aspectRatio>
+                """.trimIndent(),
+            )
+        }
+        val selection = EsdeThemeSelection(aspectRatio = "automatic")
+        val outcome = EsdeThemeImport(themes).run(source, listOf(EsdeSystemRef("nes")), selection, options)
+        val imported = outcome as EsdeImportOutcome.Imported
+
+        val saved = JarnThemeFormat.decode(File(imported.folder, "theme.json").readText()) as JarnThemeDecodeResult.Decoded
+        val games = saved.spec.views.games!!
+        assertEquals(0.45f, games.primary.box.width, 0.001f)
+        assertNotNull(games.narrow)
+        assertNull(readEsdeImportRecord(imported.folder)!!.aspectRatio)
     }
 
     @Test

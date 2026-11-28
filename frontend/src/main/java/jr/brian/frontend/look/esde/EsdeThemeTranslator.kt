@@ -335,7 +335,12 @@ fun EsdeThemeParser.translate(
     plainCheck: EsdePlainImageCheck = EsdePlainImageCheck.sampled(themeDir),
 ): EsdeTranslation {
     val model = parse(themeDir, systems, selection)
+    return EsdeThemeTranslator.translate(model, options, narrowModelOf(themeDir, systems, model), plainCheck)
+}
+
+/** [model] parsed again with the theme's narrow aspect ratio, or null when it declares none other. */
+fun EsdeThemeParser.narrowModelOf(themeDir: File, systems: List<EsdeSystemRef>, model: EsdeThemeModel): EsdeThemeModel? {
+    if (model.isLegacy) return null
     val narrowRatio = narrowAspectRatioOf(model.capabilities)?.takeUnless { it == model.selection.aspectRatio }
-    val narrowModel = narrowRatio?.let { parse(themeDir, systems, model.selection.copy(aspectRatio = it)) }
-    return EsdeThemeTranslator.translate(model, options, narrowModel, plainCheck)
+    return narrowRatio?.let { parse(themeDir, systems, model.selection.copy(aspectRatio = it)) }
 }

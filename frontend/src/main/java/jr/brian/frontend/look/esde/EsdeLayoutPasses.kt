@@ -25,19 +25,22 @@ private const val MAX_STACK_OVERLAP = 0.08f
 private const val MAX_ROW_GAP = 0.1f
 private const val MIN_STACK_ROWS = 2
 private const val PAIR_OVERLAP = 0.5f
-private const val PREFERRED_NARROW = "4:3"
 private const val LABEL_COLON = ":"
 private const val MIN_STEM = 3
-private const val PREFERRED_NARROW_ASPECT = 4f / 3f
+private const val WIDE_SCREEN_ASPECT = 16f / 9f
+private const val NARROW_SCREEN_ASPECT = 1240f / 1080f
+
+/** The declared aspect ratio closest to the 16:9 top screen, what ES-DE's automatic choice would pick there. */
+fun wideAspectRatioOf(capabilities: EsdeThemeCapabilities): String? =
+    capabilities.aspectRatios.minByOrNull { abs(aspectOf(it) - WIDE_SCREEN_ASPECT) }
 
 /**
- * The theme's declared aspect ratio Jarn uses for narrow screens: 4:3 when declared, else the
- * landscape ratio closest to it below [THEME_NARROW_ASPECT]. Null when the theme has none.
+ * The theme's declared aspect ratio Jarn uses for narrow screens: the landscape ratio below
+ * [THEME_NARROW_ASPECT] closest to the 1240:1080 bottom screen. Null when the theme has none.
  */
-fun narrowAspectRatioOf(capabilities: EsdeThemeCapabilities): String? {
-    val narrow = capabilities.aspectRatios.filter { aspectOf(it) in 1f..<THEME_NARROW_ASPECT }
-    return narrow.firstOrNull { it == PREFERRED_NARROW } ?: narrow.minByOrNull { abs(aspectOf(it) - PREFERRED_NARROW_ASPECT) }
-}
+fun narrowAspectRatioOf(capabilities: EsdeThemeCapabilities): String? =
+    capabilities.aspectRatios.filter { aspectOf(it) in 1f..<THEME_NARROW_ASPECT }
+        .minByOrNull { abs(aspectOf(it) - NARROW_SCREEN_ASPECT) }
 
 /**
  * Text, dates and ratings in rows that sit right under each other and share a column become one

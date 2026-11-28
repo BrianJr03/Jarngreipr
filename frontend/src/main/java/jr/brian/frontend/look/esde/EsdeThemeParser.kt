@@ -9,6 +9,8 @@ internal const val ESDE_MAX_INCLUDE_DEPTH = 8
 private const val CAPABILITIES_FILE = "capabilities.xml"
 private const val THEME_FILE = "theme.xml"
 private const val ALL_OPTIONS = "all"
+/** ES-DE's `ThemeAspectRatio` value when the player left the choice to it. */
+private const val AUTOMATIC_ASPECT_RATIO = "automatic"
 private val VARIABLE_PATTERN = Regex("""\$\{([^}]+)\}""")
 
 /**
@@ -103,9 +105,9 @@ class EsdeThemeParser(
             fontSize = capabilities.fontSizes.let { pick("font size", requested.fontSize, it, it.firstOrNull()) },
             aspectRatio = pick(
                 "aspect ratio",
-                requested.aspectRatio,
+                requested.aspectRatio?.takeUnless { it.equals(AUTOMATIC_ASPECT_RATIO, ignoreCase = true) },
                 capabilities.aspectRatios,
-                capabilities.aspectRatios.firstOrNull(),
+                wideAspectRatioOf(capabilities),
             ),
         )
     }
