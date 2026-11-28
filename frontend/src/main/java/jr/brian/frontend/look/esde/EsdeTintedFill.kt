@@ -1,21 +1,14 @@
 package jr.brian.frontend.look.esde
 
-import androidx.compose.ui.graphics.Color
-import jr.brian.core.model.theme.JarnThemeSpec
 import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColorRole
-import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.model.theme.ThemeEdge
 import jr.brian.core.model.theme.ThemeFade
-import jr.brian.core.model.theme.ThemeLayer
-import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeTint
 import jr.brian.core.model.theme.ThemeTintColors
-import jr.brian.core.model.theme.ViewSpec
-import jr.brian.core.ui.theme.JARN_READABLE_CONTRAST
-import jr.brian.core.ui.theme.jarnBlend
-import jr.brian.core.ui.theme.jarnContrastRatio
+import jr.brian.frontend.look.themes.isSafeThemeSvgFile
+import jr.brian.frontend.look.themes.isSvg
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
@@ -138,6 +131,9 @@ fun interface EsdePlainImageCheck {
     /** The file's average opaque color as ARGB, or null when it can't tell. */
     fun tone(path: String): Int? = null
 
+    /** Whether Jarn can draw the file as a picture (an SVG must pass the safety check), or null when it can't tell. */
+    fun isDrawable(path: String): Boolean? = null
+
     companion object {
         val Unknown = EsdePlainImageCheck { null }
 
@@ -153,6 +149,11 @@ fun interface EsdePlainImageCheck {
             return object : EsdePlainImageCheck {
                 override fun isPlain(path: String): Boolean? = pixels(path)?.let(::isNearUniform)
                 override fun tone(path: String): Int? = pixels(path)?.let(::averageOpaque)
+                override fun isDrawable(path: String): Boolean? {
+                    val file = File(root, path).canonicalFile
+                    if (!file.isFile || !file.toPath().startsWith(root.toPath())) return null
+                    return !file.isSvg || isSafeThemeSvgFile(file)
+                }
             }
         }
     }
@@ -193,6 +194,8 @@ internal class EsdeTintedFills(private val check: EsdePlainImageCheck, private v
 
     fun tone(path: String): Int? = check.tone(path)
 
+    fun isDrawable(path: String): Boolean = check.isDrawable(path) != false
+
     companion object {
         fun of(model: EsdeThemeModel, check: EsdePlainImageCheck): EsdeTintedFills {
             val reused = model.allElements()
@@ -208,37 +211,3 @@ internal class EsdeTintedFills(private val check: EsdePlainImageCheck, private v
 
 /** An ES-DE image element with a tint that isn't ES-DE's white. */
 internal fun EsdeElement.isTinted(): Boolean = key.type == "image" && EsdeImageTint.of(props) != null
-
-/**
- * Accent fills behind or over the list, where Jarn's light item text and logos would be hard to
- * read, take the surface color instead. True in the second value when any changed.
- */
-internal fun JarnThemeSpec.withReadableFills(): Pair<JarnThemeSpec, Boolean> {
-    var changed = false
-    fun ViewSpec.readable(): ViewSpec {
-        fun List<ThemeLayer>.fixed() = map { layer ->
-            if (layer is ThemeLayer.Panel && !tokens.colors.readsOver(layer) && layer.rect.overlaps(primary.box)) {
-                changed = true
-                layer.copy(color = ThemeColorRole.Surface)
-            } else {
-                layer
-            }
-        }
-        return copy(layers = layers.fixed(), narrow = narrow?.let { it.copy(layers = it.layers.fixed()) })
-    }
-    val spec = copy(views = views.copy(systems = views.systems?.readable(), games = views.games?.readable()))
-    return spec to changed
-}
-
-private fun ThemeColors.readsOver(panel: ThemeLayer.Panel): Boolean {
-    if (panel.color != ThemeColorRole.Accent) return true
-    val bgColor = Color(bg.argb)
-    val fill = jarnBlend(Color(accent.argb).copy(alpha = panel.opacity.coerceIn(0f, 1f)), bgColor)
-    return jarnContrastRatio(fill, Color(textHigh.argb)) >= JARN_READABLE_CONTRAST
-}
-
-private fun ThemeRect.overlaps(other: ThemeRect): Boolean {
-    val width = min(left() + this.width, other.left() + other.width) - max(left(), other.left())
-    val height = min(top() + this.height, other.top() + other.height) - max(top(), other.top())
-    return width > 0f && height > 0f
-}

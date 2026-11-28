@@ -107,14 +107,16 @@ internal class EsdeLayerTranslator(
     /**
      * A plain theme file tinted one color on every system draws as a panel in the nearest Jarn
      * color, so it follows Jarn's palette. Real art, media and per-system colors keep the picture
-     * and its tint.
+     * and its tint, unless Jarn can't draw the file (an SVG that fails the safety check): then the
+     * panel stands in so the shape's color isn't lost.
      */
     private fun tintedFill(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeLayer? {
         val tint = EsdeImageTint.of(element.props) ?: return null
         val path = element.props["path"]?.ifBlank { null } ?: return null
-        if (mediaKindsOf(element.props["imageType"]).isNotEmpty()) return null
-        if (element.varies("path") || element.varies("color") || element.varies("colorEnd")) return null
-        if (!fills.isPlain(themeFilePath(path))) return null
+        val file = themeFilePath(path)
+        if (mediaKindsOf(element.props["imageType"]).isNotEmpty() || element.varies("path")) return null
+        if ((element.varies("color") || element.varies("colorEnd")) && fills.isDrawable(file)) return null
+        if (!fills.isPlain(file)) return null
         report.adjusted(view, element.key, EsdeTranslationNote.TintedFillAsPanel)
         val common = element.common(rect)
         return ThemeLayer.Panel(
