@@ -128,6 +128,8 @@ internal val EsdeTranslationNote.messageRes: Int
         EsdeTranslationNote.KeptOnScreen -> R.string.jarnfe_esde_note_kept_on_screen
         EsdeTranslationNote.IconWithoutValue -> R.string.jarnfe_esde_note_icon_without_value
         EsdeTranslationNote.ShownWithItsValue -> R.string.jarnfe_esde_note_shown_with_value
+        EsdeTranslationNote.ThemeVideoAsStill -> R.string.jarnfe_esde_note_theme_video_still
+        EsdeTranslationNote.ThemeVideoNotPlayed -> R.string.jarnfe_esde_note_theme_video_not_played
     }
 
 /** "31 of 34 came over. 3 need a fix.", then what changed, what was left out, and the fallback lines. */

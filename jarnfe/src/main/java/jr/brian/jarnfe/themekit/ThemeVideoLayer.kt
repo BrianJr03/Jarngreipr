@@ -23,17 +23,18 @@ import kotlinx.coroutines.delay
  * The settled game's preview over its fallback picture. It plays through Now's player, so the
  * Video previews setting, sound setting, launch hold, failed-file memory, power gates and Select
  * to hide the UI all apply. Sound needs both the layer's [ThemeLayer.Video.audio] and the setting.
+ * The video and its pictures follow [ThemeLayer.Video.fit]: fit shows all of it, crop and fill fill the rect.
  */
 @Composable
 internal fun ThemeVideoLayer(layer: ThemeLayer.Video, decor: ThemeDecorFocus, decodeCap: ThemePxSize?) {
     val fallbacks = resolveThemePictures(layer.pictures, decor.settled, decor.media, decor.themeDir)
     val game = rememberDelayedGame(decor.settled.game, layer.delayMs.toLong())
     val display = rememberJarnDisplay()
-    val preview = remember(display, layer.audio) {
-        display.nowVideoPreview().let { it.copy(muted = it.muted || !layer.audio, crop = true) }
+    val preview = remember(display, layer.audio, layer.fit) {
+        display.nowVideoPreview().let { it.copy(muted = it.muted || !layer.audio, crop = layer.fit != ThemeFit.Fit) }
     }
     Box(Modifier.fillMaxSize().clip(layer.corner.shape())) {
-        if (fallbacks.isNotEmpty()) ThemePictureLayer(fallbacks, ThemeFit.Crop, ThemeCorner.None, decodeCap)
+        if (fallbacks.isNotEmpty()) ThemePictureLayer(fallbacks, layer.fit.stillFit, ThemeCorner.None, decodeCap)
         if (game != null && MediaKind.Video !in LocalThemeHiddenMedia.current) NowSceneVideo(LibrarySelection.Game(game), preview)
     }
 }
@@ -49,3 +50,6 @@ private fun rememberDelayedGame(game: JarnLibraryGame?, delayMs: Long): JarnLibr
     }
     return delayed?.takeIf { it.id == game?.id }
 }
+
+/** Videos never stretch, so pictures under a fill video crop like it does. */
+internal val ThemeFit.stillFit: ThemeFit get() = if (this == ThemeFit.Fit) ThemeFit.Fit else ThemeFit.Crop

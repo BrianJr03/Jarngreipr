@@ -118,6 +118,8 @@ sealed interface ThemeLayer {
         val corner: ThemeCorner = ThemeCorner.None,
         /** Tried in order after [fallback]. */
         val fallbacks: List<ThemePicture> = emptyList(),
+        /** How the video and its pictures sit in the rect. Fill draws like crop, since videos never stretch. */
+        val fit: ThemeFit = ThemeFit.Crop,
     ) : ThemeLayer
 }
 

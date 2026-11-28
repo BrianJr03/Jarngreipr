@@ -207,8 +207,9 @@ internal class EsdeLayerTranslator(
         else -> ThemeFit.Fit
     }
 
-    private fun video(element: EsdeElementAcrossSystems): ThemeLayer {
+    private fun video(element: EsdeElementAcrossSystems): ThemeLayer? {
         val rect = element.rect(squareSide())
+        if (element.isThemeLoop()) return themeLoopStill(element, rect)
         val common = element.common(rect)
         val chain = (mediaChainOf(element) + listOfNotNull(staticPicture(element, "defaultImage", rect.rect))).distinct()
         return ThemeLayer.Video(
@@ -221,6 +222,27 @@ internal class EsdeLayerTranslator(
             audio = element.bool("audio") ?: false,
             fallback = chain.firstOrNull(),
             fallbacks = chain.drop(1),
+            fit = fitOf(element),
+        )
+    }
+
+    /** A video with its own file and no game media is the theme's moving decoration, not the game's video. */
+    private fun EsdeElementAcrossSystems.isThemeLoop(): Boolean =
+        !props["path"].isNullOrBlank() && props["imageType"].isNullOrBlank()
+
+    /** The theme's loop shows as its still `defaultImage`, or is left out when it has none. */
+    private fun themeLoopStill(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeLayer? {
+        val still = staticPicture(element, "defaultImage", rect.rect) ?: return notUsed(element, EsdeTranslationNote.ThemeVideoNotPlayed)
+        report.adjusted(view, element.key, EsdeTranslationNote.ThemeVideoAsStill)
+        val common = element.common(rect)
+        return ThemeLayer.Picture(
+            id = common.id,
+            rect = common.rect,
+            z = common.z,
+            opacity = common.opacity,
+            visibleWhen = common.visibleWhen,
+            source = still,
+            fit = fitOf(element),
         )
     }
 
