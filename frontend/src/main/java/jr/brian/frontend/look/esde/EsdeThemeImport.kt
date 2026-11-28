@@ -147,7 +147,8 @@ class EsdeThemeImport(
 ) {
     /**
      * Reads and translates [source] in memory, the first half of [run]. Writes nothing anywhere,
-     * so the Import from ES-DE list can call it for every theme it shows (#600, #601).
+     * so the Import from ES-DE list can call it for every theme it shows (#600, #601). A light
+     * theme is read in its own dark color scheme when it has one, so its art suits Jarn's light text.
      */
     fun translate(
         source: File,
@@ -157,9 +158,12 @@ class EsdeThemeImport(
     ): EsdeReadOutcome {
         val stamp = readEsdeThemeStamp(source) ?: return EsdeReadOutcome.Failed(ThemeImportProblem.Unreadable)
         val refs = systems.ifEmpty { systemsInTheme(source) }
-        val model = parser.parse(source, refs, selection)
-        if (model.isLegacy) return EsdeReadOutcome.Legacy
+        val parsed = parser.parse(source, refs, selection)
+        if (parsed.isLegacy) return EsdeReadOutcome.Legacy
+        val dark = parsed.darkSchemeModel { scheme -> parser.parse(source, refs, parsed.selection.copy(colorScheme = scheme)) }
+        val model = dark ?: parsed
         val translation = EsdeThemeTranslator.translate(model, options, plainCheck = plainCheck(source))
+            .let { if (dark != null) it.withThemeNote(EsdeTranslationNote.DarkSchemeArt) else it }
         return EsdeReadOutcome.Read(source, stamp, refs, model, translation)
     }
 

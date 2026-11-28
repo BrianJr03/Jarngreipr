@@ -19,6 +19,8 @@ private const val LINE_STEP = 0.25f
 private const val TEXT_MID_STEP = 0.22f
 private const val TEXT_LOW_STEP = 0.35f
 private const val LIGHT_BACKGROUND = 0.4
+private const val DARK_WORD = "dark"
+private const val GREY_SPREAD = 0.12f
 private const val FULL_SCREEN = "1 1"
 private const val LABEL_PREFIX = "md_lbl_"
 private val LIST_TYPES = setOf("textlist", "grid", "carousel")
@@ -73,12 +75,16 @@ object EsdeColorExtractor {
 
     /**
      * The full palette when it is dark and passes repair, else the theme's accent on [savedLook],
-     * else [savedLook] as it is.
+     * else [savedLook] as it is. A grey accent on its own isn't kept: on Jarn's dark colors it
+     * fills the Play button a washed-out grey that reads as switched off, so Jarn's accent stays.
      */
     fun pick(raw: EsdeRawPalette, savedLook: JarnLook): EsdeColorPick {
-        val adapted = savedLook.adaptedTo(fullColors(raw, savedLook), raw.accent)
+        val adapted = savedLook.adaptedTo(fullColors(raw, savedLook), raw.accent?.takeUnless { it.isGrey() })
         return EsdeColorPick(adapted.look.resolvedColors, adapted.match)
     }
+
+    /** Too little color to stand out as an accent: its channels sit within [GREY_SPREAD] of each other. */
+    private fun Color.isGrey(): Boolean = maxOf(red, green, blue) - minOf(red, green, blue) < GREY_SPREAD
 
     /**
      * Null for a light theme or one whose text fails Jarn's contrast rules. A dark background with
@@ -103,6 +109,19 @@ object EsdeColorExtractor {
             success = saved.success,
         )
     }
+}
+
+/**
+ * A light theme's own dark color scheme, read with [reparse], so its plates and frames come over
+ * dark under Jarn's light text. Null when the theme isn't light or has no scheme with a dark background.
+ */
+fun EsdeThemeModel.darkSchemeModel(reparse: (colorScheme: String) -> EsdeThemeModel): EsdeThemeModel? {
+    if (!EsdeColorExtractor.extract(this).isLight) return null
+    return capabilities.colorSchemes.asSequence()
+        .filter { it.selectable && it.name != selection.colorScheme }
+        .sortedByDescending { DARK_WORD in it.name.lowercase() || DARK_WORD in it.label.orEmpty().lowercase() }
+        .map { reparse(it.name) }
+        .firstOrNull { scheme -> EsdeColorExtractor.extract(scheme).bg?.let { jarnRelativeLuminance(it) <= LIGHT_BACKGROUND } == true }
 }
 
 /** `RRGGBB` or `RRGGBBAA`, as ES-DE writes colors. Mostly transparent colors can't carry a role, so they are null. */

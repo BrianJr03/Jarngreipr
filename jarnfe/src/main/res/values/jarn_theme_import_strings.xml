@@ -108,6 +108,8 @@
     <string name="jarnfe_esde_note_frame_without_value">A frame around info Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_kept_clear_of_focus">Moved off the selected tile, which Jarn draws bigger.</string>
     <string name="jarnfe_esde_note_narrow_list_widened">On narrow screens the list widens so names fit.</string>
+    <string name="jarnfe_esde_note_shadow_copy">A text shadow. Jarn keeps text readable its own way.</string>
+    <string name="jarnfe_esde_note_dark_scheme_art">A light theme, so its dark color scheme\'s pictures are used.</string>
 
     <!-- What the colors, art and fonts fallback did -->
     <string name="jarnfe_esde_fallback_full_palette">Its colors came over.</string>

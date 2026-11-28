@@ -175,11 +175,13 @@ object EsdeThemeTranslator {
         report.translated(view, primaryElement.key)
 
         val primaryZ = primaryElement.float("zIndex") ?: ESDE_PRIMARY_Z
+        val shadows = elements.shadowCopies()
+        shadows.forEach { report.notUsed(view, it, EsdeTranslationNote.ShadowCopy) }
         val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills, elements).let { translator ->
-            elements.filter { it.key.type !in PRIMARY_TYPES }.mapNotNull(translator::translate)
+            elements.filter { it.key.type !in PRIMARY_TYPES && it.key !in shadows }.mapNotNull(translator::translate)
         }
         val leftOut = report.notUsedIn(view).toSet()
-        val leftOutInfo = elements.filter { it.key in leftOut && it.key.type in ESDE_INFO_TYPES }.map { it.rect(LEFT_OUT_SIZE).rect }
+        val leftOutInfo = elements.filter { it.key in leftOut && it.key !in shadows && it.key.type in ESDE_INFO_TYPES }.map { it.rect(LEFT_OUT_SIZE).rect }
         val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report)
             .withDecorPartners(view, report.notUsedIn(view), report)
             .withoutEmptyFrames(view, leftOutInfo, report)
