@@ -67,6 +67,13 @@ fun interface EsdeImportFallback {
     }
 }
 
+/** [EsdeFallbackOutcome.spec] with fills behind the list kept readable on its final colors. */
+private fun EsdeFallbackOutcome.withReadableFills(): EsdeFallbackOutcome {
+    val (readable, changed) = spec.withReadableFills()
+    if (!changed) return this
+    return copy(spec = readable, notes = notes + EsdeFallbackNote.FillsMadeReadable)
+}
+
 private fun JarnThemeSpec.followingLook(follows: Boolean) = copy(meta = meta.copy(followsLook = follows))
 
 /** Only a theme none of whose colors could be read follows the Look; an accent or a full palette is its own. */
@@ -114,6 +121,7 @@ class EsdeThemeImport(
     private val installer: JarnThemeInstaller = JarnThemeInstaller(themesRoot),
     private val parser: EsdeThemeParser = EsdeThemeParser(),
     private val now: () -> Long = System::currentTimeMillis,
+    private val plainCheck: (themeDir: File) -> EsdePlainImageCheck = { EsdePlainImageCheck.sampled(it) },
 ) {
     fun run(
         source: File,
@@ -125,7 +133,7 @@ class EsdeThemeImport(
         val refs = systems.ifEmpty { systemsInTheme(source) }
         val model = parser.parse(source, refs, selection)
         if (model.isLegacy) return EsdeImportOutcome.Legacy
-        val translation = EsdeThemeTranslator.translate(model, options)
+        val translation = EsdeThemeTranslator.translate(model, options, plainCheck = plainCheck(source))
         val record = EsdeImportRecord(
             sourceFolder = source.path,
             variant = model.selection.variant,
@@ -142,7 +150,7 @@ class EsdeThemeImport(
             beforePlace = { folder -> writeEsdeImportRecord(folder, record) },
         ) { outDir ->
             val reparse = { scheme: String -> parser.parse(source, refs, model.selection.copy(colorScheme = scheme)) }
-            fallback.apply(model, translation, source, outDir, reparse).also { fallbackOutcome = it }.spec
+            fallback.apply(model, translation, source, outDir, reparse).withReadableFills().also { fallbackOutcome = it }.spec
         }
         return when (result) {
             is ThemeImportResult.Installed -> EsdeImportOutcome.Imported(

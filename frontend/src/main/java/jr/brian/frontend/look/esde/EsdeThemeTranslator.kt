@@ -12,6 +12,7 @@ import jr.brian.core.model.theme.ThemeSource
 import jr.brian.core.model.theme.ThemeTokens
 import jr.brian.core.model.theme.ThemeViews
 import jr.brian.core.model.theme.ViewSpec
+import jr.brian.core.model.theme.stack
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -40,6 +41,8 @@ private const val SHELF_CAPTION_ROOM = 0.14f
 private const val FIT_SLACK = 0.001f
 /** The shortest list row that stays readable on the reference stage; ES-DE's small rows merge into fewer. */
 private const val MIN_LIST_ROW_DP = 40f
+/** One caption line on the reference stage. */
+private const val MIN_TEXT_ROOM_DP = 16f
 private val DefaultCarouselBox = ThemeRect(0f, 0.38f, 1f, 0.24f)
 private val DefaultBox = ThemeRect(0.05f, 0.1f, 0.9f, 0.8f)
 
@@ -58,10 +61,11 @@ object EsdeThemeTranslator {
         model: EsdeThemeModel,
         options: EsdeTranslateOptions,
         narrowModel: EsdeThemeModel? = null,
+        plainCheck: EsdePlainImageCheck = EsdePlainImageCheck.Unknown,
     ): EsdeTranslation {
         val report = EsdeReportBuilder()
-        val wide = translateViews(model, options, report)
-        val views = narrowModel?.let { withNarrowPatches(wide, it, options, report) } ?: wide
+        val wide = translateViews(model, options, report, plainCheck)
+        val views = narrowModel?.let { withNarrowPatches(wide, it, options, report, plainCheck) } ?: wide
         val themeNote = if (model.isLegacy) EsdeTranslationNote.LegacyTheme else EsdeTranslationNote.TransitionsAndTriggers
         report.notUsed(null, null, themeNote)
         val spec = JarnThemeSpec(
@@ -76,17 +80,59 @@ object EsdeThemeTranslator {
         return EsdeTranslation(spec, report.assets(), report.colors(), report.report())
     }
 
-    private fun translateViews(model: EsdeThemeModel, options: EsdeTranslateOptions, report: EsdeReportBuilder): ThemeViews {
+    private fun translateViews(
+        model: EsdeThemeModel,
+        options: EsdeTranslateOptions,
+        report: EsdeReportBuilder,
+        plainCheck: EsdePlainImageCheck,
+    ): ThemeViews {
         val aspect = aspectOf(model.selection.aspectRatio)
         val band = options.systemsTopClear
+        val fills = EsdeTintedFills.of(model, plainCheck)
         return ThemeViews(
-            systems = translateView(model, EsdeView.System, aspect, report)
+            systems = translateView(model, EsdeView.System, aspect, report, fills)
                 ?.clearOfBand(band, report)
-                ?.fittedAbove(options.safeBottom, band, EsdeView.System, report),
-            games = translateView(model, EsdeView.Gamelist, aspect, report)
-                ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report),
+                ?.fittedAbove(options.safeBottom, band, EsdeView.System, report)
+                ?.withoutUnreadableText(EsdeView.System, report),
+            games = translateView(model, EsdeView.Gamelist, aspect, report, fills)
+                ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
+                ?.withoutUnreadableText(EsdeView.Gamelist, report),
         )
     }
+
+    /**
+     * Text and dates left less than one caption line of room would draw as an empty plate. They
+     * grow to one line where that covers no other text (a stack flows its rows, so its members
+     * always can), and are dropped where it would.
+     */
+    private fun ViewSpec.withoutUnreadableText(view: EsdeView, report: EsdeReportBuilder): ViewSpec {
+        val minHeight = MIN_TEXT_ROOM_DP / ESDE_REFERENCE_STAGE_DP
+        val details = layers.filter { it.isDetail() }
+        var changed = false
+        val kept = layers.mapNotNull { layer ->
+            if (!layer.isDetail() || layer.rect.height >= minHeight) return@mapNotNull layer
+            changed = true
+            val grown = layer.rect.copy(y = layer.rect.top() + layer.rect.originY * minHeight, height = minHeight)
+            val fits = layer.stack != null ||
+                (grown.top() + minHeight <= 1f && details.none { it.id != layer.id && it.rect.overlapsBox(grown) })
+            if (fits) {
+                report.adjusted(view, layer.elementKey(), EsdeTranslationNote.TextRoomGrown)
+                layer.withRect(grown).withFittedRole()
+            } else {
+                report.dropped(view, layer.elementKey(), EsdeTranslationNote.TextTooSmall)
+                null
+            }
+        }
+        return if (changed) copy(layers = kept) else this
+    }
+
+    private fun ThemeLayer.isDetail(): Boolean = this is ThemeLayer.Text || this is ThemeLayer.Date
+
+    private fun ThemeRect.overlapsBox(other: ThemeRect): Boolean =
+        left() < other.left() + other.width && other.left() < left() + width &&
+            top() < other.top() + other.height && other.top() < top() + height
+
+    private fun ThemeLayer.elementKey() = EsdeElementKey(id.substringBefore('-'), id.substringAfter('-'))
 
     /**
      * Squeezes the view between [top] and [safeBottom] when anything ends below the hint bar line,
@@ -122,9 +168,10 @@ object EsdeThemeTranslator {
         narrowModel: EsdeThemeModel,
         options: EsdeTranslateOptions,
         report: EsdeReportBuilder,
+        plainCheck: EsdePlainImageCheck,
     ): ThemeViews {
         val narrowReport = EsdeReportBuilder()
-        val narrow = translateViews(narrowModel, options, narrowReport)
+        val narrow = translateViews(narrowModel, options, narrowReport, plainCheck)
         report.addAssets(narrowReport.assets())
         fun patched(view: EsdeView, wideSpec: ViewSpec?, narrowSpec: ViewSpec?): ViewSpec? {
             if (wideSpec == null || narrowSpec == null) return wideSpec
@@ -136,7 +183,13 @@ object EsdeThemeTranslator {
         )
     }
 
-    private fun translateView(model: EsdeThemeModel, view: EsdeView, aspect: Float, report: EsdeReportBuilder): ViewSpec? {
+    private fun translateView(
+        model: EsdeThemeModel,
+        view: EsdeView,
+        aspect: Float,
+        report: EsdeReportBuilder,
+        fills: EsdeTintedFills,
+    ): ViewSpec? {
         val elements = model.elementsIn(view)
         if (elements.isEmpty()) return null
         val primaries = elements.filter { it.key.type in PRIMARY_TYPES && it.bool("visible") != false }
@@ -151,7 +204,7 @@ object EsdeThemeTranslator {
         report.translated(view, primaryElement.key)
 
         val primaryZ = primaryElement.float("zIndex") ?: ESDE_PRIMARY_Z
-        val layers = EsdeLayerTranslator(view, primaryZ, aspect, report).let { translator ->
+        val layers = EsdeLayerTranslator(view, primaryZ, aspect, report, fills).let { translator ->
             elements.filter { it.key.type !in PRIMARY_TYPES }.mapNotNull(translator::translate)
         }
         val arranged = layers.logoOrName(view, report).stacked(view, report)
@@ -292,9 +345,10 @@ fun EsdeThemeParser.translate(
     systems: List<EsdeSystemRef>,
     selection: EsdeThemeSelection,
     options: EsdeTranslateOptions,
+    plainCheck: EsdePlainImageCheck = EsdePlainImageCheck.sampled(themeDir),
 ): EsdeTranslation {
     val model = parse(themeDir, systems, selection)
     val narrowRatio = narrowAspectRatioOf(model.capabilities)?.takeUnless { it == model.selection.aspectRatio }
     val narrowModel = narrowRatio?.let { parse(themeDir, systems, model.selection.copy(aspectRatio = it)) }
-    return EsdeThemeTranslator.translate(model, options, narrowModel)
+    return EsdeThemeTranslator.translate(model, options, narrowModel, plainCheck)
 }

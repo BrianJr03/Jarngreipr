@@ -35,6 +35,7 @@ internal class EsdeLayerTranslator(
     private val primaryZ: Float,
     private val aspect: Float,
     private val report: EsdeReportBuilder,
+    private val fills: EsdeTintedFills = EsdeTintedFills(EsdePlainImageCheck.Unknown, emptySet()),
 ) {
 
     fun translate(element: EsdeElementAcrossSystems): ThemeLayer? {
@@ -75,6 +76,7 @@ internal class EsdeLayerTranslator(
 
     private fun image(element: EsdeElementAcrossSystems): ThemeLayer? {
         val rect = element.rect(squareSide())
+        tintedFill(element, rect)?.let { return it }
         val chain = pictureChainOf(element, rect.rect) ?: return null
         if (element.bool("tile") == true) report.adjusted(view, element.key, EsdeTranslationNote.TileAsCrop)
         val common = element.common(rect)
@@ -88,6 +90,34 @@ internal class EsdeLayerTranslator(
             fit = fitOf(element),
             corner = cornerOf(element.float("cornerRadius")),
             fallbacks = chain.drop(1),
+        )
+    }
+
+    /**
+     * A plain theme file the theme tints draws as a panel in the nearest Jarn color, since Jarn
+     * can't tint pictures. A tint on real art is reported and the art draws untinted.
+     */
+    private fun tintedFill(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeLayer? {
+        val tint = EsdeImageTint.of(element.props) ?: return null
+        val path = element.props["path"]?.ifBlank { null }
+        val hasMedia = mediaKindsOf(element.props["imageType"]).isNotEmpty()
+        if (path == null && !hasMedia) return null
+        val isStaticFile = path != null && !hasMedia && !element.varies("path")
+        if (!isStaticFile || !fills.isPlain(themeFilePath(path!!))) {
+            report.adjusted(view, element.key, EsdeTranslationNote.TintNotUsed)
+            return null
+        }
+        report.adjusted(view, element.key, EsdeTranslationNote.TintedFillAsPanel)
+        val common = element.common(rect)
+        return ThemeLayer.Panel(
+            id = common.id,
+            rect = common.rect,
+            z = common.z,
+            opacity = common.opacity * tint.alpha,
+            visibleWhen = common.visibleWhen,
+            color = tint.strong.role,
+            corner = cornerOf(element.float("cornerRadius")),
+            fade = tint.fade,
         )
     }
 

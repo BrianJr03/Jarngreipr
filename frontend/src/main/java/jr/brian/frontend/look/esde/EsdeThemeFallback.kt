@@ -27,6 +27,9 @@ sealed interface EsdeFallbackNote {
     /** A light theme with no usable dark scheme: only its accent carries over. */
     data object LightThemeAccentOnly : EsdeFallbackNote
 
+    /** A theme color behind the list was too close to Jarn's text, so a darker Jarn color fills there. */
+    data object FillsMadeReadable : EsdeFallbackNote
+
     /** An ES-DE system folder Jarn doesn't know, so its art is left out. */
     data class UnknownSystem(val esdeName: String) : EsdeFallbackNote
 

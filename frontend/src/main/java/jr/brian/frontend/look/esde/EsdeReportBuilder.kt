@@ -22,6 +22,12 @@ internal class EsdeReportBuilder {
         notUsed += EsdeReportItem(view, key, note)
     }
 
+    /** A part that translated but was taken out again by a later pass. */
+    fun dropped(view: EsdeView, key: EsdeElementKey, note: EsdeTranslationNote) {
+        translated -= EsdeReportItem(view, key)
+        notUsed += EsdeReportItem(view, key, note)
+    }
+
     fun asset(path: String): ThemePicture.File {
         assets += path
         return ThemePicture.File(path)
