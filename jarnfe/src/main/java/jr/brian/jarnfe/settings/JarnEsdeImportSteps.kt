@@ -44,6 +44,7 @@ internal fun JarnEsdeImportSteps(
     onAllowAccess: () -> Unit,
     onUse: (String) -> Unit,
     onClose: () -> Unit,
+    onOpenCopyScript: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val firstFocus = remember { FocusRequester() }
@@ -64,7 +65,7 @@ internal fun JarnEsdeImportSteps(
                 is EsdeImportStep.Importing ->
                     JarnLoadingState(stringResource(R.string.jarnfe_esde_import_importing, step.name))
                 EsdeImportStep.NoAccess -> NoAccessStep(focus, onAllowAccess, onRescan)
-                EsdeImportStep.NotFound -> MessageStep(R.string.jarnfe_esde_import_none, focus, onRescan, howTo = true)
+                EsdeImportStep.NotFound -> NotFoundStep(focus, onRescan, onOpenCopyScript)
                 EsdeImportStep.Legacy -> MessageStep(R.string.jarnfe_esde_import_legacy, focus, onRescan, R.string.jarnfe_esde_import_pick_another)
                 is EsdeImportStep.Failed -> MessageStep(
                     themeImportMessage(ThemeImportResult.Rejected(step.problem)) ?: R.string.jarnfe_theme_import_damaged,
@@ -109,16 +110,23 @@ private fun NoAccessStep(focus: Modifier, onAllowAccess: () -> Unit, onRescan: (
     JarnNavigateRow(stringResource(R.string.jarnfe_esde_import_check_again), onRescan, Modifier.fillMaxWidth())
 }
 
+/** Points at the copy script for themes downloaded inside ES-DE, right under the how-to. */
+@Composable
+private fun NotFoundStep(focus: Modifier, onRescan: () -> Unit, onOpenCopyScript: () -> Unit) {
+    StepText(R.string.jarnfe_esde_import_none)
+    StepText(R.string.jarnfe_esde_theme_howto_script)
+    JarnCopyScriptRow(onOpenCopyScript)
+    JarnNavigateRow(stringResource(R.string.jarnfe_esde_import_check_again), onRescan, focus)
+}
+
 @Composable
 private fun MessageStep(
     @StringRes messageRes: Int,
     focus: Modifier,
     onRescan: () -> Unit,
     @StringRes actionRes: Int = R.string.jarnfe_esde_import_check_again,
-    howTo: Boolean = false,
 ) {
     StepText(messageRes)
-    if (howTo) StepText(R.string.jarnfe_esde_theme_howto)
     JarnNavigateRow(stringResource(actionRes), onRescan, focus)
 }
 

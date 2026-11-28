@@ -51,6 +51,7 @@ import jr.brian.jarnfe.library.SystemCellMinSize
 import jr.brian.jarnfe.library.gameCountText
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.themes.JarnThemeEntry
+import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
 import jr.brian.jarnfe.themes.JarnThemeKind
 import jr.brian.jarnfe.themes.rememberJarnActiveTheme
 
@@ -70,6 +71,10 @@ private val PreviewAppIconSize = 48.dp
  */
 @Composable
 internal fun JarnSettingsPreview(modifier: Modifier = Modifier.fillMaxSize()) {
+    if (JarnThemeCopyScriptView.open && JarnSession.state.settingsOnDeck) {
+        JarnThemeCopyScriptStage(modifier)
+        return
+    }
     val hintsVisible = rememberJarnDisplay().hintsVisible
     BoxWithConstraints(modifier) {
         val hintBar = if (hintsVisible) JarnTheme.space.hintBarHeight else 0.dp

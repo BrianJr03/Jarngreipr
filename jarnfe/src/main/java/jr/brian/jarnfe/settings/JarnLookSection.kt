@@ -37,7 +37,7 @@ private const val COMPACT_COLUMNS = 2
 private const val WIDE_COLUMNS = 4
 
 @Composable
-internal fun JarnLookSection() {
+internal fun JarnLookSection(onOpenCopyScript: () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { context.jarnLookStoreOrNull() } ?: return
     val savedId by store.lookIdState.collectAsState()
@@ -45,7 +45,7 @@ internal fun JarnLookSection() {
     val matchCard = rememberJarnMatchCard(store, savedLook)
     val fontOffer by rememberCommandPanelFontOffer()
     val fontRow = rememberJarnFontMatchRow(store, fontOffer.availability)
-    JarnThemeSection(store)
+    JarnThemeSection(store, onOpenCopyScript)
     val layoutOwnsColors = rememberSavedThemeChoice().activeTheme().ownColors != null
     SettingsGroup(R.string.jarnfe_look_colors_title) {
         if (layoutOwnsColors) OwnColorsNote()

@@ -44,6 +44,7 @@ import jr.brian.jarnfe.themes.EsdeImportStep
 import jr.brian.jarnfe.themes.JarnEsdeThemeImportFlow
 import jr.brian.jarnfe.themes.JarnEsdeThemeUpdatePending
 import jr.brian.jarnfe.themes.JarnImportedThemes
+import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
 import jr.brian.jarnfe.themes.JarnThemeChoice
 import jr.brian.jarnfe.themes.applyThemeChoice
 import jr.brian.jarnfe.themes.jarnEsdeThemeImport
@@ -59,11 +60,14 @@ internal sealed interface EsdeImportMode {
 
 /**
  * The Layout section's import entries: an update offer for the active ES-DE theme, Import from
- * ES-DE (opens in place) and Load a theme file.
+ * ES-DE (opens in place), the theme copy script and Load a theme file. Coming back from the
+ * script reopens Import from ES-DE.
  */
 @Composable
-internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice) {
-    var mode by remember { mutableStateOf<EsdeImportMode?>(null) }
+internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice, onOpenCopyScript: () -> Unit) {
+    var mode by remember {
+        mutableStateOf<EsdeImportMode?>(EsdeImportMode.Browse.takeIf { JarnThemeCopyScriptView.consumeReturnToImport() })
+    }
     val entryFocus = remember { FocusRequester() }
     RestoreOfferRows { mode = EsdeImportMode.Reimport(it) }
     PendingUpdateRows(saved) { mode = EsdeImportMode.Reimport(it) }
@@ -78,8 +82,14 @@ internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice) {
             runCatching { entryFocus.requestFocus() }
             mode = null
         }
-        EsdeImportPanel(current, onUse = { id -> useImported(store, saved, id); close() }, onClose = close)
+        EsdeImportPanel(
+            mode = current,
+            onUse = { id -> useImported(store, saved, id); close() },
+            onClose = close,
+            onOpenCopyScript = onOpenCopyScript,
+        )
     }
+    JarnCopyScriptRow(onOpenCopyScript)
     ThemeFileRow()
 }
 
@@ -126,7 +136,12 @@ private fun PendingUpdateRows(saved: JarnThemeChoice, onReimport: (EsdeThemeUpda
 }
 
 @Composable
-private fun EsdeImportPanel(mode: EsdeImportMode, onUse: (String) -> Unit, onClose: () -> Unit) {
+private fun EsdeImportPanel(
+    mode: EsdeImportMode,
+    onUse: (String) -> Unit,
+    onClose: () -> Unit,
+    onOpenCopyScript: () -> Unit,
+) {
     val context = LocalContext.current
     val flow = remember(mode) { esdeImportFlow(context) }
     val scope = rememberCoroutineScope()
@@ -154,7 +169,18 @@ private fun EsdeImportPanel(mode: EsdeImportMode, onUse: (String) -> Unit, onClo
             onUse(id)
         },
         onClose = onClose,
+        onOpenCopyScript = onOpenCopyScript,
         modifier = Modifier.fillMaxWidth().focusGroup(),
+    )
+}
+
+@Composable
+internal fun JarnCopyScriptRow(onOpen: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+    JarnNavigateRow(
+        label = stringResource(R.string.jarnfe_esde_script_entry),
+        onClick = onOpen,
+        modifier = modifier,
+        supporting = stringResource(R.string.jarnfe_esde_script_entry_hint),
     )
 }
 

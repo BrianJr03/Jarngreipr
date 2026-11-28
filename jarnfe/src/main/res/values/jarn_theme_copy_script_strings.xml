@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_esde_script_title">Copy ES-DE themes</string>
+    <string name="jarnfe_esde_script_intro">ES-DE keeps the themes it downloads where Jarn can\'t see them. This short script copies them over for you.</string>
+    <string name="jarnfe_esde_script_entry">Copy themes with a script</string>
+    <string name="jarnfe_esde_script_entry_hint">For themes you downloaded inside ES-DE</string>
+    <string name="jarnfe_esde_theme_howto_script">Copy the theme folder to ES-DE/themes, then come back. Downloaded it in ES-DE? Use the script below.</string>
+
+    <string name="jarnfe_esde_script_safety_title">Before you run this</string>
+    <string name="jarnfe_esde_script_safety_root">It runs as root, which means it can reach every file on your device. That\'s why every line is explained below.</string>
+    <string name="jarnfe_esde_script_safety_reads">It only reads ES-DE\'s download folder: Android/data/org.es_de.frontend/files/themes.</string>
+    <string name="jarnfe_esde_script_safety_writes">It only writes to ES-DE/themes on your storage, the folder Jarn reads.</string>
+    <string name="jarnfe_esde_script_safety_no_delete">It copies. It never deletes or moves anything.</string>
+    <string name="jarnfe_esde_script_safety_offline">It doesn\'t use the internet.</string>
+    <string name="jarnfe_esde_script_safety_space">Themes can be large, sometimes several GB in total, and the copy takes the same space again. Check you have room first.</string>
+    <string name="jarnfe_esde_script_safety_thor_warning">Your Thor will warn you to only run scripts from Odin. That\'s good advice for any script. This one is short, built into Jarn, and fully shown here, so you can check it yourself.</string>
+    <string name="jarnfe_esde_script_safety_updates">The copies don\'t change when ES-DE updates a theme. Run the script again to refresh them.</string>
+    <string name="jarnfe_esde_script_safety_existing">If a theme is already in ES-DE/themes, its files get replaced with the newer ones.</string>
+
+    <!-- One explanation per line of assets/jarn_copy_esde_themes.sh, in order. -->
+    <string-array name="jarnfe_esde_script_lines">
+        <item>Tells your Thor which program reads this file. \"sh\" is the basic one built into every Android device.</item>
+        <item>A note for people reading the file. Lines starting with # are skipped when it runs.</item>
+        <item>If any step fails, stop right there instead of carrying on.</item>
+        <item>Remembers where ES-DE keeps the themes it downloads, and calls that place FROM.</item>
+        <item>Remembers where Jarn looks for themes, and calls that place TO.</item>
+        <item>Checks whether the ES-DE download folder exists at all.</item>
+        <item>If it doesn\'t, shows this message.</item>
+        <item>Then ends calmly. Nothing was touched.</item>
+        <item>Marks the end of that check.</item>
+        <item>Makes the ES-DE/themes folder if it isn\'t there yet. If it is, leaves it alone.</item>
+        <item>Goes through everything in the download folder, one at a time.</item>
+        <item>Skips anything that isn\'t a real theme. Every ES-DE theme has a file called capabilities.xml.</item>
+        <item>Copies that theme, with everything inside it, into ES-DE/themes. The original stays where it was.</item>
+        <item>Shows the theme\'s name so you can see what came over.</item>
+        <item>Marks the end of the loop. Goes back for the next one until all are done.</item>
+        <item>Shows that it finished, and where to go next.</item>
+    </string-array>
+
+    <string name="jarnfe_esde_script_save">Save script</string>
+    <string name="jarnfe_esde_script_save_hint">Saves it to your Downloads folder</string>
+    <string name="jarnfe_esde_script_back_to_import">Back to Import from ES-DE</string>
+    <string name="jarnfe_esde_script_saved">Saved to Downloads as %1$s.</string>
+    <string name="jarnfe_esde_script_save_failed">Couldn\'t save the script. Check your storage has room, then try again.</string>
+    <string name="jarnfe_esde_script_already_saved">It\'s already in Downloads. Saved the latest version.</string>
+
+    <string name="jarnfe_esde_script_steps_title">Now run it</string>
+    <string name="jarnfe_esde_script_step_1">Open your Thor\'s Settings (Odin Settings), then Advanced, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
+    <string name="jarnfe_esde_script_step_3">Wait until it says Done. Big themes can take a few minutes.</string>
+    <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
+</resources>
