@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.ui.unit.Dp
+import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeView
 
@@ -26,7 +27,8 @@ internal val LibraryShelfKind.themeView: ThemeView
  * The shelf geometry for a theme's shelf. Neighbor counts and captions always come from [primary];
  * the rest comes from [pinned] when set, otherwise from [kind]'s own geometry with neighbors
  * scaled to one over [ThemePrimary.Shelf.focusedScale] and the card sized by
- * [ThemePrimary.Shelf.itemSize] when it has one.
+ * [ThemePrimary.Shelf.itemSize] when it has one. A vertical shelf has no captions, since the
+ * line under the centered card would sit on the next one.
  */
 internal fun libraryShelfGeometry(
     primary: ThemePrimary.Shelf,
@@ -34,10 +36,12 @@ internal fun libraryShelfGeometry(
     pinned: LibraryShelfGeometry? = null,
 ): LibraryShelfGeometry {
     val base = pinned ?: kind.geometry.copy(neighborScale = 1f / primary.focusedScale).sizedBy(primary)
+    val vertical = primary.axis == ThemeAxis.Vertical
     return base.copy(
         neighborsBefore = primary.itemsBefore,
         neighborsAfter = primary.itemsAfter,
-        showsCaption = primary.showTitle,
+        showsCaption = primary.showTitle && !vertical,
+        vertical = vertical,
     )
 }
 

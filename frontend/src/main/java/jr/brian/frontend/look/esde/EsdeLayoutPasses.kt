@@ -85,7 +85,6 @@ private fun List<ThemeLayer>.canTake(layer: ThemeLayer): Boolean {
     return gap in -MAX_STACK_OVERLAP..MAX_STACK_GAP
 }
 
-/** Stack members sit at the top of their rect, so the room they don't use flows to the rows below. */
 /**
  * Stack members sit at the top of their rect, so the room they don't use flows to the rows below.
  * A member that reaches into the next row is cut to end where it starts ([maxHeight]), with its
@@ -128,14 +127,14 @@ private fun ThemeLayer.isValue(): Boolean =
     (this is ThemeLayer.Text && content !is ThemeText.Static) || this is ThemeLayer.Date || this is ThemeLayer.Rating
 
 /** Same name once trailing digits go, or one name extending the other. */
-private fun namesPair(a: String, b: String): Boolean {
+internal fun namesPair(a: String, b: String): Boolean {
     val stemA = a.lowercase().trimEnd { it.isDigit() }
     val stemB = b.lowercase().trimEnd { it.isDigit() }
     if (stemA.length < MIN_STEM || stemB.length < MIN_STEM) return false
     return stemA == stemB || stemA.startsWith(stemB) || stemB.startsWith(stemA)
 }
 
-private fun ThemeRect.sharesRowWith(other: ThemeRect): Boolean {
+internal fun ThemeRect.sharesRowWith(other: ThemeRect): Boolean {
     val center = top() + height / 2f
     val otherCenter = other.top() + other.height / 2f
     return abs(center - otherCenter) <= max(height, other.height) / 2f

@@ -56,9 +56,9 @@
                     "id": "text-systemInfo",
                     "rect": {
                         "x": 0.5,
-                        "y": 0.8384364,
+                        "y": 0.831232,
                         "width": 0.4,
-                        "height": 0.061563518,
+                        "height": 0.068767905,
                         "originX": 0.5
                     },
                     "z": -10,
@@ -66,7 +66,7 @@
                         "type": "system",
                         "field": "gameCount"
                     },
-                    "style": "label",
+                    "style": "caption",
                     "align": "center"
                 }
             ],

@@ -112,7 +112,8 @@ class EsdeThemeTranslatorTest {
         val description = result.gameLayer<ThemeLayer.Text>("text-description")
         assertEquals(ThemeText.Game(GameTextField.Description), description.content)
         assertEquals(ThemeAlign.Center, description.align)
-        assertEquals(8, description.maxLines)
+        // 0.2 of the stage holds three of Jarn's smallest lines on their plate, not ES-DE's eight.
+        assertEquals(3, description.maxLines)
 
         result.gameLayer<ThemeLayer.Rating>("rating-rating")
         val played = result.gameLayer<ThemeLayer.Date>("datetime-lastplayed")
@@ -208,10 +209,13 @@ class EsdeThemeTranslatorTest {
         )
 
         val systems = result.systems()
-        assertEquals(HEADER_BAND, systems.primary.box.top(), EPSILON)
-        assertEquals(0.55f, systems.primary.box.top() + systems.primary.box.height, EPSILON)
+        val room = 1f - HEADER_BAND
+        assertEquals(HEADER_BAND + 0.05f * room, systems.primary.box.top(), EPSILON)
+        assertEquals(HEADER_BAND + 0.55f * room, systems.primary.box.top() + systems.primary.box.height, EPSILON)
         assertEquals(0f, systems.layers.first { it.id == "image-bg" }.rect.y, EPSILON)
-        assertEquals(HEADER_BAND, systems.layers.first { it.id == "text-label" }.rect.top(), EPSILON)
+        val label = systems.layers.first { it.id == "text-label" }.rect
+        assertEquals(HEADER_BAND + 0.02f * room, label.top(), EPSILON)
+        assertTrue(label.top() < systems.primary.box.top())
         assertEquals(listOf("bg.jpg"), result.assets)
     }
 
@@ -407,7 +411,7 @@ class EsdeThemeTranslatorTest {
         val count = systems.layers.first { it.id == "text-count" } as ThemeLayer.Text
         val shelf = systems.primary
         assertEquals(ESDE_SAFE_BOTTOM, count.rect.top() + count.rect.height, EPSILON)
-        assertTrue(shelf.box.top() + shelf.box.height <= count.rect.top() + EPSILON)
+        assertTrue(shelf.box.top() + shelf.box.height <= count.rect.top() + MIN_TEXT_ROOM)
         assertEquals(1f, systems.layers.first { it.id == "image-bg" }.rect.height, EPSILON)
         assertTrue(EsdeTranslationNote.FittedAboveHints in result.notes { it.adjusted })
     }
@@ -421,16 +425,18 @@ class EsdeThemeTranslatorTest {
         )
 
         val year = result.gameLayer<ThemeLayer.Date>("datetime-year")
-        assertEquals(0.06f, year.rect.height, EPSILON)
-        assertEquals(ThemeTextRole.Label, year.style)
+        assertEquals(MIN_TEXT_ROOM, year.rect.height, EPSILON)
+        assertEquals(ThemeTextRole.Caption, year.style)
         assertEquals(year.stack, result.gameLayer<ThemeLayer.Text>("text-desc").stack)
     }
 
     @Test
     fun `font sizes land on the nearest role that fits its box`() {
-        assertEquals(ThemeTextRole.Body, textRoleFor(0.045f, 0.0675f))
-        assertEquals(ThemeTextRole.Title, textRoleFor(0.09f, 0.12f))
-        assertEquals(ThemeTextRole.Label, textRoleFor(0.09f, 0.055f))
+        assertEquals(ThemeTextRole.Body, textRoleFor(0.045f, 0.09f))
+        assertEquals(ThemeTextRole.Title, textRoleFor(0.09f, 0.125f))
+        assertEquals(ThemeTextRole.Heading, textRoleFor(0.09f, 0.12f))
+        assertEquals(ThemeTextRole.Label, textRoleFor(0.09f, 0.075f))
+        assertEquals(ThemeTextRole.Caption, textRoleFor(0.045f, 0.0675f))
         assertEquals(ThemeTextRole.Caption, textRoleFor(0.03f, 0.01f))
     }
 

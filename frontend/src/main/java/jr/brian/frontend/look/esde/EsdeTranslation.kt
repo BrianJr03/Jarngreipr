@@ -52,7 +52,7 @@ data class EsdeReportItem(
 )
 
 enum class EsdeTranslationNote {
-    /** A wheel carousel became a straight shelf. */
+    /** A wheel carousel became a straight row or column. */
     WheelAsShelf,
     /** Moved down so the Continue playing strip stays clear. */
     MovedBelowHeaderBand,
@@ -104,6 +104,8 @@ enum class EsdeTranslationNote {
     TextTooSmall,
     /** Text the layout left less than one line of room for grew to one line. */
     TextRoomGrown,
+    /** Taller text gave a little room to small text beside it. */
+    TextRoomShared,
     /** Turned at an angle, which Jarn can't draw yet. */
     Rotated,
     /** A label whose value Jarn doesn't show, so the label went too. */
@@ -112,6 +114,10 @@ enum class EsdeTranslationNote {
     PerSystemOverlayAsDefault,
     /** The list reached past the screen's edge, so it was pulled back on screen. */
     KeptOnScreen,
+    /** A small icon whose value Jarn doesn't show, so the icon went too. */
+    IconWithoutValue,
+    /** Icons and labels show only when the value beside them has something to show. */
+    ShownWithItsValue,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
 }

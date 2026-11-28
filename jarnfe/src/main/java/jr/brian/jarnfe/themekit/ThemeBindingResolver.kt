@@ -160,7 +160,8 @@ internal fun themeLayerVisible(rule: ThemeVisibleWhen?, focus: FocusedItem, medi
     val mediaOk = rule.hasMedia?.let { kind -> game != null && gameMediaPath(game.id, game.artPath, kind, media) != null }
     val textOk = rule.hasText?.let { field -> resolveThemeText(ThemeText.Game(field), focus) != null }
     val artOk = rule.hasSystemArt?.let { kind -> resolveThemePicture(ThemePicture.SystemArt(kind), focus, media, null) != null }
-    val checks = listOfNotNull(mediaOk, textOk, artOk)
+    val dateOk = rule.hasDate?.let { field -> resolveThemeDate(field, focus) != null }
+    val checks = listOfNotNull(mediaOk, textOk, artOk, dateOk)
     val present = checks.all { it }
     val presenceOk = if (rule.missing && checks.isNotEmpty()) !present else present
     val systemOk = rule.systems.isEmpty() || (focus.system?.id ?: game?.systemId) in rule.systems

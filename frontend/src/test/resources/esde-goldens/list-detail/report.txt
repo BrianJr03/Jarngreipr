@@ -10,6 +10,7 @@
   gamelist rating stars: SizeGuessed
   gamelist datetime released: SizeGuessed
   gamelist -: StackedDetails
+  gamelist datetime released: TextRoomGrown
 [notUsed]
   theme -: TransitionsAndTriggers
 [assets]

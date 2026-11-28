@@ -64,11 +64,11 @@
                         "x": 0.75,
                         "y": 0.6,
                         "width": 0.25,
-                        "height": 0.0675
+                        "height": 0.068767905
                     },
                     "z": -10,
                     "field": "releaseDate",
-                    "style": "body",
+                    "style": "caption",
                     "verticalAlign": "start",
                     "stack": "stack-rating-stars"
                 },

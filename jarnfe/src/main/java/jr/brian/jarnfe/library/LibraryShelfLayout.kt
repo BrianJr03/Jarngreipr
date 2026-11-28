@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.library
 
+import androidx.compose.ui.input.key.Key
 import jr.brian.core.ui.focus.jarnFocusBorderReach
 import kotlin.math.abs
 import kotlin.math.sign
@@ -37,7 +38,8 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * [neighborsAfter] show on each side, and the card sits near [centerY] of the shelf height.
  * [showsCaption] off drops the lines under the centered card whatever the content asks for.
  * With [heightFraction] the card is a box that tall, as a fraction of the shelf height, and its
- * shape follows from the shelf's size instead of [aspectRatio].
+ * shape follows from the shelf's size instead of [aspectRatio]. A [vertical] shelf runs top to
+ * bottom with the centered card in the middle, and Up and Down move it.
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -50,6 +52,7 @@ internal data class LibraryShelfGeometry(
     val centerY: Float = SHELF_CENTER_Y,
     val showsCaption: Boolean = true,
     val heightFraction: Float? = null,
+    val vertical: Boolean = false,
 ) {
     /** The card's width over height on a [width] by [height] shelf. */
     fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {
@@ -59,7 +62,7 @@ internal data class LibraryShelfGeometry(
     }
 
     fun cardWidthFraction(narrow: Boolean): Float =
-        if (narrow) widthFraction * SHELF_NARROW_GROWTH else widthFraction
+        if (narrow && !vertical) widthFraction * SHELF_NARROW_GROWTH else widthFraction
 }
 
 /** Jarn's own shelf geometry, from the approved "Carousel A, Shelf" mockup. */
@@ -155,9 +158,14 @@ internal fun shelfSlotVisibility(slotAlpha: Float): Float = (slotAlpha / SHELF_N
 
 internal fun shelfArtAlpha(slotAlpha: Float): Float = maxOf(slotAlpha, SHELF_NEIGHBOR_ALPHA)
 
-/** The gap a centered card [cardWidth] by [cardHeight] needs so its focus border clears a neighbor. */
-internal fun shelfMinGap(cardWidth: Float, cardHeight: Float): Float =
-    jarnFocusBorderReach(cardWidth, cardHeight).sides + SHELF_BORDER_CLEARANCE
+/**
+ * The gap a centered card [cardWidth] by [cardHeight] needs so its focus border clears a neighbor,
+ * beside it or, on a [vertical] shelf, above and below it.
+ */
+internal fun shelfMinGap(cardWidth: Float, cardHeight: Float, vertical: Boolean = false): Float {
+    val reach = jarnFocusBorderReach(cardWidth, cardHeight)
+    return (if (vertical) maxOf(reach.top, reach.bottom) else reach.sides) + SHELF_BORDER_CLEARANCE
+}
 
 /** A move of more than one slot is a wrap, which snaps instead of sliding across the row. */
 internal fun shelfSlotJumps(previous: Int?, next: Int): Boolean =
@@ -186,6 +194,7 @@ internal fun shelfFit(
     topMargin: Float,
     captionReserve: Float,
 ): ShelfFit {
+    if (geometry.vertical) return verticalShelfFit(width, height, geometry, topMargin)
     val area = (height - topMargin - captionReserve).coerceAtLeast(0f)
     val aspect = geometry.cardAspect(width, height, narrow)
     val cardHeight = minOf(width * geometry.cardWidthFraction(narrow) / aspect, area)
@@ -193,4 +202,24 @@ internal fun shelfFit(
     val lowest = topMargin + area - cardHeight / 2
     val centerY = (height * geometry.centerY).coerceIn(highest, maxOf(highest, lowest))
     return ShelfFit(cardHeight * aspect, cardHeight, centerY, aspect)
+}
+
+/** A vertical shelf's card: its width when the column has room for it, centered on the column's middle. */
+private fun verticalShelfFit(width: Float, height: Float, geometry: LibraryShelfGeometry, margin: Float): ShelfFit {
+    val aspect = geometry.cardAspect(width, height, narrow = false)
+    val cardHeight = minOf(width * geometry.cardWidthFraction(narrow = false) / aspect, (height - 2 * margin).coerceAtLeast(0f))
+    return ShelfFit(cardHeight * aspect, cardHeight, height / 2, aspect)
+}
+
+/**
+ * The step a direction key makes on a shelf: -1 or 1 along it, 0 for a key it swallows, null for
+ * one it leaves alone. A row moves with Left and Right and swallows Down; a [vertical] shelf moves
+ * with Up and Down and swallows Left and Right.
+ */
+internal fun shelfKeyDelta(key: Key, vertical: Boolean): Int? = when (key) {
+    Key.DirectionLeft -> if (vertical) 0 else -1
+    Key.DirectionRight -> if (vertical) 0 else 1
+    Key.DirectionUp -> if (vertical) -1 else null
+    Key.DirectionDown -> if (vertical) 1 else 0
+    else -> null
 }
