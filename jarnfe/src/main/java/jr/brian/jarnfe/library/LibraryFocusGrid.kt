@@ -138,6 +138,7 @@ internal fun <T : Any> LibraryFocusGrid(
     val letterJump = remember { GridLetterJump() }
     val letterTitle = itemTitle.takeIf { letterJumpEnabled }
     GridLetterJumpLands(gridState, letterJump, items.indexOfFirst { itemKey(it) == letterJump.targetKey }, headerCount)
+    GridHeaderArrives(gridState, hasHeader = header != null)
 
     CompositionLocalProvider(LocalBringIntoViewSpec provides if (header != null) revealSpec else baseSpec) {
         Box(modifier.fillMaxSize()) {
@@ -187,6 +188,25 @@ internal fun <T : Any> LibraryFocusGrid(
                 val landed = items.firstOrNull { itemKey(it) == letterJump.targetKey }
                 if (landed != null) LibraryShelfBadge(titleKey(title(landed)), letterJump.tick, letterJump.jumping)
             }
+        }
+    }
+}
+
+/**
+ * A header that arrives after the grid is up (Continue Playing once Recent loads) is inserted above
+ * the first row, and the grid keeps that row at the top, hiding the header. While the grid is still
+ * at its top, it scrolls back up so the header shows.
+ */
+@Composable
+private fun GridHeaderArrives(state: LazyGridState, hasHeader: Boolean) {
+    var hadHeader by remember { mutableStateOf(hasHeader) }
+    LaunchedEffect(hasHeader) {
+        val arrived = hasHeader && !hadHeader
+        hadHeader = hasHeader
+        if (!arrived) return@LaunchedEffect
+        withFrameNanos { }
+        if (state.firstVisibleItemIndex == FIRST_ROW_BELOW_HEADER && state.firstVisibleItemScrollOffset == 0) {
+            state.scrollToItem(0)
         }
     }
 }
