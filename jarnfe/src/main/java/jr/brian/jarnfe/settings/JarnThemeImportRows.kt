@@ -21,7 +21,6 @@ import androidx.core.net.toUri
 import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.ui.components.JarnNavigateRow
-import jr.brian.core.ui.components.JarnNoticeDialog
 import jr.brian.core.ui.components.JarnValueRow
 import jr.brian.core.ui.theme.JarnColors
 import jr.brian.core.ui.theme.JarnLooks
@@ -86,7 +85,7 @@ internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice, o
         modifier = Modifier.fillMaxWidth().focusRequester(entryFocus),
         supporting = stringResource(R.string.jarnfe_esde_import_entry_hint),
     )
-    EsdeThemeNotice(entry, entryFocus)
+    RegisterEsdeThemeNotice(entry, entryFocus)
     mode?.let { current ->
         val close = {
             runCatching { entryFocus.requestFocus() }
@@ -101,23 +100,6 @@ internal fun JarnThemeImportRows(store: JarnLookStore, saved: JarnThemeChoice, o
     }
     JarnCopyScriptRow(onOpenCopyScript)
     ThemeFileRow()
-}
-
-/**
- * Gets Got it or B, which both count as seen. The list opens only once the notice has left, so
- * focus moves from Import from ES-DE to the list's first row.
- */
-@Composable
-private fun EsdeThemeNotice(entry: EsdeImportEntryState, entryFocus: FocusRequester) {
-    JarnNoticeDialog(
-        visible = entry.noticeOpen,
-        title = stringResource(R.string.jarnfe_esde_theme_notice_title),
-        message = stringResource(R.string.jarnfe_esde_theme_notice_message),
-        buttonLabel = stringResource(R.string.jarnfe_esde_theme_notice_ok),
-        onDismiss = entry::dismissNotice,
-        restoreFocusTo = entryFocus,
-        onClosed = entry::noticeClosed,
-    )
 }
 
 @Composable

@@ -3,6 +3,10 @@ package jr.brian.jarnfe.settings
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -45,8 +49,9 @@ class JarnEsdeThemeNoticeTest {
         rule.setContent {
             ProvideJarnInput(JarnInputRouter(), JarnScreen.Deck) {
                 JarnTheme {
-                    Box {
+                    Box(Modifier.fillMaxSize()) {
                         Column { JarnThemeImportRows(store, JarnThemeChoice(JarnThemeRegistry.Grid), onOpenCopyScript = {}) }
+                        JarnEsdeThemeNoticeHost(JarnScreen.Deck)
                     }
                 }
             }
@@ -80,6 +85,17 @@ class JarnEsdeThemeNoticeTest {
     }
 
     @Test
+    fun `the notice is centered on the whole screen, not under the rows`() {
+        show()
+        openImport()
+        val top = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_title)).getBoundsInRoot().top
+        val bottom = gotIt.getBoundsInRoot().bottom
+        val screen = rule.onRoot().getBoundsInRoot()
+        val offCenter = (top + bottom) / 2 - (screen.top + screen.bottom) / 2
+        assertTrue("card is $offCenter off center", offCenter < CenterSlack && offCenter > -CenterSlack)
+    }
+
+    @Test
     fun `B dismisses the notice and counts as seen`() {
         show()
         openImport()
@@ -105,5 +121,9 @@ class JarnEsdeThemeNoticeTest {
         show()
         assertFalse(store.esdeThemeNoticeShown)
         notice.assertDoesNotExist()
+    }
+
+    private companion object {
+        val CenterSlack = 48.dp
     }
 }
