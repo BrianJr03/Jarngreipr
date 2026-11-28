@@ -20,7 +20,7 @@ import jr.brian.jarnfe.input.LocalJarnScreen
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private const val TIDEMARK_FPS = 20
+internal const val TIDEMARK_FPS = 20
 private const val STROKE_MIN_PX = 1.2f
 private const val TILE_MIN_PIXELS = 16
 private const val COVER_REACH = 1.42f
@@ -154,7 +154,7 @@ private class TidemarkPainter(
         val isStill = isMotionReduced || timeNanos == 0L
         val scale = jarnWallpaperScale(height)
         val halfWidth = jarnWallpaperHalfWidth(size.width, height)
-        val top = jarnWallpaperOriginY(isBottomScreen)
+        val top = tidemarkOriginY(isBottomScreen)
         val capacity = tidemarkCrestCapacity(halfWidth, top)
         if (crest.size != capacity) crest = FloatArray(capacity)
 

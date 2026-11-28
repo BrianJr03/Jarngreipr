@@ -52,6 +52,13 @@ internal object TidemarkScene {
     /** Where the still frame parks a crest: the upper middle of the top screen. */
     const val STILL_CREST_X = 0f
     const val STILL_CREST_Y = 330f
+
+    /**
+     * Roughly the scene the Thor's hinge and bezels hide, about 19 mm at the top screen's pixel
+     * size. Without it a crest leaving the top screen showed up on the bottom at once, ahead of
+     * where it reads as having travelled to. Whole cells, so the bottom screen opens on a full row.
+     */
+    const val HINGE_GAP = CELL * 6
 }
 
 private const val NANOS_PER_SECOND = 1_000_000_000.0
@@ -67,6 +74,10 @@ internal val TIDEMARK_STILL_SECONDS: Double = run {
     val wrapped = ((along % TidemarkScene.WAVELENGTH) + TidemarkScene.WAVELENGTH) % TidemarkScene.WAVELENGTH
     wrapped / TidemarkScene.WAVELENGTH * TidemarkScene.SWELL_PERIOD_SECONDS
 }
+
+/** Where each screen's top edge sits in the scene, with the hinge between the two screens. */
+internal fun tidemarkOriginY(isBottomScreen: Boolean): Float =
+    if (isBottomScreen) JARN_WALLPAPER_SCREEN_HEIGHT + TidemarkScene.HINGE_GAP else 0f
 
 internal fun tidemarkSeconds(timeNanos: Long, isStill: Boolean): Double =
     if (isStill) {
