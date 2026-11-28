@@ -1,5 +1,6 @@
 package jr.brian.frontend.look.esde
 
+import androidx.compose.ui.graphics.Color
 import jr.brian.core.model.theme.JarnThemeSpec
 import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeAlign
@@ -19,6 +20,7 @@ import java.io.File
 import kotlin.math.roundToInt
 
 private val PRIMARY_TYPES = setOf("carousel", "grid", "textlist")
+private const val IMAGE_TINT_PREFIX = "image"
 private const val DEFAULT_MAX_ITEMS = 3f
 private const val DEFAULT_ITEM_SCALE = 1.2f
 private const val MAX_FOCUSED_SCALE = 2f
@@ -89,12 +91,13 @@ object EsdeThemeTranslator {
         val aspect = aspectOf(model.selection.aspectRatio)
         val band = options.systemsTopClear
         val fills = EsdeTintedFills.of(model, plainCheck)
+        val themeBg = EsdeColorExtractor.extract(model).bg
         return ThemeViews(
-            systems = translateView(model, EsdeView.System, aspect, report, fills)
+            systems = translateView(model, EsdeView.System, aspect, report, fills, themeBg)
                 ?.clearOfBand(band, report)
                 ?.fittedAbove(options.safeBottom, band, EsdeView.System, report)
                 ?.withReadableText(EsdeView.System, report, options.safeBottom),
-            games = translateView(model, EsdeView.Gamelist, aspect, report, fills)
+            games = translateView(model, EsdeView.Gamelist, aspect, report, fills, themeBg)
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
                 ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom),
         )
@@ -149,6 +152,7 @@ object EsdeThemeTranslator {
         aspect: Float,
         report: EsdeReportBuilder,
         fills: EsdeTintedFills,
+        themeBg: Color?,
     ): ViewSpec? {
         val elements = model.elementsIn(view)
         if (elements.isEmpty()) return null
@@ -169,7 +173,10 @@ object EsdeThemeTranslator {
         }
         val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report)
             .withDecorPartners(view, report.notUsedIn(view), report).logoOrName(view, report).stacked(view, report)
-        return ViewSpec(primary = primary.keptOnScreen(view, primaryElement.key, report), layers = arranged.sortedBy { it.z })
+        val below = elements.filter { it.key.type !in PRIMARY_TYPES && it.zIndex() < primaryZ }
+        val listed = primary.keptOnScreen(view, primaryElement.key, report)
+            .withListColors(primaryElement, EsdeListBackdrop(below, fills, themeBg))
+        return ViewSpec(primary = listed, layers = arranged.sortedBy { it.z })
     }
 
     private fun primaryOf(element: EsdeElementAcrossSystems, view: EsdeView, aspect: Float, report: EsdeReportBuilder): ThemePrimary =
@@ -199,6 +206,7 @@ object EsdeThemeTranslator {
             focusedScale = scale,
             showTitle = showTitle,
             itemSize = focusedItemSize(element, scale),
+            artTint = element.themeTint(IMAGE_TINT_PREFIX),
         )
     }
 
@@ -266,6 +274,7 @@ object EsdeThemeTranslator {
             columns = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
             itemAspect = if (itemHeight > 0f) itemWidth * aspect / itemHeight else 1f,
             spacing = (spacing / box.width).coerceIn(0f, 1f),
+            artTint = element.themeTint(IMAGE_TINT_PREFIX),
         )
     }
 

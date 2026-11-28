@@ -27,7 +27,10 @@
                     "width": 0.4,
                     "height": 0.7
                 },
-                "rows": 6
+                "rows": 6,
+                "colors": {
+                    "text": "#E8EEF2"
+                }
             }
         },
         "games": {
@@ -39,7 +42,10 @@
                     "width": 0.45,
                     "height": 0.75
                 },
-                "rows": 6
+                "rows": 6,
+                "colors": {
+                    "text": "#E8EEF2"
+                }
             },
             "layers": [
                 {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,11 +74,17 @@ internal fun ThemePanelLayer(layer: ThemeLayer.Panel) {
 }
 
 /**
- * The first of [paths] that loads, decoded at most at [decodeCap]. A file that fails moves on to
- * the next, and when none load the layer hides rather than showing a broken image.
+ * The first of [paths] that loads, decoded at most at [decodeCap] and multiplied by [tint]. A file
+ * that fails moves on to the next, and when none load the layer hides rather than showing a broken image.
  */
 @Composable
-internal fun ThemePictureLayer(paths: List<String>, fit: ThemeFit, corner: ThemeCorner, decodeCap: ThemePxSize?) {
+internal fun ThemePictureLayer(
+    paths: List<String>,
+    fit: ThemeFit,
+    corner: ThemeCorner,
+    decodeCap: ThemePxSize?,
+    tint: Brush? = null,
+) {
     var index by remember(paths) { mutableIntStateOf(0) }
     val path = paths.getOrNull(index) ?: return
     val context = LocalContext.current
@@ -89,7 +96,7 @@ internal fun ThemePictureLayer(paths: List<String>, fit: ThemeFit, corner: Theme
     AsyncImage(
         model = request,
         contentDescription = null,
-        modifier = Modifier.fillMaxSize().clip(corner.shape()),
+        modifier = Modifier.fillMaxSize().clip(corner.shape()).themeTint(tint),
         contentScale = fit.contentScale,
         onError = { index++ },
     )

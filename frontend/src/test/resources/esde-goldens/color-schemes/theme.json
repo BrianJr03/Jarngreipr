@@ -27,7 +27,11 @@
                     "width": 0.9,
                     "height": 0.8
                 },
-                "rows": 6
+                "rows": 6,
+                "colors": {
+                    "text": "#1E2227",
+                    "focusFill": "#B24A2E"
+                }
             }
         }
     }

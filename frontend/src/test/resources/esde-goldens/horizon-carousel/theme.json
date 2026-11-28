@@ -86,7 +86,10 @@
                     "width": 0.44,
                     "height": 0.7
                 },
-                "rows": 6
+                "rows": 6,
+                "colors": {
+                    "focusFill": "#5AB4FF"
+                }
             },
             "layers": [
                 {

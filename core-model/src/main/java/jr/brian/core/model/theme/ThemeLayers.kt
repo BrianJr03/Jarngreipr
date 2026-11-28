@@ -37,6 +37,7 @@ sealed interface ThemeLayer {
         val corner: ThemeCorner = ThemeCorner.None,
         /** Tried in order when [source] has nothing for the focused item or fails to load. */
         val fallbacks: List<ThemePicture> = emptyList(),
+        val tint: ThemeTint? = null,
     ) : ThemeLayer
 
     @Serializable

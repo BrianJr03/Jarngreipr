@@ -97,23 +97,21 @@ internal class EsdeLayerTranslator(
             fit = fitOf(element),
             corner = cornerOf(element.float("cornerRadius")),
             fallbacks = chain.drop(1),
+            tint = element.themeTint(),
         )
     }
 
     /**
-     * A plain theme file the theme tints draws as a panel in the nearest Jarn color, since Jarn
-     * can't tint pictures. A tint on real art is reported and the art draws untinted.
+     * A plain theme file tinted one color on every system draws as a panel in the nearest Jarn
+     * color, so it follows Jarn's palette. Real art, media and per-system colors keep the picture
+     * and its tint.
      */
     private fun tintedFill(element: EsdeElementAcrossSystems, rect: EsdeRect): ThemeLayer? {
         val tint = EsdeImageTint.of(element.props) ?: return null
-        val path = element.props["path"]?.ifBlank { null }
-        val hasMedia = mediaKindsOf(element.props["imageType"]).isNotEmpty()
-        if (path == null && !hasMedia) return null
-        val isStaticFile = path != null && !hasMedia && !element.varies("path")
-        if (!isStaticFile || !fills.isPlain(themeFilePath(path!!))) {
-            report.adjusted(view, element.key, EsdeTranslationNote.TintNotUsed)
-            return null
-        }
+        val path = element.props["path"]?.ifBlank { null } ?: return null
+        if (mediaKindsOf(element.props["imageType"]).isNotEmpty()) return null
+        if (element.varies("path") || element.varies("color") || element.varies("colorEnd")) return null
+        if (!fills.isPlain(themeFilePath(path))) return null
         report.adjusted(view, element.key, EsdeTranslationNote.TintedFillAsPanel)
         val common = element.common(rect)
         return ThemeLayer.Panel(

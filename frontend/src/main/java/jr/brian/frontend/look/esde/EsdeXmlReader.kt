@@ -9,6 +9,10 @@ import java.io.StringReader
 internal const val ESDE_MAX_FILE_BYTES = 512L * 1024
 internal const val ESDE_MAX_TOTAL_BYTES = 8L * 1024 * 1024
 private const val UTF8_BOM = "\uFEFF"
+private const val ESCAPED_AMPERSAND = "&amp;"
+
+/** An `&` that starts no character or entity reference, as in `<label>Black & White</label>`. */
+private val BARE_AMPERSAND = Regex("&(?!(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#x[0-9A-Fa-f]+);)")
 
 /** A parsed XML element. [text] is the trimmed text directly inside it. */
 internal data class EsdeXmlNode(
@@ -78,7 +82,7 @@ internal class EsdeXmlReader(
         }
         totalBytes += size
         val text = try {
-            file.readText().removePrefix(UTF8_BOM)
+            file.readText().removePrefix(UTF8_BOM).withEscapedAmpersands()
         } catch (e: IOException) {
             report(issue(EsdeParseIssue.Kind.Unreadable, file, e.message ?: "Read failed"))
             return null
@@ -119,6 +123,9 @@ internal class EsdeXmlReader(
         }
         return rootNode
     }
+
+    /** ES-DE's parser reads a bare `&` as text, so themes ship them; a strict parser would refuse the whole file. */
+    private fun String.withEscapedAmpersands(): String = replace(BARE_AMPERSAND, ESCAPED_AMPERSAND)
 
     fun issue(kind: EsdeParseIssue.Kind, file: File, detail: String, line: Int? = null) = EsdeParseIssue(
         kind = kind,
