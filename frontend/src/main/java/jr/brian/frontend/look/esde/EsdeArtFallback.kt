@@ -36,6 +36,7 @@ internal object EsdeArtFallback {
 
     fun systemArt(model: EsdeThemeModel, catalog: SystemCatalog): Pair<List<EsdeSystemArtCandidates>, List<String>> {
         val unknown = mutableListOf<String>()
+        val sharedFills = model.sharedTintedPaths()
         val art = model.systems.values.mapNotNull { system ->
             val ref = system.system
             val def = catalog.findByFolderAlias(ref.name) ?: catalog.findByFolderAlias(ref.theme)
@@ -50,7 +51,7 @@ internal object EsdeArtFallback {
                 jarnSystemId = target.id,
                 esdeName = ref.name,
                 logo = own.logoPaths().withParent(ref, parent?.first),
-                background = own.backgroundPaths().withParent(ref, parent?.first),
+                background = own.backgroundPaths(sharedFills).withParent(ref, parent?.first),
             )
         }
         return art to unknown
@@ -84,10 +85,28 @@ internal object EsdeArtFallback {
             filter { it.key.type == "carousel" }.mapNotNull { it.props["defaultImage"] }
         ).distinct()
 
-    private fun List<EsdeElement>.backgroundPaths(): List<String> = (
+    /** Background names first, then full-screen images; a tinted file every system shares is a fill, not art. */
+    private fun List<EsdeElement>.backgroundPaths(sharedFills: Set<String>): List<String> = (
         filter { it.key.type == "image" && it.key.name.lowercase() in BACKGROUND_NAMES }.mapNotNull { it.props["path"] } +
-            filter { it.key.type == "image" && it.props["size"] == FULL_SCREEN }.mapNotNull { it.props["path"] }
-        ).distinct()
+            filter { it.key.type == "image" && it.props["size"] == FULL_SCREEN && isUnderEverythingSmaller(it) }.mapNotNull { it.props["path"] }
+        ).distinct().filterNot { it in sharedFills }
+
+    /** A full-screen picture with smaller parts under it (a cabinet frame over a video) is an overlay, not a background. */
+    private fun List<EsdeElement>.isUnderEverythingSmaller(element: EsdeElement): Boolean {
+        val z = esdeZIndex(element.key.type, element.props)
+        return none { other ->
+            other.view == element.view && other.key != element.key && isEsdeLayerType(other.key.type) &&
+                other.props["size"]?.trim() != FULL_SCREEN && esdeZIndex(other.key.type, other.props) < z
+        }
+    }
+
+    /** Paths of tinted images that are the same file on every system that has the element. */
+    private fun EsdeThemeModel.sharedTintedPaths(): Set<String> = allElements()
+        .filter { it.isTinted() }
+        .groupBy { it.view to it.key }
+        .values
+        .mapNotNull { group -> group.mapNotNull { it.props["path"] }.distinct().singleOrNull() }
+        .toSet()
 
     private fun List<EsdeElement>.fontPaths(): List<String> = mapNotNull { it.props["fontPath"] }
 

@@ -61,7 +61,7 @@ internal data class EsdeRect(val rect: ThemeRect, val guessed: Boolean)
 
 internal fun EsdeElementAcrossSystems.rect(fallbackSize: Pair<Float, Float>): EsdeRect {
     val (x, y) = pair("pos") ?: (0f to 0f)
-    val (originX, originY) = pair("origin") ?: (0f to 0f)
+    val (originX, originY) = (pair("origin") ?: (0f to 0f)).let { (ox, oy) -> ox.coerceIn(0f, 1f) to oy.coerceIn(0f, 1f) }
     val size = pair("size") ?: pair("maxSize") ?: pair("cropSize")
     val width = size?.first?.takeIf { it > 0f }
     val height = size?.second?.takeIf { it > 0f }
@@ -69,14 +69,21 @@ internal fun EsdeElementAcrossSystems.rect(fallbackSize: Pair<Float, Float>): Es
         rect = ThemeRect(
             x = x,
             y = y,
-            // A guessed width never runs past the screen's right edge.
-            width = (width ?: fallbackSize.first.coerceAtMost(1f - x + originX * fallbackSize.first)).coerceAtLeast(MIN_EXTENT),
+            width = (width ?: guessedWidth(fallbackSize.first, x, originX)).coerceAtLeast(MIN_EXTENT),
             height = (height ?: fallbackSize.second).coerceAtLeast(MIN_EXTENT),
             originX = originX,
             originY = originY,
         ),
         guessed = width == null || height == null,
     )
+}
+
+/** [wanted], cut so the box stays on screen on both sides of its anchor at [x]. */
+private fun guessedWidth(wanted: Float, x: Float, originX: Float): Float {
+    var width = wanted
+    if (originX > 0f) width = width.coerceAtMost(x / originX)
+    if (originX < 1f) width = width.coerceAtMost((1f - x) / (1f - originX))
+    return width
 }
 
 internal fun ThemeRect.top(): Float = y - originY * height

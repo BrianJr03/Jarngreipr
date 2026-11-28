@@ -8,6 +8,7 @@ import java.io.StringReader
 
 internal const val ESDE_MAX_FILE_BYTES = 512L * 1024
 internal const val ESDE_MAX_TOTAL_BYTES = 8L * 1024 * 1024
+private const val UTF8_BOM = "\uFEFF"
 
 /** A parsed XML element. [text] is the trimmed text directly inside it. */
 internal data class EsdeXmlNode(
@@ -77,7 +78,7 @@ internal class EsdeXmlReader(
         }
         totalBytes += size
         val text = try {
-            file.readText()
+            file.readText().removePrefix(UTF8_BOM)
         } catch (e: IOException) {
             report(issue(EsdeParseIssue.Kind.Unreadable, file, e.message ?: "Read failed"))
             return null

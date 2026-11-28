@@ -96,6 +96,22 @@ enum class EsdeTranslationNote {
     NoPrimary,
     /** A theme in the format from before ES-DE, which Jarn doesn't read. */
     LegacyTheme,
+    /** A plain picture the theme tints draws as a fill in the nearest Jarn color. */
+    TintedFillAsPanel,
+    /** The theme tints a picture, which Jarn draws untinted. */
+    TintNotUsed,
+    /** Text the layout left less than one line of room for, and no room to grow. */
+    TextTooSmall,
+    /** Text the layout left less than one line of room for grew to one line. */
+    TextRoomGrown,
+    /** Turned at an angle, which Jarn can't draw yet. */
+    Rotated,
+    /** A label whose value Jarn doesn't show, so the label went too. */
+    LabelWithoutValue,
+    /** A per-system overlay shows the theme's default picture on every system. */
+    PerSystemOverlayAsDefault,
+    /** The list reached past the screen's edge, so it was pulled back on screen. */
+    KeptOnScreen,
     /** Transitions and variant triggers (no videos, no media) aren't read from ES-DE themes yet. */
     TransitionsAndTriggers,
 }

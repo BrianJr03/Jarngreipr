@@ -26,6 +26,8 @@ private const val MAX_ROW_GAP = 0.1f
 private const val MIN_STACK_ROWS = 2
 private const val PAIR_OVERLAP = 0.5f
 private const val PREFERRED_NARROW = "4:3"
+private const val LABEL_COLON = ":"
+private const val MIN_STEM = 3
 private const val PREFERRED_NARROW_ASPECT = 4f / 3f
 
 /**
@@ -97,6 +99,46 @@ private fun ThemeLayer.inStack(name: String, maxHeight: Float?): ThemeLayer {
         is ThemeLayer.Rating -> copy(rect = rect, stack = name)
         else -> this
     }
+}
+
+/**
+ * Fixed text is often a label for a value next to it ("Favorites:" before a yes/no). When that
+ * value was left out the label goes too: its partner by name ("fave2" and "fave1", "playTime" and
+ * "playTimeNumber") is among [leftOut], or, for text ending in a colon, nothing else sits on its row.
+ */
+internal fun List<ThemeLayer>.withoutOrphanLabels(
+    view: EsdeView,
+    leftOut: List<EsdeElementKey>,
+    report: EsdeReportBuilder,
+): List<ThemeLayer> {
+    val values = filter { it.isValue() }
+    val orphans = filterIsInstance<ThemeLayer.Text>().filter { label ->
+        val text = (label.content as? ThemeText.Static)?.text?.trim() ?: return@filter false
+        val name = label.id.substringAfter('-')
+        val partnerLeftOut = leftOut.any { it.name != name && namesPair(it.name, name) } && values.none { namesPair(it.id.substringAfter('-'), name) }
+        partnerLeftOut || (text.endsWith(LABEL_COLON) && values.none { it.rect.sharesRowWith(label.rect) })
+    }
+    if (orphans.isEmpty()) return this
+    orphans.forEach { report.dropped(view, EsdeElementKey("text", it.id.substringAfter('-')), EsdeTranslationNote.LabelWithoutValue) }
+    val ids = orphans.mapTo(HashSet()) { it.id }
+    return filterNot { it.id in ids }
+}
+
+private fun ThemeLayer.isValue(): Boolean =
+    (this is ThemeLayer.Text && content !is ThemeText.Static) || this is ThemeLayer.Date || this is ThemeLayer.Rating
+
+/** Same name once trailing digits go, or one name extending the other. */
+private fun namesPair(a: String, b: String): Boolean {
+    val stemA = a.lowercase().trimEnd { it.isDigit() }
+    val stemB = b.lowercase().trimEnd { it.isDigit() }
+    if (stemA.length < MIN_STEM || stemB.length < MIN_STEM) return false
+    return stemA == stemB || stemA.startsWith(stemB) || stemB.startsWith(stemA)
+}
+
+private fun ThemeRect.sharesRowWith(other: ThemeRect): Boolean {
+    val center = top() + height / 2f
+    val otherCenter = other.top() + other.height / 2f
+    return abs(center - otherCenter) <= max(height, other.height) / 2f
 }
 
 /**
