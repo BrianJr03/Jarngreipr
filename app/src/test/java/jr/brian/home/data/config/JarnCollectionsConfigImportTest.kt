@@ -87,7 +87,7 @@ class JarnCollectionsConfigImportTest {
 
     @Test
     fun `schema version covers collections and favorites`() {
-        assertEquals(80, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(81, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

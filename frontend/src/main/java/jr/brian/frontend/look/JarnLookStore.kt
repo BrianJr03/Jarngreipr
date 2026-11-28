@@ -85,6 +85,16 @@ class JarnLookStore @Inject constructor(
         prefs.edit { putBoolean(KEY_ESDE_IMPORT_NOTICE_SHOWN, true) }
     }
 
+    private val _esdeThemeNoticeShown = MutableStateFlow(prefs.getBoolean(KEY_ESDE_THEME_NOTICE_SHOWN, false))
+
+    /** The one-time "ES-DE themes may not come over exactly" notice was dismissed. Never turns back off. */
+    val esdeThemeNoticeShown: Boolean get() = _esdeThemeNoticeShown.value
+
+    fun markEsdeThemeNoticeShown() {
+        _esdeThemeNoticeShown.value = true
+        prefs.edit { putBoolean(KEY_ESDE_THEME_NOTICE_SHOWN, true) }
+    }
+
     private val _videoHintShown = MutableStateFlow(prefs.getBoolean(KEY_VIDEO_HINT_SHOWN, false))
 
     /** The one-time "this game has a video preview" hint was shown. Never turns back off. */
@@ -266,6 +276,7 @@ class JarnLookStore @Inject constructor(
         const val KEY_MATCH_COMMAND_PANEL_FONTS = "match_command_panel_fonts"
         const val KEY_FONTS_PROMPT_SHOWN = "fonts_prompt_shown"
         const val KEY_ESDE_IMPORT_NOTICE_SHOWN = "esde_import_notice_shown"
+        const val KEY_ESDE_THEME_NOTICE_SHOWN = "esde_theme_notice_shown"
         const val KEY_LIVE_WALLPAPER = "live_wallpaper_id"
         const val KEY_SAME_WALLPAPER_ON_BOTH = "wallpaper_same_on_both"
         const val KEY_BOTTOM_WALLPAPER_URI = "bottom_wallpaper_uri"

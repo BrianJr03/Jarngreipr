@@ -2,6 +2,7 @@ package jr.brian.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -137,6 +139,34 @@ fun JarnValueRow(
         if (value.isNotEmpty()) JarnText(value, JarnTheme.baseType.label, JarnTheme.colors.textMid, maxLines = 1)
         statusIcon?.invoke()
         JarnChevronGlyph(JarnTheme.colors.textMid)
+    }
+}
+
+/**
+ * A header that shows or hides the rows under it. A toggles it; the arrow turns to point down while
+ * it's open. The caller composes the rows only while [expanded], so focus never lands on a hidden one.
+ */
+@Composable
+fun JarnExpanderRow(
+    label: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+) {
+    val state = stringResource(if (expanded) R.string.jarn_state_expanded else R.string.jarn_state_collapsed)
+    val quarterTurn = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -90f else 90f
+    val turn by animateFloatAsState(if (expanded) quarterTurn else 0f, JarnTheme.motion.small.spec())
+    JarnRowFrame(
+        onClick = onClick,
+        enabled = true,
+        focusableWhenDisabled = false,
+        role = Role.Button,
+        modifier = modifier.semantics { stateDescription = state },
+        interactionSource = null,
+    ) {
+        JarnRowLabels(label, supporting, Modifier.weight(1f))
+        JarnChevronGlyph(JarnTheme.colors.textMid, Modifier.rotate(turn))
     }
 }
 

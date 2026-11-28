@@ -39,7 +39,8 @@ class ConfigFixtureTest {
             )
             .replace(
                 "\"jarnEsdeImportNoticeShown\": null,",
-                "\"jarnEsdeImportNoticeShown\": null,\n        \"jarnVideoHintShown\": null,",
+                "\"jarnEsdeImportNoticeShown\": null,\n        \"jarnVideoHintShown\": null," +
+                    "\n        \"jarnEsdeThemeNoticeShown\": null,",
             )
             .replace(
                 "\"jarnPreview\": null\n",

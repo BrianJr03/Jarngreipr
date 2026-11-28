@@ -300,6 +300,7 @@ class ImportExportManager @Inject constructor(
             jarnFontsPromptShown = jarnLookStore.fontsPromptShown,
             jarnEsdeImportNoticeShown = jarnLookStore.esdeImportNoticeShown,
             jarnVideoHintShown = jarnLookStore.videoHintShown,
+            jarnEsdeThemeNoticeShown = jarnLookStore.esdeThemeNoticeShown,
             jarnWallpaperScreens = jarnLookStore.wallpaperScreensBackup(),
             jarnPreview = jarnPreviewStore.previewBackup(),
             romSearch = f.esdePreferencesManager.state.value.toRomSearchConfig(),
@@ -598,6 +599,7 @@ class ImportExportManager @Inject constructor(
         if (config.jarnFontsPromptShown == true) jarnLookStore.markFontsPromptShown()
         if (config.jarnEsdeImportNoticeShown == true) jarnLookStore.markEsdeImportNoticeShown()
         if (config.jarnVideoHintShown == true) jarnLookStore.markVideoHintShown()
+        if (config.jarnEsdeThemeNoticeShown == true) jarnLookStore.markEsdeThemeNoticeShown()
         jarnLookStore.restoreWallpaperScreens(config.jarnWallpaperScreens)
         jarnPreviewStore.restorePreview(config.jarnPreview)
     }

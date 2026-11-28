@@ -17,6 +17,9 @@
     <!-- Look > Layout entries -->
     <string name="jarnfe_esde_import_entry">Import from ES-DE</string>
     <string name="jarnfe_esde_import_entry_hint">Bring over a theme you copied into ES-DE</string>
+    <string name="jarnfe_esde_theme_notice_title">Before you import</string>
+    <string name="jarnfe_esde_theme_notice_message">ES-DE themes may not come over exactly. Jarn translates each theme into its own layout, and some parts can\'t be drawn yet. If a theme looks off, edit the layout, or report it on GitHub.</string>
+    <string name="jarnfe_esde_theme_notice_ok">Got it</string>
     <string name="jarnfe_theme_file_entry">Load a theme file</string>
     <string name="jarnfe_theme_file_entry_hint">Add a .jarntheme file from your storage</string>
 

@@ -16,6 +16,7 @@ import jr.brian.frontend.look.esde.EsdeThemeImport
 import jr.brian.frontend.look.themes.EsdeThemeLocator
 import jr.brian.frontend.look.themes.EsdeThemeUpdates
 import jr.brian.frontend.look.themes.JarnThemeImporter
+import jr.brian.frontend.look.themes.readEsdeImportRecord
 import jr.brian.jarnfe.library.LibraryBuiltInTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,6 +84,7 @@ internal fun readImportedThemes(themesRoot: File): List<JarnThemeEntry> =
                     theme = LibraryBuiltInTheme(spec),
                     ownColors = !spec.meta.followsLook,
                     themeDir = dir,
+                    fromEsde = readEsdeImportRecord(dir) != null,
                 )
             }
         }

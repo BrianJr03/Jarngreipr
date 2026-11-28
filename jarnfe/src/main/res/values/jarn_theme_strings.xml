@@ -26,5 +26,7 @@
     <string name="jarnfe_theme_delete_title">Delete %1$s?</string>
     <string name="jarnfe_theme_delete_message">This removes it from Jarn. ES-DE and your theme files aren\'t touched.</string>
     <string name="jarnfe_theme_delete_keep">Keep it</string>
+    <string name="jarnfe_theme_esde_group">From ES-DE (%1$d)</string>
+    <string name="jarnfe_theme_esde_group_hint">Layouts you brought over from your ES-DE themes</string>
     <string name="jarnfe_theme_delete_failed">Couldn\'t delete that layout. Try again.</string>
 </resources>

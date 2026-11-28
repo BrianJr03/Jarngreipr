@@ -14,6 +14,20 @@ internal fun jarnThemeOptions(
     JarnThemeOption(entry, saved.copy(layout = entry), chosen = entry == saved.layout)
 }
 
+/**
+ * The layout cards split for Look > Layout: [main] stays in the grid, and [esde] (imports from
+ * ES-DE folders) sits in its own group under it. [ordered] is how they read on screen.
+ */
+internal data class JarnThemeGroups(val main: List<JarnThemeOption>, val esde: List<JarnThemeOption>) {
+    val ordered: List<JarnThemeOption> get() = main + esde
+    val activeFromEsde: Boolean get() = esde.any { it.chosen }
+}
+
+internal fun List<JarnThemeOption>.grouped(): JarnThemeGroups {
+    val (esde, main) = partition { it.entry.kind == JarnThemeKind.Imported && it.entry.fromEsde }
+    return JarnThemeGroups(main, esde)
+}
+
 /** The override row's choices, in the order A steps through them. Null is the same as the layout. */
 internal val JarnViewOverrides: List<JarnBrowseView?> = listOf(null, JarnBrowseView.Grid, JarnBrowseView.Carousel)
 

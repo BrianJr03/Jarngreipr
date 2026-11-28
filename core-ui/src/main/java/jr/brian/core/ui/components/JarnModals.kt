@@ -51,12 +51,14 @@ private fun JarnModal(
     alignment: Alignment,
     shape: Shape,
     panelModifier: Modifier,
+    onClosed: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = visible
     var wasOpen by remember { mutableStateOf(false) }
     val latestRestore by rememberUpdatedState(restoreFocusTo)
+    val latestClosed by rememberUpdatedState(onClosed)
     val closed = !visible && !transition.currentState && transition.isIdle
     LaunchedEffect(visible) { if (visible) wasOpen = true }
     // Restored once the panel has left: while it fades out it still traps focus and would refuse.
@@ -64,6 +66,7 @@ private fun JarnModal(
         if (closed && wasOpen) {
             wasOpen = false
             runCatching { latestRestore?.requestFocus() }
+            latestClosed?.invoke()
         }
     }
     if (closed) return
@@ -204,5 +207,44 @@ fun JarnDialog(
                 variant = if (destructive) JarnButtonVariant.Danger else JarnButtonVariant.Primary,
             )
         }
+    }
+}
+
+/**
+ * A one-button notice. Focus lands on the button, and B or a tap outside dismisses it the same way.
+ * [onClosed] runs once it has fully left and focus is back on [restoreFocusTo], so what comes next
+ * can take focus without the fading panel refusing it.
+ */
+@Composable
+fun JarnNoticeDialog(
+    visible: Boolean,
+    title: String,
+    message: String,
+    buttonLabel: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    restoreFocusTo: FocusRequester? = null,
+    onClosed: (() -> Unit)? = null,
+) {
+    val buttonFocus = remember { FocusRequester() }
+    JarnModal(
+        visible = visible,
+        onDismiss = onDismiss,
+        restoreFocusTo = restoreFocusTo,
+        initialFocus = buttonFocus,
+        alignment = Alignment.Center,
+        shape = JarnTheme.radius.xlShape,
+        panelModifier = modifier
+            .padding(JarnTheme.space.xl)
+            .widthIn(max = 480.dp),
+        onClosed = onClosed,
+    ) {
+        JarnText(title, JarnTheme.type.heading, JarnTheme.colors.textHigh, maxLines = 2)
+        JarnText(message, JarnTheme.type.body, JarnTheme.colors.textMid)
+        JarnButton(
+            label = buttonLabel,
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().focusRequester(buttonFocus),
+        )
     }
 }
