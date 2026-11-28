@@ -26,6 +26,7 @@ import jr.brian.jarnfe.themes.JarnThemeOption
 import jr.brian.jarnfe.themes.ThemePreviewEffect
 import jr.brian.jarnfe.themes.JarnThemeRegistry
 import jr.brian.jarnfe.themes.applyThemeChoice
+import jr.brian.jarnfe.themes.grouped
 import jr.brian.jarnfe.themes.jarnThemeOptions
 import jr.brian.jarnfe.themes.neighborAfterDelete
 import jr.brian.jarnfe.themes.nextOverride
@@ -35,14 +36,15 @@ private val ThemeCardHeight = 224.dp
 private const val THEME_BLURB_LINES = 3
 
 /**
- * Look > Layout: the layout cards, a row per view that can override the layout, then Continue
+ * Look > Layout: the layout cards (imports from ES-DE grouped under the rest), a row per view that can override the layout, then Continue
  * Playing. Both screens follow the focused card until it loses focus.
  */
 @Composable
 internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit) {
     val saved = rememberSavedThemeChoice()
     val installed = JarnThemeRegistry.installed
-    val options = remember(saved, installed) { jarnThemeOptions(saved, installed) }
+    val groups = remember(saved, installed) { jarnThemeOptions(saved, installed).grouped() }
+    val options = groups.ordered
     var focusedKey by remember { mutableStateOf<String?>(null) }
     var optionsFor by remember { mutableStateOf<JarnThemeEntry?>(null) }
     val focused = options.firstOrNull { it.key == focusedKey }
@@ -57,8 +59,8 @@ internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit
     )
     JarnThemeDeleteDialog(deleteState, cardFocus)
     SettingsGroup(R.string.jarnfe_look_theme_title) {
-        JarnThemeCardGrid(
-            options = options,
+        JarnThemeCards(
+            groups = groups,
             focus = cardFocus,
             onPick = { store.applyThemeChoice(it.choice) },
             onFocusChanged = { key, isFocused -> focusedKey = nextFocusedLook(focusedKey, key, isFocused) },

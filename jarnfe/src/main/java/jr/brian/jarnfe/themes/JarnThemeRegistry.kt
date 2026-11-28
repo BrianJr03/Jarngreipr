@@ -19,7 +19,8 @@ internal enum class JarnThemeSketchKind { Grid, Carousel, List, BigShelf, CoverG
 /**
  * A theme the player can pick: a layout plus where its colors come from. With [ownColors] off the
  * spec's colors are ignored and the theme follows the chosen Look. [nameRes] wins over the spec's
- * name, and [themeDir] holds an imported theme's own files.
+ * name, and [themeDir] holds an imported theme's own files. [fromEsde] is an import that came
+ * from an ES-DE theme folder (it has an ES-DE import record), not from a theme file or the editor.
  */
 internal data class JarnThemeEntry(
     val id: String,
@@ -30,6 +31,7 @@ internal data class JarnThemeEntry(
     val ownColors: Boolean = false,
     val themeDir: File? = null,
     val sketch: JarnThemeSketchKind? = null,
+    val fromEsde: Boolean = false,
 ) {
     val sketchKind: JarnThemeSketchKind
         get() = sketch ?: when (viewSpec(ThemeView.Systems)?.primary) {
