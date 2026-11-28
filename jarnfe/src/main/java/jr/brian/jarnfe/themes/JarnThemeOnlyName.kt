@@ -11,12 +11,17 @@ internal enum class OnlyNameCheck { Ok, BadCharacters, TooLong, NotAName }
  * The optional "copy only this theme" name. The Thor runs the script one line at a time, so the
  * name can't sit in a variable: Jarn swaps the copy-every-theme loop line for a one-theme copy
  * line. The script runs as root, so the name is held to an allowlist before it's written.
+ *
+ * The Thor's runner closes its output early, so the copy runs detached (setsid) with its output
+ * in [LOG]; an echo to the runner mid-copy would kill it. The name sits inside the single-quoted
+ * `sh -c`, which is safe because the allowlist has no quote.
  */
 internal object JarnThemeOnlyName {
     const val MAX_LENGTH = 64
     const val FROM = "/sdcard/Android/data/org.es_de.frontend/files/themes"
     const val TO = "/sdcard/ES-DE/themes"
-    private const val ALL_PREFIX = "for theme in $FROM/*;"
+    const val LOG = "/sdcard/ES-DE/jarn-copy-log.txt"
+    private const val ALL_PREFIX = "setsid sh -c 'for theme in $FROM/*;"
     private const val ONE_PREFIX = "if [ -f $FROM/"
     private const val ONE_SUFFIX = "/capabilities.xml ]"
     private val Allowed = Regex("[A-Za-z0-9._-]+")
@@ -31,7 +36,8 @@ internal object JarnThemeOnlyName {
 
     /** The line that copies just [name]; only call it with a non-empty name [check] accepted. */
     fun oneThemeLine(name: String): String =
-        "$ONE_PREFIX$name$ONE_SUFFIX; then cp -R $FROM/$name $TO/ && echo \"Copied $name\"; " +
+        "$ONE_PREFIX$name$ONE_SUFFIX; then setsid sh -c 'cp -R $FROM/$name $TO/ && echo \"Copied $name\"; " +
+            "echo \"Done\"' > $LOG 2>&1 & " +
             "else echo \"No theme called $name in ES-DE's downloads. Nothing to copy.\"; fi"
 
     /** The copy line [fill] writes for [name]: the bundled loop when empty, else [oneThemeLine]. */

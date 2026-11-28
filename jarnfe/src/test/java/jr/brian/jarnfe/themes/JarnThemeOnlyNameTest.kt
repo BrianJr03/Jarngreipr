@@ -61,6 +61,15 @@ class JarnThemeOnlyNameTest {
     }
 
     @Test
+    fun `no accepted name can close the single-quoted sh -c the one-theme line runs`() {
+        injections.filter { '\'' in it }.forEach { assertNotEquals(it, OnlyNameCheck.Ok, JarnThemeOnlyName.check(it)) }
+        val line = JarnThemeOnlyName.oneThemeLine("horizon-es-de")
+        val inner = line.substringAfter("setsid sh -c '").substringBefore("' > ${JarnThemeOnlyName.LOG} 2>&1 &")
+        assertFalse(inner.contains('\''))
+        assertTrue(inner.contains("cp -R ${JarnThemeOnlyName.FROM}/horizon-es-de ${JarnThemeOnlyName.TO}/"))
+    }
+
+    @Test
     fun `dot names, a leading dash and long names have their own reasons`() {
         assertEquals(OnlyNameCheck.NotAName, JarnThemeOnlyName.check("."))
         assertEquals(OnlyNameCheck.NotAName, JarnThemeOnlyName.check(".."))
@@ -76,7 +85,7 @@ class JarnThemeOnlyNameTest {
         val before = JarnThemeCopyScript.lines(original)
         val after = JarnThemeCopyScript.lines(filled)
         assertEquals(before.size, after.size)
-        assertTrue(before[4].startsWith("for theme in "))
+        assertTrue(before[4].startsWith("setsid sh -c 'for theme in "))
         assertEquals(JarnThemeOnlyName.oneThemeLine("horizon-es-de"), after[4])
         before.indices.filter { it != 4 }.forEach { assertEquals(before[it], after[it]) }
         assertTrue(filled.endsWith("\n"))

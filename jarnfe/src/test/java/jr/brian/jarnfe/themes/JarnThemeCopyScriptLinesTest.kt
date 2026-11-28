@@ -18,7 +18,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The Thor's Run script as Root hands each line to its own root sh, so nothing carries from one
- * line to the next. These tests run the script exactly that way, against temp folders.
+ * line to the next, and it closes its output early. These tests run the script exactly that way,
+ * against temp folders, and wait for the detached copy to finish through its log.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -29,11 +30,17 @@ class JarnThemeCopyScriptLinesTest {
     private lateinit var root: File
     private val from get() = File(root, "from")
     private val to get() = File(root, "to")
+    private val log get() = File(root, "jarn-copy-log.txt")
+    private val bin get() = File(root, "bin")
+
+    /** A run's two outputs: what the Thor's runner shows, and the detached copy's log. */
+    private class Run(val runner: String, val log: String)
 
     @Before
     fun setUp() {
         assumeTrue(sh.canExecute())
         root = Files.createTempDirectory("jarn-lines").toFile()
+        setsidShim()
     }
 
     @After
@@ -44,14 +51,35 @@ class JarnThemeCopyScriptLinesTest {
     @Test
     fun `run line by line it copies every theme and skips the theme list`() {
         downloads()
-        val output = runLineByLine(script)
-        assertEquals(setOf("alpha", "beta-es-de"), to.list().orEmpty().toSet())
+        val run = runLineByLine(script)
+        assertEquals(ALL, to.list().orEmpty().toSet())
         assertEquals("one", File(to, "alpha/theme.xml").readText())
         assertEquals("art", File(to, "beta-es-de/art/logo.svg").readText())
-        assertTrue(output.contains("Copied alpha"))
-        assertTrue(output.contains("Copied beta-es-de"))
-        assertFalse(output.contains("themes-list"))
-        assertTrue(output.contains("Done."))
+        ALL.forEach { assertTrue(run.log.contains("Copied $it")) }
+        assertFalse(run.log.contains("themes-list"))
+        assertTrue(run.runner.contains("keeps going in the background"))
+    }
+
+    @Test
+    fun `the copy writes nothing to the runner, only to its log`() {
+        downloads()
+        listOf(script, JarnThemeOnlyName.fill(script, "gamma")).forEach { text ->
+            val run = runLineByLine(text)
+            assertFalse(run.runner.contains("Copied"))
+            assertFalse(run.runner.contains("Done"))
+            assertEquals("Done", run.log.lines().last { it.isNotBlank() })
+        }
+    }
+
+    @Test
+    fun `the copy finishes even when the runner closes its output at once`() {
+        downloads()
+        listOf(script to ALL, JarnThemeOnlyName.fill(script, "gamma") to setOf("gamma")).forEach { (text, expected) ->
+            to.deleteRecursively()
+            runLineByLine(text, closeOutputEarly = true)
+            assertEquals(expected, to.list().orEmpty().toSet())
+            assertEquals("big", File(to, "gamma/big.bin").readText())
+        }
     }
 
     @Test
@@ -68,9 +96,9 @@ class JarnThemeCopyScriptLinesTest {
     @Test
     fun `a filled script run line by line copies only the named theme`() {
         downloads()
-        val output = runLineByLine(JarnThemeOnlyName.fill(script, "beta-es-de"))
+        val run = runLineByLine(JarnThemeOnlyName.fill(script, "beta-es-de"))
         assertEquals(setOf("beta-es-de"), to.list().orEmpty().toSet())
-        assertTrue(output.contains("Copied beta-es-de"))
+        assertTrue(run.log.contains("Copied beta-es-de"))
         File(from, "beta-es-de/art/logo.svg").writeText("new art")
         runLineByLine(JarnThemeOnlyName.fill(script, "beta-es-de"))
         assertEquals("new art", File(to, "beta-es-de/art/logo.svg").readText())
@@ -80,19 +108,19 @@ class JarnThemeCopyScriptLinesTest {
     @Test
     fun `a missing named theme copies nothing and says so`() {
         downloads()
-        val output = runLineByLine(JarnThemeOnlyName.fill(script, "horizon-es-de"))
+        val run = runLineByLine(JarnThemeOnlyName.fill(script, "horizon-es-de"), copies = false)
         assertTrue(to.list().orEmpty().isEmpty())
-        assertTrue(output.contains("No theme called horizon-es-de in ES-DE's downloads. Nothing to copy."))
-        val themesList = runLineByLine(JarnThemeOnlyName.fill(script, "themes-list"))
+        assertTrue(run.runner.contains("No theme called horizon-es-de in ES-DE's downloads. Nothing to copy."))
+        val themesList = runLineByLine(JarnThemeOnlyName.fill(script, "themes-list"), copies = false)
         assertTrue(to.list().orEmpty().isEmpty())
-        assertTrue(themesList.contains("No theme called themes-list"))
+        assertTrue(themesList.runner.contains("No theme called themes-list"))
     }
 
     @Test
     fun `no ES-DE downloads copies nothing and says so`() {
-        val output = runLineByLine(script)
+        val run = runLineByLine(script)
         assertTrue(to.list().orEmpty().isEmpty())
-        assertTrue(output.contains("No ES-DE downloads found. Nothing to copy."))
+        assertTrue(run.runner.contains("No ES-DE downloads found. Nothing to copy."))
     }
 
     @Test
@@ -121,6 +149,7 @@ class JarnThemeCopyScriptLinesTest {
     private fun downloads() {
         theme("alpha", "theme.xml" to "one")
         theme("beta-es-de", "art/logo.svg" to "art")
+        theme("gamma", "big.bin" to "big")
         File(from, "themes-list").mkdirs()
         File(from, "themes-list/list.json").writeText("{}")
         File(from, "stray.txt").writeText("not a theme")
@@ -131,13 +160,52 @@ class JarnThemeCopyScriptLinesTest {
         files.forEach { (path, text) -> File(from, "$name/$path").apply { parentFile?.mkdirs() }.writeText(text) }
     }
 
-    /** Each line in its own sh, the way the Thor runs it, with the device paths pointed at [root]. */
-    private fun runLineByLine(text: String): String =
-        JarnThemeCopyScript.lines(text).joinToString("") { line ->
-            val local = line.replace(JarnThemeOnlyName.FROM, from.path).replace(JarnThemeOnlyName.TO, to.path)
+    /** The Thor has setsid; a host without it (macOS) gets a stand-in that just runs the command. */
+    private fun setsidShim() {
+        val found = ProcessBuilder(sh.path, "-c", "command -v setsid").start().waitFor() == 0
+        if (found) return
+        bin.mkdirs()
+        File(bin, "setsid").apply { writeText("#!/bin/sh\nexec \"\$@\"\n") }.setExecutable(true)
+    }
+
+    /**
+     * Each line in its own sh, the way the Thor runs it, with the device paths pointed at [root].
+     * [closeOutputEarly] drops the runner's end of the pipe before reading, as the Thor does. When
+     * the script [copies], waits for the detached copy's log to say Done.
+     */
+    private fun runLineByLine(text: String, copies: Boolean = true, closeOutputEarly: Boolean = false): Run {
+        log.delete()
+        val runner = JarnThemeCopyScript.lines(text).joinToString("") { line ->
+            val local = line.replace(JarnThemeOnlyName.LOG, log.path)
+                .replace(JarnThemeOnlyName.FROM, from.path)
+                .replace(JarnThemeOnlyName.TO, to.path)
             assertFalse("path left unrewritten: $local", "/sdcard" in local)
-            val process = ProcessBuilder(sh.path, "-c", local).redirectErrorStream(true).start()
+            val builder = ProcessBuilder(sh.path, "-c", local).redirectErrorStream(true)
+            if (bin.isDirectory) builder.environment()["PATH"] = "${bin.path}:${System.getenv("PATH")}"
+            val process = builder.start()
+            val output = if (closeOutputEarly) {
+                process.inputStream.close()
+                ""
+            } else {
+                process.inputStream.bufferedReader().readText()
+            }
             assertTrue(process.waitFor(30, TimeUnit.SECONDS))
-            process.inputStream.bufferedReader().readText()
+            output
         }
+        return Run(runner, if (copies) awaitDone() else "")
+    }
+
+    private fun awaitDone(): String {
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline) {
+            val text = if (log.isFile) log.readText() else ""
+            if (text.lines().any { it == "Done" }) return text
+            Thread.sleep(50)
+        }
+        throw AssertionError("the detached copy never wrote Done to its log")
+    }
+
+    private companion object {
+        val ALL = setOf("alpha", "beta-es-de", "gamma")
+    }
 }
