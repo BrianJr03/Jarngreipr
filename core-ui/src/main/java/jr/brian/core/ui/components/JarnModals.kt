@@ -56,16 +56,17 @@ private fun JarnModal(
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = visible
     var wasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            wasOpen = true
-        } else if (wasOpen) {
+    val latestRestore by rememberUpdatedState(restoreFocusTo)
+    val closed = !visible && !transition.currentState && transition.isIdle
+    LaunchedEffect(visible) { if (visible) wasOpen = true }
+    // Restored once the panel has left: while it fades out it still traps focus and would refuse.
+    LaunchedEffect(closed) {
+        if (closed && wasOpen) {
             wasOpen = false
-            // What opened the modal can be gone by now; then focus simply stays where it is.
-            runCatching { restoreFocusTo?.requestFocus() }
+            runCatching { latestRestore?.requestFocus() }
         }
     }
-    if (!visible && !transition.currentState && transition.isIdle) return
+    if (closed) return
 
     val motion = JarnTheme.motion
     val offsetPx = with(LocalDensity.current) { motion.depthOffset.roundToPx() }

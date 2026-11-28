@@ -50,9 +50,14 @@ internal class JarnUserThemeStore(val root: File, private val now: () -> Long = 
         .sortedByDescending { it.savedAt }
         .mapNotNull { file -> read(file)?.let { ThemeVersion(file.savedAt, it) } }
 
-    fun delete(id: String) {
-        folder(id).deleteRecursively()
+    /** Removes the theme with its draft, history and import record. False when part of it stayed. */
+    fun delete(id: String): Boolean {
+        val folder = folder(id)
+        if (!isSafeId(id)) return false
+        return !folder.exists() || folder.deleteRecursively()
     }
+
+    private fun isSafeId(id: String): Boolean = id.isNotBlank() && '/' !in id && id != ".." && !id.startsWith(".")
 
     /** A folder-safe id from [name] that no theme on this device uses yet. */
     fun newId(name: String): String {

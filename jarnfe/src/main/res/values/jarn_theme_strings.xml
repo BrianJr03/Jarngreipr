@@ -22,4 +22,9 @@
     <string name="jarnfe_theme_share_built_in">This layout comes with Jarn, so everyone has it already.</string>
     <string name="jarnfe_theme_share_missing">That theme isn\'t on this device anymore.</string>
     <string name="jarnfe_theme_share_failed">Couldn\'t share the theme. Try again.</string>
+    <string name="jarnfe_theme_delete">Delete</string>
+    <string name="jarnfe_theme_delete_title">Delete %1$s?</string>
+    <string name="jarnfe_theme_delete_message">This removes it from Jarn. ES-DE and your theme files aren\'t touched.</string>
+    <string name="jarnfe_theme_delete_keep">Keep it</string>
+    <string name="jarnfe_theme_delete_failed">Couldn\'t delete that layout. Try again.</string>
 </resources>

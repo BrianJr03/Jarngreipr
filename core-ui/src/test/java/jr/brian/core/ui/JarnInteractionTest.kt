@@ -176,4 +176,37 @@ class JarnInteractionTest {
         rule.waitForIdle()
         rule.onNodeWithTag("open").assertIsFocused()
     }
+
+    @Test
+    fun `a dialog hands focus back to what opened it, not the first control`() {
+        var open by mutableStateOf(false)
+        val opener = FocusRequester()
+        rule.setContent {
+            JarnTheme {
+                Box(Modifier.size(400.dp)) {
+                    Column {
+                        JarnButton("first", {}, Modifier.testTag("first"))
+                        JarnButton("open", { open = true }, Modifier.testTag("open").focusRequester(opener))
+                    }
+                    JarnDialog(
+                        visible = open,
+                        title = "t",
+                        message = "m",
+                        confirmLabel = "ok",
+                        dismissLabel = "cancel",
+                        onConfirm = {},
+                        onDismiss = { open = false },
+                        restoreFocusTo = opener,
+                    )
+                }
+            }
+        }
+        focus(opener)
+        rule.onNodeWithTag("open").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        rule.onNodeWithText("ok").assertIsFocused()
+        rule.onNodeWithText("ok").performKeyInput { pressKey(Key.ButtonB) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("open").assertIsFocused()
+    }
 }

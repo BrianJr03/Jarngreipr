@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import jr.brian.jarnfe.themes.ThemePreviewEffect
 import jr.brian.jarnfe.themes.JarnThemeRegistry
 import jr.brian.jarnfe.themes.applyThemeChoice
 import jr.brian.jarnfe.themes.jarnThemeOptions
+import jr.brian.jarnfe.themes.neighborAfterDelete
 import jr.brian.jarnfe.themes.nextOverride
 import jr.brian.jarnfe.themes.rememberSavedThemeChoice
 
@@ -44,19 +46,23 @@ internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit
     var focusedKey by remember { mutableStateOf<String?>(null) }
     var optionsFor by remember { mutableStateOf<JarnThemeEntry?>(null) }
     val focused = options.firstOrNull { it.key == focusedKey }
+    val cardFocus = remember { JarnThemeCardFocus() }
+    val deleteState = rememberJarnThemeDeleteState(store)
     LiveThemePreview(focused?.choice)
     JarnThemeCardOptionsInput(focused?.entry) { optionsFor = it }
-    JarnThemeCardOptions(optionsFor) { optionsFor = null }
+    JarnThemeCardOptions(
+        entry = optionsFor,
+        onDismiss = { optionsFor = null },
+        onDelete = { entry -> deleteState.ask(entry, neighborAfterDelete(options.map { it.key }, entry.id)) },
+    )
+    JarnThemeDeleteDialog(deleteState, cardFocus)
     SettingsGroup(R.string.jarnfe_look_theme_title) {
-        JarnChoiceGrid(options) { option, cellModifier ->
-            JarnThemeCard(
-                option = option,
-                onClick = { store.applyThemeChoice(option.choice) },
-                modifier = cellModifier.onFocusChanged { state ->
-                    focusedKey = nextFocusedLook(focusedKey, option.key, state.isFocused)
-                },
-            )
-        }
+        JarnThemeCardGrid(
+            options = options,
+            focus = cardFocus,
+            onPick = { store.applyThemeChoice(it.choice) },
+            onFocusChanged = { key, isFocused -> focusedKey = nextFocusedLook(focusedKey, key, isFocused) },
+        )
         ThemeView.entries.forEach { view ->
             ViewOverrideRow(view, saved.override(view)) {
                 store.applyThemeChoice(saved.withOverride(view, saved.override(view).nextOverride()))
@@ -65,6 +71,25 @@ internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit
         JarnContinuePlayingSetting(store)
         JarnBuildLayoutRow(saved.layout)
         JarnThemeImportRows(store, saved, onOpenCopyScript)
+    }
+}
+
+/** The layout cards, each reachable through [focus] by id so focus survives the list changing. */
+@Composable
+internal fun JarnThemeCardGrid(
+    options: List<JarnThemeOption>,
+    focus: JarnThemeCardFocus,
+    onPick: (JarnThemeOption) -> Unit,
+    onFocusChanged: (key: String, isFocused: Boolean) -> Unit,
+) {
+    JarnChoiceGrid(options) { option, cellModifier ->
+        JarnThemeCard(
+            option = option,
+            onClick = { onPick(option) },
+            modifier = cellModifier
+                .focusRequester(focus.requester(option.key))
+                .onFocusChanged { state -> onFocusChanged(option.key, state.isFocused) },
+        )
     }
 }
 
