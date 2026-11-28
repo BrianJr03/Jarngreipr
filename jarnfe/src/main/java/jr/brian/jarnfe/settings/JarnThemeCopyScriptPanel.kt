@@ -270,7 +270,7 @@ private fun ScriptLineRow(line: JarnScriptLine, inline: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
             JarnScriptLineNumber(line.number)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(JarnTheme.space.xs)) {
-                if (inline) JarnScriptCode(line.code, accentQuoted = JarnThemeOnlyName.isOnlyLine(line.code))
+                if (inline) JarnScriptCode(line.code, accent = JarnThemeOnlyName.nameIn(line.code))
                 if (!inline || focused) CardBody(line.explanation)
             }
         }
