@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.compose.ui.input.key.Key
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.jarnFocusBorderReach
 import kotlin.math.abs
 import kotlin.math.sign
@@ -40,7 +41,8 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * With [heightFraction] the card is a box that tall, as a fraction of the shelf height, and its
  * shape follows from the shelf's size instead of [aspectRatio]. A [vertical] shelf runs top to
  * bottom with the centered card in the middle, and Up and Down move it. With [focusX] a row's
- * centered card sits at that point across the shelf instead of its middle.
+ * centered card sits at that point across the shelf instead of its middle. [artFit] fills each
+ * card with its art that way, and [plate] off draws the art with no card behind it.
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -55,6 +57,8 @@ internal data class LibraryShelfGeometry(
     val heightFraction: Float? = null,
     val vertical: Boolean = false,
     val focusX: Float? = null,
+    val artFit: ThemeFit? = null,
+    val plate: Boolean = true,
 ) {
     /** The card's width over height on a [width] by [height] shelf. */
     fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {

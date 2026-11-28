@@ -200,6 +200,8 @@ object EsdeThemeTranslator {
             focusedScale = scale,
             showTitle = showTitle,
             itemSize = focusedItemSize(element, scale),
+            itemFit = art?.let { element.itemFit() },
+            itemPlate = art == null,
         )
         return if (horizontal) shelf.focusedAt(element.carouselFocus(box, scale, DEFAULT_CAROUSEL_ITEM_HEIGHT)) else shelf
     }
@@ -268,6 +270,8 @@ object EsdeThemeTranslator {
             columns = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
             itemAspect = if (itemHeight > 0f) itemWidth * aspect / itemHeight else 1f,
             spacing = (spacing / box.width).coerceIn(0f, 1f),
+            itemFit = element.itemFit(),
+            wholeRows = true,
         )
     }
 

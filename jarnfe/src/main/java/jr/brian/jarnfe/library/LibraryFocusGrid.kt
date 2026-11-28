@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.JarnFocusGlide
 import jr.brian.core.ui.focus.JarnTabsFocus
 import jr.brian.core.ui.focus.jarnFocusGlideHost
@@ -56,7 +57,8 @@ internal val LibraryGridColumnSpacing = 12.dp
  * How a grid sizes and spaces its cells. Columns fit as many [cellMinSize] cells as there is room
  * for, unless [columns] fixes the count. An unspecified [rowSpacing] takes the theme's medium space.
  * [itemAspect] (width over height) replaces the tiles' own slot shape when set, and [showTitle]
- * off hides the name on tiles that carry one.
+ * off hides the name on tiles that carry one. [artFit] fills each tile with its art that way, and
+ * [wholeRows] hides rows that only part fit, at either edge.
  */
 internal data class LibraryGridGeometry(
     val cellMinSize: Dp,
@@ -65,6 +67,8 @@ internal data class LibraryGridGeometry(
     val columns: Int? = null,
     val itemAspect: Float? = null,
     val showTitle: Boolean = true,
+    val artFit: ThemeFit? = null,
+    val wholeRows: Boolean = false,
 ) {
     val cells: GridCells get() = columns?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(cellMinSize)
 }
@@ -147,6 +151,7 @@ internal fun <T : Any> LibraryFocusGrid(
                 state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .wholeGridRows(gridState, geometry.wholeRows)
                     .then(focusGlide?.let { Modifier.jarnFocusGlideHost(it) } ?: Modifier)
                     .libraryJumpStopper(landing)
                     .gridLetterJumpKeys(letterJump, enabled = letterTitle != null) { forward ->

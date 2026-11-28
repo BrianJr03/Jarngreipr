@@ -1,6 +1,7 @@
 package jr.brian.frontend.look.esde
 
 import android.app.Application
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.ui.theme.JarnLooks
 import org.junit.Assert.assertEquals
@@ -18,8 +19,9 @@ import org.robolectric.annotation.Config
 private const val EPSILON = 0.001f
 
 /**
- * #606, written from scratch (no theme XML is copied): a horizontal carousel's focus moved off
- * the middle by its offset and alignment, and the theme's own selector picture left out.
+ * #606 and #607, written from scratch (no theme XML is copied): a horizontal carousel's focus
+ * moved off the middle by its offset and alignment, the theme's own selector picture left out,
+ * and carousel and grid items filled the way the theme's `imageFit` asks.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -95,6 +97,36 @@ class EsdeCarouselFocusTest {
         val shelf = gamesCarousel("<type>vertical</type><horizontalOffset>0.2</horizontalOffset>")
         assertNull(shelf.focusX)
         assertNull(shelf.focusY)
+    }
+
+    @Test
+    fun `carousel art fills its card the way imageFit asks, with no plate behind it`() {
+        assertEquals(ThemeFit.Crop, gamesCarousel("<imageFit>cover</imageFit>").itemFit)
+        assertEquals(ThemeFit.Fill, gamesCarousel("<imageFit>fill</imageFit>").itemFit)
+        val contained = gamesCarousel("")
+        assertEquals(ThemeFit.Fit, contained.itemFit)
+        assertFalse(contained.itemPlate)
+    }
+
+    @Test
+    fun `a carousel of names keeps Jarn's own card`() {
+        val shelf = gamesCarousel("<imageType>none</imageType>")
+        assertNull(shelf.itemFit)
+        assertTrue(shelf.itemPlate)
+    }
+
+    @Test
+    fun `a grid fills its tiles the way imageFit asks and shows whole rows only`() {
+        val grid = translate(
+            """
+            <view name="gamelist">
+              <grid name="covers"><pos>0.05 0.1</pos><size>0.9 0.7</size><imageType>cover</imageType>
+                <itemSize>0.15 0.25</itemSize><imageFit>cover</imageFit></grid>
+            </view>
+            """,
+        ).spec.views.games!!.primary as ThemePrimary.Grid
+        assertEquals(ThemeFit.Crop, grid.itemFit)
+        assertTrue(grid.wholeRows)
     }
 
     @Test

@@ -44,6 +44,8 @@ internal fun libraryShelfGeometry(
         vertical = vertical,
         centerY = primary.focusY.takeUnless { vertical } ?: base.centerY,
         focusX = primary.focusX.takeUnless { vertical },
+        artFit = primary.itemFit,
+        plate = primary.itemPlate,
     )
 }
 
@@ -77,5 +79,7 @@ internal fun libraryGridGeometry(
         columns = primary.columns,
         itemAspect = primary.itemAspect.takeIf { it.isFinite() && it > 0f },
         showTitle = primary.showTitle,
+        artFit = primary.itemFit,
+        wholeRows = primary.wholeRows,
     )
 }

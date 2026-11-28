@@ -1,18 +1,20 @@
 package jr.brian.jarnfe.library
 
 import jr.brian.core.model.theme.ThemeAxis
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeSize
 import jr.brian.core.ui.focus.jarnFocusBorderReach
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val EPSILON = 0.01f
 
-/** #606: a theme's row with its focus moved off the middle. */
+/** #606 and #607: a theme's row with its focus moved off the middle, and its cards' fill and plate. */
 class LibraryShelfOffsetTest {
 
     private val row = ThemePrimary.Shelf(
@@ -25,17 +27,24 @@ class LibraryShelfOffsetTest {
     )
 
     @Test
-    fun `a theme's focus point reaches the shelf geometry`() {
-        val geometry = libraryShelfGeometry(row.copy(focusX = 0.25f, focusY = 0.3f), LibraryShelfKind.Systems)
+    fun `a theme's focus point and fill reach the shelf geometry`() {
+        val geometry = libraryShelfGeometry(
+            row.copy(focusX = 0.25f, focusY = 0.3f, itemFit = ThemeFit.Crop, itemPlate = false),
+            LibraryShelfKind.Systems,
+        )
         assertEquals(0.25f, geometry.focusX!!, EPSILON)
         assertEquals(0.3f, geometry.centerY, EPSILON)
+        assertEquals(ThemeFit.Crop, geometry.artFit)
+        assertFalse(geometry.plate)
     }
 
     @Test
-    fun `a shelf with no focus point keeps Jarn's centered card`() {
+    fun `a shelf with no focus point keeps Jarn's centered card and plate`() {
         val geometry = libraryShelfGeometry(row, LibraryShelfKind.Systems)
         assertNull(geometry.focusX)
         assertEquals(LibraryShelfKind.Systems.geometry.centerY, geometry.centerY, EPSILON)
+        assertNull(geometry.artFit)
+        assertTrue(geometry.plate)
         val fit = shelfFit(1000f, 300f, geometry, narrow = false, topMargin = 20f, captionReserve = 20f)
         assertEquals(500f, fit.centerX, EPSILON)
     }

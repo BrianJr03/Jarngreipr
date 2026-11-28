@@ -36,7 +36,8 @@ internal const val SHELF_BADGE_Z = SHELF_COMPOSED_REACH + 1f
 
 /**
  * A card so logos never float bare, with the grid's scale, float and focus border. The card itself
- * never changes for focus or dimming, only the art on it does.
+ * never changes for focus or dimming, only the art on it does. A slot with no
+ * [plate][LibraryShelfSlotCard.plate] draws the art bare, as a theme of bare logos asks.
  */
 @Composable
 internal fun LibraryShelfCard(slot: LibraryShelfSlotCard, art: @Composable BoxScope.() -> Unit) {
@@ -47,7 +48,7 @@ internal fun LibraryShelfCard(slot: LibraryShelfSlotCard, art: @Composable BoxSc
         aspectRatio = slot.aspectRatio,
         focusBorder = true,
     ) {
-        Box(Modifier.fillMaxSize().background(JarnTheme.colors.raised)) {
+        Box(Modifier.fillMaxSize().then(if (slot.plate) Modifier.background(JarnTheme.colors.raised) else Modifier)) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = slot.artAlpha() }, content = art)
         }
     }

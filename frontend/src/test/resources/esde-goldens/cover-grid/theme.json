@@ -33,7 +33,9 @@
                 },
                 "columns": 4,
                 "itemAspect": 1.7777778,
-                "spacing": 0.022222223
+                "spacing": 0.022222223,
+                "itemFit": "fit",
+                "wholeRows": true
             },
             "layers": [
                 {
@@ -69,7 +71,9 @@
                 },
                 "columns": 6,
                 "itemAspect": 0.8080808,
-                "spacing": 0.012765958
+                "spacing": 0.012765958,
+                "itemFit": "fit",
+                "wholeRows": true
             },
             "layers": [
                 {

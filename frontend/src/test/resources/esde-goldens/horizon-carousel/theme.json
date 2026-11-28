@@ -32,7 +32,9 @@
                     "kind": "logo"
                 },
                 "focusedScale": 1.3,
-                "showTitle": false
+                "showTitle": false,
+                "itemFit": "fit",
+                "itemPlate": false
             },
             "layers": [
                 {

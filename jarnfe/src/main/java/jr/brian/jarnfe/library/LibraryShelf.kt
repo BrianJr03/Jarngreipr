@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import kotlin.math.abs
@@ -53,13 +54,18 @@ import kotlinx.coroutines.launch
 private const val SHELF_SETTLED_PX = 0.5f
 private const val SHELF_SETTLED_FRACTION = 0.001f
 
-/** What the shelf hands a card: its slot shape, focus and click wiring, and how dim its art is. */
+/**
+ * What the shelf hands a card: its slot shape, focus and click wiring, how dim its art is, how the
+ * art fills it ([artFit], null for the card's own way) and whether a [plate] sits behind the art.
+ */
 internal class LibraryShelfSlotCard(
     val aspectRatio: Float,
     val modifier: Modifier,
     val onClick: () -> Unit,
     val description: String,
     val artAlpha: () -> Float,
+    val artFit: ThemeFit? = null,
+    val plate: Boolean = true,
 )
 
 /**
@@ -378,6 +384,8 @@ private fun BoxScope.ShelfSlot(
                 onClick = onClick,
                 description = description,
                 artAlpha = { shelfArtAlpha(alpha.value) },
+                artFit = geometry.artFit,
+                plate = geometry.plate,
             ),
         )
     }

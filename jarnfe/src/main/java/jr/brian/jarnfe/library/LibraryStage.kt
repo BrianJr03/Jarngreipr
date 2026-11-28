@@ -192,9 +192,15 @@ private fun LibrarySystemGrid(
                 modifier = tileModifier,
                 focusBorder = true,
                 aspectRatio = aspect,
-            ) { LibrarySystemArt(system) }
+            ) { LibrarySystemArt(system, fit = geometry.artFit) }
         } else {
-            LibrarySystemCard(system, onClick = { onOpenSystem(system.id) }, modifier = tileModifier, aspectRatio = aspect)
+            LibrarySystemCard(
+                system = system,
+                onClick = { onOpenSystem(system.id) },
+                modifier = tileModifier,
+                aspectRatio = aspect,
+                artFit = geometry.artFit,
+            )
         }
     }
 }
@@ -246,6 +252,9 @@ private fun systemShelfContent(onOpenSystem: (String) -> Unit, namesVisible: Boo
     showsCaption = namesVisible,
     headline = { stringResource(R.string.jarnfe_library_system_line, it.title, gameCountText(it.gameCount)) },
     art = { LibrarySystemArt(it, logoAlignment = Alignment.Center) },
+    card = { system, slot ->
+        LibraryShelfCard(slot) { LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = slot.artFit) }
+    },
 )
 
 private fun gameShelfContent(library: JarnLibraryStore) = LibraryShelfContent<JarnLibraryGame>(
@@ -261,6 +270,7 @@ private fun gameShelfContent(library: JarnLibraryStore) = LibraryShelfContent<Ja
             modifier = slot.modifier.fillMaxWidth(),
             slotAspectRatio = slot.aspectRatio,
             artAlpha = slot.artAlpha,
+            artFit = slot.artFit,
         )
     },
 )
@@ -384,6 +394,7 @@ internal fun LibraryGames(
                         onClick = { library.play(game) },
                         modifier = modifier.fillMaxWidth(),
                         slotAspectRatio = geometry.itemAspect ?: JARN_GAME_TILE_ASPECT,
+                        artFit = geometry.artFit,
                     )
                 }
             },

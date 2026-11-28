@@ -1,5 +1,6 @@
 package jr.brian.frontend.look.esde
 
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import kotlin.math.abs
@@ -43,6 +44,13 @@ internal fun ThemePrimary.Shelf.movedTo(next: ThemeRect): ThemePrimary.Shelf {
         y = focusY?.let { box.top() + it * box.height },
     )
     return copy(box = next).focusedAt(point)
+}
+
+/** ES-DE's `imageFit` for carousel and grid items: contain (its default), cover or fill. */
+internal fun EsdeElementAcrossSystems.itemFit(): ThemeFit = when (props["imageFit"]?.trim()?.lowercase()) {
+    "cover" -> ThemeFit.Crop
+    "fill" -> ThemeFit.Fill
+    else -> ThemeFit.Fit
 }
 
 /**

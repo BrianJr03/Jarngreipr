@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.JarnFocusStyle
 import jr.brian.core.ui.focus.jarnInteractive
 import jr.brian.core.ui.library.JARN_SYSTEM_TILE_ASPECT
@@ -18,7 +19,8 @@ import jr.brian.core.ui.theme.JarnTheme
 
 /**
  * A grid system tile with "Show system names" off: the same shape, size and focus as the named
- * tile, with no name and count caption, so the logo takes the whole card.
+ * tile, with no name and count caption, so the logo takes the whole card. A theme's [artFit]
+ * fills the card with the logo that way.
  */
 @Composable
 internal fun LibrarySystemCard(
@@ -26,6 +28,7 @@ internal fun LibrarySystemCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     aspectRatio: Float = JARN_SYSTEM_TILE_ASPECT,
+    artFit: ThemeFit? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val shape = JarnTheme.tileShape
@@ -36,5 +39,5 @@ internal fun LibrarySystemCard(
             .jarnInteractive(shape, source, focusStyle = JarnFocusStyle.FloatBorder, onClick = onClick)
             .clip(shape)
             .background(JarnTheme.colors.raised),
-    ) { LibrarySystemArt(system, logoAlignment = Alignment.Center) }
+    ) { LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = artFit) }
 }

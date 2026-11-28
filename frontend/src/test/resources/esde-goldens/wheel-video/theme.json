@@ -34,7 +34,9 @@
                 "axis": "vertical",
                 "itemsBefore": 3,
                 "itemsAfter": 3,
-                "showTitle": false
+                "showTitle": false,
+                "itemFit": "fit",
+                "itemPlate": false
             }
         },
         "games": {
@@ -53,7 +55,9 @@
                 "axis": "vertical",
                 "itemsBefore": 1,
                 "itemsAfter": 1,
-                "showTitle": false
+                "showTitle": false,
+                "itemFit": "fit",
+                "itemPlate": false
             },
             "layers": [
                 {

@@ -85,7 +85,8 @@ sealed interface ThemePrimary {
      * keeping its shape. A narrow screen still widens it so one neighbor peeks each side. Null
      * keeps Jarn's own card for the view. [focusX] and [focusY] put the centered item's middle at
      * that point of [box], 0 to 1, so the focus lands where the theme marks it; null keeps Jarn's
-     * spot.
+     * spot. [itemFit] fills each card with its art that way, and [itemPlate] off draws the art bare,
+     * with no card behind it; null and on keep Jarn's own card.
      */
     @Serializable
     @SerialName("shelf")
@@ -100,6 +101,8 @@ sealed interface ThemePrimary {
         val itemSize: ThemeSize? = null,
         val focusX: Float? = null,
         val focusY: Float? = null,
+        val itemFit: ThemeFit? = null,
+        val itemPlate: Boolean = true,
     ) : ThemePrimary
 
     @Serializable
@@ -113,6 +116,10 @@ sealed interface ThemePrimary {
         /** Gap between items as a fraction of the box width. */
         val spacing: Float = 0.01f,
         val showTitle: Boolean = false,
+        /** How each tile's art fills it; null keeps Jarn's own. */
+        val itemFit: ThemeFit? = null,
+        /** Only rows that fit whole show, so no sliver of a row peeks at the box's edges. */
+        val wholeRows: Boolean = false,
     ) : ThemePrimary
 
     @Serializable
