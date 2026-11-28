@@ -18,7 +18,9 @@ import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeText
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.focus.JarnFocusStyle
+import jr.brian.core.ui.focus.jarnFocusGlideItem
 import jr.brian.core.ui.focus.jarnInteractive
+import jr.brian.core.ui.focus.rememberJarnFocusGlide
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themekit.asString
@@ -81,6 +83,7 @@ internal fun <T : Any> LibraryThemeList(
     titleKey: (String) -> String = { it },
 ) {
     val spacing = JarnTheme.space.xs
+    val glide = rememberJarnFocusGlide(JarnTheme.radius.smShape)
     BoxWithConstraints(modifier) {
         val rowHeight = libraryListRowHeight(maxHeight, JarnTheme.space.focusEdge, spacing, geometry)
         LibraryFocusGrid(
@@ -96,19 +99,24 @@ internal fun <T : Any> LibraryThemeList(
             itemTitle = content.itemTitle,
             letterJumpEnabled = letterJumpEnabled,
             titleKey = titleKey,
+            focusGlide = glide,
         ) { item, itemModifier ->
             LibraryThemeListRow(
                 title = content.itemTitle(item),
                 secondary = geometry.secondary?.let { resolveThemeText(it, content.itemFocus(item)) }?.asString(),
                 align = geometry.align,
                 onClick = { content.onOpen(item) },
-                modifier = itemModifier.then(content.itemModifier(item)).height(rowHeight),
+                modifier = itemModifier.then(content.itemModifier(item)).jarnFocusGlideItem(glide).height(rowHeight),
+                focusStyle = JarnFocusStyle.Glide,
             )
         }
     }
 }
 
-/** One list row: the item's name and an optional second line, aligned as the theme asks. */
+/**
+ * One list row: the item's name and an optional second line, aligned as the theme asks. In a theme
+ * list its ring glides from row to row (see [rememberJarnFocusGlide]).
+ */
 @Composable
 internal fun LibraryThemeListRow(
     title: String,
@@ -116,13 +124,14 @@ internal fun LibraryThemeListRow(
     align: ThemeAlign,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    focusStyle: JarnFocusStyle = JarnFocusStyle.Ring,
 ) {
     val source = remember { MutableInteractionSource() }
     val colors = JarnTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .jarnInteractive(JarnTheme.radius.smShape, source, focusStyle = JarnFocusStyle.Ring, onClick = onClick)
+            .jarnInteractive(JarnTheme.radius.smShape, source, focusStyle = focusStyle, onClick = onClick)
             .padding(horizontal = JarnTheme.space.md),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = align.horizontal,

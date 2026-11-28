@@ -2,11 +2,14 @@ package jr.brian.core.ui.theme
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,6 +28,22 @@ val JarnEasingExit: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
 val JarnEasingSpin: Easing = CubicBezierEasing(0.1f, 0.75f, 0.2f, 1f)
 
 private const val REDUCED_FADE_MILLIS = 120
+
+/** Android's default key repeat interval, the pace a held D-pad moves focus at. */
+const val JARN_KEY_REPEAT_MILLIS = 50
+
+/** How many repeats a glide trails behind the item it follows while a direction is held. */
+internal const val JARN_GLIDE_LAG_STEPS = 1.25f
+
+/**
+ * The natural frequency, in radians per second, of a critically damped spring that trails a target
+ * stepping once every [repeatMillis] by [lagSteps] steps. Trailing by more than one step smooths
+ * the separate steps into one steady movement.
+ */
+internal fun jarnGlideOmega(repeatMillis: Int, lagSteps: Float): Float = 2000f / (lagSteps * repeatMillis)
+
+/** Shared by scrolling and the focus glide, so a gliding ring stays level with the list under it. */
+val JarnGlideOmega: Float = jarnGlideOmega(JARN_KEY_REPEAT_MILLIS, JARN_GLIDE_LAG_STEPS)
 
 @Immutable
 data class JarnMotionToken(val durationMillis: Int, val easing: Easing) {
@@ -93,6 +112,13 @@ data class JarnMotion(
 
     /** Reduced motion crossfades the label in place. */
     val markTravel: Dp = if (reduced) 0.dp else 24.dp
+
+    /**
+     * Movement that follows the D-pad, such as scrolling to a focused item or a shelf stepping. It
+     * keeps its speed when the target moves again, so a held direction moves steadily.
+     */
+    fun <T> glide(visibilityThreshold: T? = null): AnimationSpec<T> =
+        if (reduced) snap() else spring(1f, JarnGlideOmega * JarnGlideOmega, visibilityThreshold)
 
     val pressScale: Float = when {
         reduced -> 1f
