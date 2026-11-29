@@ -47,7 +47,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -65,7 +64,6 @@ import jr.brian.home.ui.components.konfetti.KonfettiPreset
 import jr.brian.home.ui.extensions.clickWithHaptic
 import jr.brian.home.ui.theme.ThemePrimaryColor
 import jr.brian.home.ui.theme.ThemeSecondaryColor
-import jr.brian.jarnfe.settings.jarnWithWhatsNewHighlights
 
 @Composable
 fun WhatsNewDialog(
@@ -80,9 +78,7 @@ fun WhatsNewDialog(
 //    var konfettiTrigger by remember { mutableIntStateOf(0) }
 //    var isKonfettiPlaying by remember { mutableStateOf(selectedPreset != KonfettiPreset.NONE) }
 
-    val jarnOffered = rememberJarnFeOffered()
-    val showTryJarn = showJarnCard && jarnOffered
-    val notes = rememberWhatsNewNotes(patchNotes, withJarnHighlights = jarnOffered)
+    val showTryJarn = showJarnCard && rememberJarnFeOffered()
     var isTryJarnSheetOpen by remember { mutableStateOf(false) }
     val tryJarnFocusRequester = remember { FocusRequester() }
     val closeFocusRequester = remember { FocusRequester() }
@@ -119,7 +115,7 @@ fun WhatsNewDialog(
                     focusOnOpen = true,
                 ) {
                     MarkdownText(
-                        text = notes,
+                        text = patchNotes,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -184,15 +180,6 @@ fun WhatsNewDialog(
             },
             onOpened = onDismiss,
         )
-    }
-}
-
-/** The patch notes, led by this release's Jarn highlights when Jarn is on offer. */
-@Composable
-private fun rememberWhatsNewNotes(patchNotes: String, withJarnHighlights: Boolean): String {
-    val context = LocalContext.current
-    return remember(patchNotes, withJarnHighlights, context) {
-        if (withJarnHighlights) jarnWithWhatsNewHighlights(context, patchNotes) else patchNotes
     }
 }
 
