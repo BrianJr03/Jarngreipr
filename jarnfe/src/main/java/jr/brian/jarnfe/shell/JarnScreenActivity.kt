@@ -14,6 +14,7 @@ import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -22,11 +23,16 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import jr.brian.core.ui.focus.JarnHaptics
+import jr.brian.core.ui.theme.LocalJarnTouchMode
 import jr.brian.frontend.look.JarnTapControl
 import jr.brian.jarnfe.audio.JarnAudio
 import jr.brian.jarnfe.audio.JarnStickMute
 import jr.brian.jarnfe.audio.jarnAudioDataOrNull
 import jr.brian.jarnfe.input.JarnScreen
+import jr.brian.jarnfe.input.JarnTouchMode
+import jr.brian.jarnfe.input.endsTouchMode
+import jr.brian.jarnfe.input.jarnKeyEndsTouchMode
+import jr.brian.jarnfe.input.jarnStickRaw
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.LibraryLaunchFocus
 import jr.brian.jarnfe.library.connectJarnLibrary
@@ -91,7 +97,9 @@ abstract class JarnScreenActivity : ComponentActivity() {
                 swap?.swapped?.collect { JarnSession.update { withSwapRequested(it) } }
             }
             JarnTapControlEffects(role)
-            JarnShellRoot(role)
+            CompositionLocalProvider(LocalJarnTouchMode provides JarnTouchMode.Shared.stateFor(screen)) {
+                JarnShellRoot(role)
+            }
         }
         enterImmersive()
     }
@@ -155,8 +163,14 @@ abstract class JarnScreenActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val handled = routeKeyEvent(event)
+        if (jarnKeyEndsTouchMode(event.keyCode, event.action)) endTouchModeOnActiveWindow()
+        return handled
+    }
+
+    @SuppressLint("RestrictedApi")
+    private fun routeKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_HOME &&
             jarnExperienceSwitchOrNull()?.handleHomeKey(this, event) == true
         ) {
@@ -177,6 +191,13 @@ abstract class JarnScreenActivity : ComponentActivity() {
         } else {
             target.dispatchToContent(event)
         }
+    }
+
+    /** Input goes to the active screen whichever window received it, so that screen leaves touch mode. */
+    private fun endTouchModeOnActiveWindow() {
+        val state = JarnSession.state
+        val window = liveWindows.firstOrNull { state.roleOn(it.screen) == state.activeScreen } ?: this
+        JarnTouchMode.Shared.onControllerInput(window.screen)
     }
 
     /**
@@ -212,6 +233,7 @@ abstract class JarnScreenActivity : ComponentActivity() {
     /** Sticks reach a layer that opted in; otherwise Android turns them into D-pad keys as before. */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (JarnSplash.isPlaying) return super.dispatchGenericMotionEvent(event)
+        if (event.jarnStickRaw()?.endsTouchMode() == true) endTouchModeOnActiveWindow()
         return JarnInput.dispatch(event) || super.dispatchGenericMotionEvent(event)
     }
 
@@ -225,6 +247,7 @@ abstract class JarnScreenActivity : ComponentActivity() {
     }
 
     private fun onTouchDown() {
+        JarnTouchMode.Shared.onTouched(screen)
         LibraryLaunchFocus.release()
         if (JarnHomeEntry.reclaim(screen)) {
             window.setFocusable(true)
