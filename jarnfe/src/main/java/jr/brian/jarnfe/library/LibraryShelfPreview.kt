@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
@@ -28,7 +29,8 @@ private const val PREVIEW_SHELF_ITEMS = SHELF_NEIGHBORS * 2 + 1
  * shrinks to stay within [maxCardHeight] when one is given, and a theme passes its own [geometry],
  * whose item box is sized against [maxCardHeight] as the shelf height. [card] draws one item; without
  * it [art] sits on a card. With [focusFirst] the first item is the centered one and the rest wrap
- * round it, as the shelf shows a list focused on its first item.
+ * round it, as the shelf shows a list focused on its first item, at the theme's focus point when it
+ * has one, so decor placed under the focused item lines up with it.
  */
 @Composable
 internal fun <T : Any> LibraryShelfPreview(
@@ -41,9 +43,6 @@ internal fun <T : Any> LibraryShelfPreview(
     card: (@Composable (T?, LibraryShelfSlotCard) -> Unit)? = null,
     art: @Composable BoxScope.(T?) -> Unit,
 ) {
-    val window = if (focusFirst) previewShelfAroundFirst(items) else items.take(PREVIEW_SHELF_ITEMS)
-    val shown: List<T?> = window.ifEmpty { List(PREVIEW_SHELF_ITEMS) { null } }
-    val center = (shown.size - 1) / 2
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullWidth = maxWidth * geometry.widthFraction
         val aspect = if (maxCardHeight.isSpecified) {
@@ -54,10 +53,19 @@ internal fun <T : Any> LibraryShelfPreview(
         val cardWidth = if (maxCardHeight.isSpecified) minOf(fullWidth, maxCardHeight * aspect) else fullWidth
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val cardPx = with(LocalDensity.current) { cardWidth.toPx() }
+        val focusShiftPx = with(LocalDensity.current) {
+            (shelfCenterX(maxWidth.value, cardWidth.value, cardWidth.value / aspect, geometry.focusX).dp - maxWidth / 2).toPx()
+        }
+        val row = if (focusFirst && geometry.shelfClipsSides) {
+            val shown = geometry.withNeighborsThatFit(widthPx, cardPx, 0f, widthPx / 2 + focusShiftPx)
+            previewOffCenterRow(items, shown.neighborsBefore, shown.neighborsAfter)
+        } else {
+            previewCenteredRow(items, focusFirst)
+        }
+        val rowShiftPx = if (focusFirst && geometry.shelfClipsSides) focusShiftPx else 0f
         Box(Modifier.fillMaxWidth().height(cardWidth / aspect)) {
-            shown.forEachIndexed { index, item ->
-                val distance = index - center
-                val x = shelfSlotX(distance, widthPx, geometry, cardPx).roundToInt()
+            row.forEach { (item, distance) ->
+                val x = (rowShiftPx + shelfSlotX(distance, widthPx, geometry, cardPx)).roundToInt()
                 Box(
                     Modifier
                         .align(Alignment.Center)
@@ -82,6 +90,28 @@ internal fun <T : Any> LibraryShelfPreview(
             }
         }
     }
+}
+
+/** One preview card: its item, null for a placeholder, and its signed slots from the centered one. */
+internal data class PreviewShelfSlot<T>(val item: T?, val distance: Int)
+
+/** A row centered on the shelf's middle: placeholders when [items] is empty, the first item centered with [focusFirst]. */
+private fun <T : Any> previewCenteredRow(items: List<T>, focusFirst: Boolean): List<PreviewShelfSlot<T>> {
+    val window = if (focusFirst) previewShelfAroundFirst(items) else items.take(PREVIEW_SHELF_ITEMS)
+    val shown: List<T?> = window.ifEmpty { List(PREVIEW_SHELF_ITEMS) { null } }
+    val center = (shown.size - 1) / 2
+    return shown.mapIndexed { index, item -> PreviewShelfSlot(item, index - center) }
+}
+
+/**
+ * A row whose focus sits off the middle, focused on the first of [items] as the shelf is: [before]
+ * and [after] neighbors, each item on the side the shelf puts it. Placeholders when [items] is empty.
+ */
+internal fun <T : Any> previewOffCenterRow(items: List<T>, before: Int, after: Int): List<PreviewShelfSlot<T>> {
+    if (items.isEmpty()) return (-before..after).map { PreviewShelfSlot(null, it) }
+    return items.indices
+        .map { PreviewShelfSlot(items[it], shelfDistance(it, 0, items.size, before, after)) }
+        .filter { it.distance in -before..after }
 }
 
 /** Up to [PREVIEW_SHELF_ITEMS] of [items], the first one in the middle and the rest wrapping round it. */
