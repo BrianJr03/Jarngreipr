@@ -185,7 +185,10 @@ private fun JarnWhatsNewPanel(onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember(context) { context.jarnLauncherSettingsOrNull() }
     val notes by produceState<String?>(null, settings) {
-        value = settings?.whatsNew()?.let(::jarnPlainPatchNotes).orEmpty()
+        value = settings?.whatsNew()
+            ?.let { jarnWithWhatsNewHighlights(context, it) }
+            ?.let(::jarnPlainPatchNotes)
+            .orEmpty()
     }
     val title = stringResource(R.string.jarnfe_launcher_whats_new)
     val loaded = notes
