@@ -17,11 +17,20 @@ private const val ROOM_SLACK = 0.0005f
 /** A rough average glyph width of Jarn's UI font, in ems, for sizing fixed text. */
 private const val GLYPH_EM = 0.55f
 
-/** Glyph widths in ems for [textWidth], measured on the Thor. */
-private const val CAPITAL_EM = 0.62f
-private const val SMALL_EM = 0.5f
-private const val NARROW_EM = 0.3f
-private const val NARROW_GLYPHS = "ijlI"
+/** Glyph advances in ems for [textWidth], from Jarn's UI font (Roboto). */
+private const val CAPITAL_EM = 0.66f
+private const val SMALL_EM = 0.54f
+private const val THIN_EM = 0.25f
+private const val SLIM_EM = 0.34f
+private const val BROAD_EM = 0.88f
+private const val WIDE_EM = 0.76f
+private const val THIN_GLYPHS = "ijlI.,:;'!|"
+private const val SLIM_GLYPHS = "frt()-/\""
+private const val BROAD_GLYPHS = "mMW"
+private const val WIDE_GLYPHS = "w%@"
+
+/** Headroom on [textWidth], so a fixed label is never measured a hair short and cut. */
+private const val TEXT_WIDTH_HEADROOM = 1.03f
 
 /** Pictures at most this big are icons and other small decor rather than art. */
 private const val DECOR_MAX_AREA = 0.01f
@@ -121,18 +130,21 @@ internal fun wordsWidth(glyphs: Int, role: ThemeTextRole): Float =
     (glyphs * GLYPH_EM * roleFontDp(role) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
 
 /**
- * How wide [text] of [role] draws on its plate, as a fraction of the screen width, from rough
- * widths of Jarn's UI font: capitals, small letters and digits, and narrow marks and spaces.
+ * How wide [text] of [role] draws on its plate, as a fraction of the screen width, from the
+ * advances of Jarn's UI font glyph by glyph, at least one letter wide, with a little headroom.
  */
 internal fun textWidth(text: String, role: ThemeTextRole): Float {
-    val ems = text.sumOf { glyph ->
-        when {
-            glyph.isUpperCase() -> CAPITAL_EM
-            glyph in NARROW_GLYPHS || !glyph.isLetterOrDigit() -> NARROW_EM
-            else -> SMALL_EM
-        }.toDouble()
-    }.toFloat()
+    val ems = max(text.sumOf { glyphEm(it).toDouble() }.toFloat(), SMALL_EM) * TEXT_WIDTH_HEADROOM
     return (ems * roleFontDp(role) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
+}
+
+private fun glyphEm(glyph: Char): Float = when {
+    glyph in BROAD_GLYPHS -> BROAD_EM
+    glyph in WIDE_GLYPHS -> WIDE_EM
+    glyph in THIN_GLYPHS || glyph.isWhitespace() -> THIN_EM
+    glyph in SLIM_GLYPHS -> SLIM_EM
+    glyph.isUpperCase() -> CAPITAL_EM
+    else -> SMALL_EM
 }
 
 /** A layer with room to read, and the neighbors that gave it some. */
