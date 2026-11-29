@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** Scrolling past a row doesn't start a read; resting on it this long does. */
 internal const val ESDE_PREVIEW_DEBOUNCE_MS = 400L
@@ -26,6 +27,10 @@ internal class JarnEsdeFocusPreview(
     var shown by mutableStateOf<JarnThemeEntry?>(null)
         private set
 
+    /** The theme [shown] was read from, or null while the player's own layout shows. */
+    var shownTheme by mutableStateOf<EsdeThemeFolder?>(null)
+        private set
+
     /** The theme being read for the first time, for the preview's Loading line. */
     var loading by mutableStateOf<EsdeThemeFolder?>(null)
         private set
@@ -39,22 +44,32 @@ internal class JarnEsdeFocusPreview(
         job?.cancel()
         loading = null
         if (theme == null) {
-            job = scope.launch { shown = null }
+            job = scope.launch { show(null, null) }
             return
         }
         job = scope.launch {
             reads.cachedPreview(theme)?.let {
-                shown = it
+                show(theme, it)
                 return@launch
             }
             loading = theme
             try {
                 delay(debounceMs)
-                shown = reads.preview(theme)
+                val entry = reads.preview(theme)
+                show(theme.takeIf { entry != null }, entry)
             } finally {
                 if (loading === theme) loading = null
             }
         }
+    }
+
+    /** How well the shown theme fits, by [fits], or null while a theme is loading or none shows. */
+    fun shownFit(fits: Map<File, EsdeThemeFit>): EsdeThemeFit? =
+        if (loading != null) null else shownTheme?.let { fits[it.folder] }
+
+    private fun show(theme: EsdeThemeFolder?, entry: JarnThemeEntry?) {
+        shownTheme = theme
+        shown = entry
     }
 
     /** [theme] lost focus. Only clears when nothing else took it first. */
@@ -66,6 +81,11 @@ internal class JarnEsdeFocusPreview(
 /** The theme Import from ES-DE is reading for the live preview, by name, so the preview can say so. */
 internal object JarnEsdePreviewLoading {
     var name by mutableStateOf<String?>(null)
+}
+
+/** How well the theme in the live preview fits, for the preview's heading. Null hides it. */
+internal object JarnEsdePreviewFit {
+    var fit by mutableStateOf<EsdeThemeFit?>(null)
 }
 
 /** The reads for one Look, library and ES-DE settings, kept while the app runs so reopening the list is instant. */

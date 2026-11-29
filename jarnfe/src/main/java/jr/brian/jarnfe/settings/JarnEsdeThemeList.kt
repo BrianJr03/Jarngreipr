@@ -22,6 +22,7 @@ import jr.brian.jarnfe.look.jarnLookStoreOrNull
 import jr.brian.jarnfe.themes.EsdeImportStep
 import jr.brian.jarnfe.themes.EsdeThemeFit
 import jr.brian.jarnfe.themes.JarnEsdeFocusPreview
+import jr.brian.jarnfe.themes.JarnEsdePreviewFit
 import jr.brian.jarnfe.themes.JarnEsdePreviewLoading
 import jr.brian.jarnfe.themes.JarnEsdeThemeReads
 import jr.brian.jarnfe.themes.JarnEsdeThemeReadsCache
@@ -38,7 +39,7 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     val reads = rememberEsdeThemeReads(step.settings)
     val scope = rememberCoroutineScope()
     val preview = remember(reads) { JarnEsdeFocusPreview(reads, scope) }
-    EsdeFocusedThemePreview(preview)
+    EsdeFocusedThemePreview(preview, reads)
     LaunchedEffect(reads, step.themes) { reads.fitAll(step.themes) }
     step.themes.forEachIndexed { index, theme ->
         EsdeThemeRow(
@@ -71,16 +72,26 @@ private fun EsdeThemeRow(
     )
 }
 
-/** Shows the focused theme on both screens while this screen is in front, and names a first read in progress. */
+/** Shows the focused theme on both screens while this screen is in front, with how well it fits, and names a first read in progress. */
 @Composable
-private fun EsdeFocusedThemePreview(preview: JarnEsdeFocusPreview) {
+private fun EsdeFocusedThemePreview(preview: JarnEsdeFocusPreview, reads: JarnEsdeThemeReads) {
     val shown = preview.shown
     val choice = remember(shown) { shown?.let { JarnThemeChoice(it) } }
-    ThemePreviewEffect(choice.takeIf { LocalJarnScreenActive.current })
+    val active = LocalJarnScreenActive.current
+    ThemePreviewEffect(choice.takeIf { active })
+    EsdePreviewFitEffect(preview.shownFit(reads.fits).takeIf { active && choice != null })
     val loading = preview.loading?.name
     DisposableEffect(loading) {
         JarnEsdePreviewLoading.name = loading
         onDispose { if (JarnEsdePreviewLoading.name == loading) JarnEsdePreviewLoading.name = null }
+    }
+}
+
+@Composable
+private fun EsdePreviewFitEffect(fit: EsdeThemeFit?) {
+    DisposableEffect(fit) {
+        JarnEsdePreviewFit.fit = fit
+        onDispose { if (JarnEsdePreviewFit.fit == fit) JarnEsdePreviewFit.fit = null }
     }
 }
 

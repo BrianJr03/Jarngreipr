@@ -5,6 +5,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -72,6 +73,16 @@ internal fun EsdeThemeFitBadge(level: EsdeFitLevel, modifier: Modifier = Modifie
     ) {
         EsdeThemeFitIcon(level)
         JarnText(stringResource(level.word), JarnTheme.type.captionStrong, level.color(), maxLines = 1)
+    }
+}
+
+/** The badge with the "came over" line under it, right-aligned, for the top-screen preview's heading. */
+@Composable
+internal fun EsdeThemeFitSummary(fit: EsdeThemeFit, modifier: Modifier = Modifier) {
+    val level = fit.level ?: return
+    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
+        EsdeThemeFitBadge(level)
+        fit.supportingText()?.let { JarnText(it, JarnTheme.type.caption, JarnTheme.colors.textMid, maxLines = 1) }
     }
 }
 
