@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,48 +14,44 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import coil.compose.AsyncImage
-import jr.brian.core.model.theme.ThemeSystemArt
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.stillImageBuilder
-import jr.brian.jarnfe.themekit.themeFile
 import jr.brian.jarnfe.themes.JarnThemeEntry
+import jr.brian.jarnfe.themes.JarnThemeOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 internal const val ESDE_THUMBNAIL_TAG = "esde_theme_thumbnail_"
 private const val BACKGROUND_DECODE_PX = 480
 private const val LOGO_DECODE_PX = 320
 
-/** One system as an imported theme draws it: its background and its logo, from the theme's own files. */
-internal data class EsdeThumbnailArt(val background: String?, val logo: String?)
-
 /**
- * The system an imported theme's card shows: the first of [preferred] (the player's systems) the
- * theme has both a background and a logo for, then any of the theme's systems with both, then
- * whatever the theme has. Null when it has no per-system files.
+ * Every ES-DE card's picture by theme id, all showing the same system. Files a theme uses for every
+ * system alike are left out, which takes reading them, so the cards show their sketch until then.
  */
-internal fun esdeThumbnailArt(art: Map<String, ThemeSystemArt>, themeDir: File?, preferred: List<String>): EsdeThumbnailArt? {
-    val files = art.mapValues { (_, system) ->
-        EsdeThumbnailArt(system.background?.let { themeFile(themeDir, it) }, system.logo?.let { themeFile(themeDir, it) })
-    }.filterValues { it.background != null || it.logo != null }
-    val complete = files.filterValues { it.background != null && it.logo != null }
-    return preferred.firstNotNullOfOrNull { complete[it] }
-        ?: complete.values.firstOrNull()
-        ?: preferred.firstNotNullOfOrNull { files[it] }
-        ?: files.values.firstOrNull()
+@Composable
+internal fun rememberEsdeCardArts(options: List<JarnThemeOption>): State<Map<String, EsdeThumbnailArt>> {
+    val entries = options.map { it.entry }
+    val library = JarnLibrary.state.systems.items
+    return produceState(emptyMap(), entries, library) {
+        value = withContext(Dispatchers.IO) {
+            val themes = entries.map { entry ->
+                val art = entry.esdeThemeArt()
+                art.withoutFiles(genericFiles(art.files, { File(it).length() }, { runCatching { File(it).readBytes() }.getOrNull() }))
+            }
+            esdeCardArts(themes, library)
+        }
+    }
 }
 
 /**
- * An imported ES-DE theme's card picture: one of its systems as the theme draws it. The layout
- * sketch stays underneath, so a theme without per-system files, or one whose files fail, still
- * shows something.
+ * An imported ES-DE theme's card picture: [art] as the theme draws it. The layout sketch stays
+ * underneath, so a theme with no art, or one whose files fail, still shows something.
  */
 @Composable
-internal fun JarnEsdeThemeThumbnail(entry: JarnThemeEntry, modifier: Modifier = Modifier) {
-    val systems = JarnLibrary.state.systems.items
-    val art = remember(entry.theme.spec.systemArt, entry.themeDir, systems) {
-        esdeThumbnailArt(entry.theme.spec.systemArt, entry.themeDir, systems.map { it.id })
-    }
+internal fun JarnEsdeThemeThumbnail(entry: JarnThemeEntry, art: EsdeThumbnailArt?, modifier: Modifier = Modifier) {
     val tag = if (art != null) Modifier.testTag(ESDE_THUMBNAIL_TAG + entry.id) else Modifier
     Box(modifier.fillMaxSize().clip(JarnTheme.radius.smShape).then(tag)) {
         JarnThemeSketch(entry)

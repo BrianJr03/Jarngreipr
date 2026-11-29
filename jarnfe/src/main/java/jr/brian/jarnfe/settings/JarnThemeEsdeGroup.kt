@@ -50,14 +50,25 @@ private fun JarnThemeEsdeGroup(
     onFocusChanged: (key: String, isFocused: Boolean) -> Unit,
 ) {
     if (options.isEmpty()) return
+    val allOwnColors = esdeGroupSaysOwnColors(options)
     JarnExpanderRow(
         label = stringResource(R.string.jarnfe_theme_esde_group, options.size),
         expanded = open,
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
         supporting = stringResource(
-            if (options.any { it.entry.ownColors }) R.string.jarnfe_theme_esde_group_hint_own_colors else R.string.jarnfe_theme_esde_group_hint,
+            if (allOwnColors) R.string.jarnfe_theme_esde_group_hint_own_colors else R.string.jarnfe_theme_esde_group_hint,
         ),
     )
-    if (open) JarnThemeCardGrid(options, focus, onPick, onFocusChanged)
+    if (open) {
+        val arts by rememberEsdeCardArts(options)
+        JarnThemeCardGrid(options, focus, onPick, onFocusChanged, EsdeCardLook(arts, allOwnColors))
+    }
 }
+
+/** What the ES-DE cards share: each one's picture by theme id, and whether the header names their own colors. */
+internal data class EsdeCardLook(val arts: Map<String, EsdeThumbnailArt> = emptyMap(), val headerSaysOwnColors: Boolean = false)
+
+/** The header names own colors only when every card has them, so no card can say otherwise. */
+internal fun esdeGroupSaysOwnColors(options: List<JarnThemeOption>): Boolean =
+    options.isNotEmpty() && options.all { it.entry.ownColors }

@@ -84,10 +84,12 @@ internal fun JarnThemeCardGrid(
     focus: JarnThemeCardFocus,
     onPick: (JarnThemeOption) -> Unit,
     onFocusChanged: (key: String, isFocused: Boolean) -> Unit,
+    esde: EsdeCardLook = EsdeCardLook(),
 ) {
     JarnChoiceGrid(options) { option, cellModifier ->
         JarnThemeCard(
             option = option,
+            esde = esde,
             onClick = { onPick(option) },
             modifier = cellModifier
                 .focusRequester(focus.requester(option.key))
@@ -97,23 +99,23 @@ internal fun JarnThemeCardGrid(
 }
 
 /**
- * An ES-DE import shows the theme itself and up to two lines of its name. Its group header says
- * once that these have their own colors, so the card leaves that note out.
+ * An ES-DE import shows the theme itself and up to two lines of its name. When its group header
+ * already says they all have their own colors, the card leaves that note out.
  */
 @Composable
-private fun JarnThemeCard(option: JarnThemeOption, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun JarnThemeCard(option: JarnThemeOption, esde: EsdeCardLook, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val entry = option.entry
     JarnChoiceCard(
         name = entry.displayName(),
         chosen = option.chosen,
         onClick = onClick,
         modifier = modifier,
-        supporting = stringResource(entry.blurb).takeUnless { entry.fromEsde && entry.ownColors },
+        supporting = entry.cardBlurb(esde.headerSaysOwnColors)?.let { stringResource(it) },
         supportingLines = THEME_BLURB_LINES,
         nameLines = if (entry.fromEsde) ESDE_NAME_LINES else 1,
         height = ThemeCardHeight,
     ) {
-        if (entry.fromEsde) JarnEsdeThemeThumbnail(entry) else JarnThemeSketch(entry)
+        if (entry.fromEsde) JarnEsdeThemeThumbnail(entry, esde.arts[entry.id]) else JarnThemeSketch(entry)
     }
 }
 
@@ -136,13 +138,18 @@ private fun LiveThemePreview(focused: JarnThemeChoice?) {
 @Composable
 internal fun JarnThemeEntry.displayName(): String = nameRes?.let { stringResource(it) } ?: theme.spec.meta.name
 
-/** A layout with its own colors always says so, since picking it turns Command Panel matching off. */
-@get:StringRes
-private val JarnThemeEntry.blurb: Int
-    get() = when {
-        ownColors -> R.string.jarnfe_theme_own_colors_blurb
-        else -> blurbRes ?: R.string.jarnfe_theme_follows_look_blurb
-    }
+/**
+ * A layout with its own colors says so, since picking it turns Command Panel matching off, unless
+ * it's an ES-DE card whose group header already said it ([headerSaysOwnColors]). An ES-DE card
+ * keeps the line short.
+ */
+@StringRes
+internal fun JarnThemeEntry.cardBlurb(headerSaysOwnColors: Boolean): Int? = when {
+    fromEsde && ownColors && headerSaysOwnColors -> null
+    fromEsde && ownColors -> R.string.jarnfe_theme_own_colors_short
+    ownColors -> R.string.jarnfe_theme_own_colors_blurb
+    else -> blurbRes ?: R.string.jarnfe_theme_follows_look_blurb
+}
 
 @get:StringRes
 private val ThemeView.overrideLabelRes: Int

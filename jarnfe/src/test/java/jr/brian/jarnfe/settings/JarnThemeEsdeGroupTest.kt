@@ -18,7 +18,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
 import jr.brian.core.model.theme.ThemeSystemArt
 import jr.brian.core.ui.theme.JarnTheme
@@ -189,8 +189,30 @@ class JarnThemeEsdeGroupTest {
         rule.onNodeWithText("From ES-DE (1)").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("shinretro (Revisited) by Jarn").assertExists()
-        rule.onNodeWithTag(ESDE_THUMBNAIL_TAG + "shinretro", useUnmergedTree = true).assertExists()
+        rule.waitUntil(WAIT_MS) {
+            rule.onAllNodesWithTag(ESDE_THUMBNAIL_TAG + "shinretro", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText(string(R.string.jarnfe_theme_own_colors_short)).assertDoesNotExist()
         rule.onNodeWithText(string(R.string.jarnfe_theme_own_colors_blurb)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a mixed group keeps the color note on each card and none in the header`() {
+        val list = mutableStateListOf(
+            option("cathode", "Cathode", fromEsde = true, ownColors = true),
+            option("coinops", "Coinops", fromEsde = true),
+        )
+        show(list)
+        rule.onNodeWithText(string(R.string.jarnfe_theme_esde_group_hint)).assertExists()
+        rule.onNodeWithText(string(R.string.jarnfe_theme_esde_group_hint_own_colors)).assertDoesNotExist()
+        rule.onNodeWithText("From ES-DE (2)").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(string(R.string.jarnfe_theme_own_colors_short)).assertExists()
+        rule.onNodeWithText(string(R.string.jarnfe_theme_follows_look_blurb)).assertExists()
+    }
+
+    private companion object {
+        const val WAIT_MS = 5_000L
     }
 
     private fun string(id: Int) = ApplicationProvider.getApplicationContext<Application>().getString(id)
