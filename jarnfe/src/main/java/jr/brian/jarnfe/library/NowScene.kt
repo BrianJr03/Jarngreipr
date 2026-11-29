@@ -75,10 +75,11 @@ private fun BoxScope.NowSceneArt(selection: LibrarySelection, systemNow: JarnSys
         is LibrarySelection.Game -> nowGamePaths(selection.game, rememberNowSceneArt(selection.game))
     }
     NowRevealWhen(target != null)
-    val paths = rememberHeldPaths(target)
+    val item = nowSceneArtItem(selection)
+    val paths = rememberHeldPaths(target, item)
     val wall = rememberHeldWall(systemNow).takeIf { nowShowsWall(selection, showsBackground) }
     Box(Modifier.matchParentSize().nowVideoBackdrop(backdrop.blurred)) {
-        LibraryHeldArt(paths) {
+        LibraryHeldArt(paths, item = item) {
             wall?.let { LibraryCoverWall(it.systemId, it.covers, Modifier.matchParentSize()) }
         }
     }
@@ -91,13 +92,23 @@ internal fun nowShowsWall(selection: LibrarySelection, showsSystemBackground: Bo
     is LibrarySelection.Game -> true
 }
 
+/**
+ * Whose art the scene shows: a game's own, or null for system and other art, which may hold across
+ * into the next view until its art is ready. A game's art never holds into anything else.
+ */
+internal fun nowSceneArtItem(selection: LibrarySelection): String? =
+    (selection as? LibrarySelection.Game)?.focusKey()
+
+/** [target], or while it is still loading, the last paths when they may stand in for [item]. */
 @Composable
-private fun rememberHeldPaths(target: List<String>?): List<String> {
-    var held by remember { mutableStateOf(emptyList<String>()) }
-    val paths = target ?: held
-    SideEffect { held = paths }
+private fun rememberHeldPaths(target: List<String>?, item: String?): List<String>? {
+    var held by remember { mutableStateOf<NowHeldPaths?>(null) }
+    val paths = target ?: held?.takeIf { it.item == null || it.item == item }?.paths
+    SideEffect { if (paths != null) held = NowHeldPaths(item, paths) }
     return paths
 }
+
+private class NowHeldPaths(val item: String?, val paths: List<String>)
 
 @Composable
 private fun rememberHeldWall(now: JarnSystemNow?): NowWall? {

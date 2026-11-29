@@ -36,7 +36,12 @@ internal fun interface HeldArtDecoder {
     suspend fun decode(path: String, size: IntSize): ImageBitmap?
 }
 
-/** Keeps the current image until the next is decoded, then fades one out as the other fades in. */
+/**
+ * Keeps the current image until the next is decoded, then fades one out as the other fades in.
+ * That hold only runs within one item: when the item changes, its image goes at once and the next
+ * item's fades in from nothing, so one game's art never shows for another. A null item is shared
+ * art, such as a system's, which may hold until the next item's art is ready.
+ */
 @Stable
 internal class HeldArtState {
     var shown by mutableStateOf<HeldImage?>(null)
@@ -47,70 +52,103 @@ internal class HeldArtState {
         private set
     var settledPaths by mutableStateOf<List<String>?>(null)
         private set
+    private var item by mutableStateOf<Any?>(NoItem)
     val reveal = Animatable(1f)
 
-    /** The first path that decodes wins. If none does, the image fades to the fallback. */
+    /** Whether what this holds may still show for [next], before [moveTo] has run for it. */
+    fun holdsFor(next: Any?): Boolean = item == next || item == null
+
+    /**
+     * The first path that decodes wins. If none does, the image fades to the fallback. Null [paths]
+     * means [next]'s art is still being looked up, so nothing of another item shows meanwhile.
+     */
     suspend fun moveTo(
-        paths: List<String>,
+        paths: List<String>?,
         fade: AnimationSpec<Float>,
+        next: Any? = paths,
         decode: suspend (String) -> ImageBitmap?,
     ) {
+        if (!holdsFor(next)) leaveItem()
+        item = next
+        if (paths == null) return
         val current = shown
         if (current != null && paths.firstOrNull() == current.path) {
             settledPaths = paths
             return finishFade(fade)
         }
-        val next = paths.firstNotNullOfOrNull { path -> decode(path)?.let { HeldImage(path, it) } }
+        val decoded = paths.firstNotNullOfOrNull { path -> decode(path)?.let { HeldImage(path, it) } }
         isSettled = true
         settledPaths = paths
-        if (next?.path == current?.path) return finishFade(fade)
+        if (decoded?.path == current?.path) return finishFade(fade)
         outgoing = current ?: outgoing
-        shown = next
+        shown = decoded
         reveal.snapTo(0f)
         finishFade(fade)
+    }
+
+    private suspend fun leaveItem() {
+        shown = null
+        outgoing = null
+        isSettled = false
+        settledPaths = null
+        reveal.snapTo(0f)
     }
 
     private suspend fun finishFade(fade: AnimationSpec<Float>) {
         reveal.animateTo(1f, fade)
         outgoing = null
     }
+
+    private object NoItem
 }
 
 /**
- * Art that never flashes: nothing changes until the next image is ready. [paths] are tried in
- * order and decoded at this box's size. [fallback] shows only once no path could be decoded.
+ * Art that never flashes: nothing changes until the next image is ready, and another [item]'s art
+ * never stands in while this one's loads. [paths] are tried in order and decoded at this box's
+ * size; null means they are still being looked up. [fallback] shows only once no path could be decoded.
  */
 @Composable
 internal fun BoxScope.LibraryHeldArt(
-    paths: List<String>,
+    paths: List<String>?,
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
     canLoad: Boolean = rememberJarnArtCanLoad(),
     decoder: HeldArtDecoder = rememberHeldArtDecoder(),
+    item: Any? = paths,
     fallback: @Composable BoxScope.() -> Unit = {},
 ) {
     val state = remember { HeldArtState() }
     var size by remember { mutableStateOf<IntSize?>(null) }
     val fade = JarnTheme.motion.panel.spec<Float>()
-    NowRevealWhen(state.settledPaths == paths)
-    LaunchedEffect(paths, size != null, canLoad) {
+    NowRevealWhen(paths != null && state.settledPaths == paths)
+    LaunchedEffect(paths, item, size != null, canLoad) {
         val target = size
-        if (canLoad && target != null) state.moveTo(paths, fade) { decoder.decode(it, target) }
+        if (canLoad && target != null) state.moveTo(paths, fade, item) { decoder.decode(it, target) }
     }
     Box(
         Modifier
             .matchParentSize()
             .onSizeChanged { if (it.width > 0 && it.height > 0) size = it },
     ) {
-        state.outgoing?.let {
-            HeldImageLayer(it, contentScale, alignment, Modifier.graphicsLayer { alpha = 1f - state.reveal.value })
-        }
-        val shown = state.shown
-        if (shown != null) {
-            HeldImageLayer(shown, contentScale, alignment, Modifier.graphicsLayer { alpha = state.reveal.value })
-        } else if (state.isSettled) {
-            Box(Modifier.matchParentSize().graphicsLayer { alpha = state.reveal.value }) { fallback() }
-        }
+        if (state.holdsFor(item)) HeldArtLayers(state, contentScale, alignment, fallback)
+    }
+}
+
+@Composable
+private fun BoxScope.HeldArtLayers(
+    state: HeldArtState,
+    contentScale: ContentScale,
+    alignment: Alignment,
+    fallback: @Composable BoxScope.() -> Unit,
+) {
+    state.outgoing?.let {
+        HeldImageLayer(it, contentScale, alignment, Modifier.graphicsLayer { alpha = 1f - state.reveal.value })
+    }
+    val shown = state.shown
+    if (shown != null) {
+        HeldImageLayer(shown, contentScale, alignment, Modifier.graphicsLayer { alpha = state.reveal.value })
+    } else if (state.isSettled) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = state.reveal.value }) { fallback() }
     }
 }
 
@@ -120,7 +158,7 @@ internal fun BoxScope.LibraryHeldDeckArt(game: JarnLibraryGame) {
     val paths = remember(game.deckArtPath, game.artPath) {
         listOfNotNull(game.deckArtPath, game.artPath).filter { it.isNotBlank() }.distinct()
     }
-    LibraryHeldArt(paths, contentScale = ContentScale.Fit) {
+    LibraryHeldArt(paths, contentScale = ContentScale.Fit, item = game.id) {
         JarnArtPlaceholder(game.title, Modifier.matchParentSize())
     }
 }

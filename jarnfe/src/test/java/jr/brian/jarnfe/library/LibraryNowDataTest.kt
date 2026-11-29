@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -81,18 +82,66 @@ class LibraryNowDataTest {
     }
 
     @Test
-    fun `held art keeps the old image until the next decodes`() = runTest(UnconfinedTestDispatcher() + InstantFrames) {
+    fun `held art keeps the old image until the next decodes within one item`() = runTest(UnconfinedTestDispatcher() + InstantFrames) {
         val state = HeldArtState()
         val first = FakeBitmap()
         val second = FakeBitmap()
-        state.moveTo(listOf("one"), snap()) { first }
+        state.moveTo(listOf("one"), snap(), next = "game:a") { first }
         val pending = CompletableDeferred<ImageBitmap?>()
-        val job = launch { state.moveTo(listOf("two"), snap()) { pending.await() } }
+        val job = launch { state.moveTo(listOf("two"), snap(), next = "game:a") { pending.await() } }
         assertEquals("one", state.shown?.path)
         pending.complete(second)
         job.join()
         assertEquals("two", state.shown?.path)
         assertNull(state.outgoing)
+    }
+
+    @Test
+    fun `another game's art goes at once and the next fades in from nothing`() = runTest(UnconfinedTestDispatcher() + InstantFrames) {
+        val state = HeldArtState()
+        state.moveTo(listOf("a.png"), snap(), next = "game:a") { FakeBitmap() }
+        assertTrue(state.holdsFor("game:a"))
+        assertFalse(state.holdsFor("game:b"))
+        val pending = CompletableDeferred<ImageBitmap?>()
+        val job = launch { state.moveTo(listOf("b.png"), snap(), next = "game:b") { pending.await() } }
+        assertNull(state.shown)
+        assertNull(state.outgoing)
+        assertFalse(state.isSettled)
+        pending.complete(FakeBitmap())
+        job.join()
+        assertEquals("b.png", state.shown?.path)
+        assertNull(state.outgoing)
+    }
+
+    @Test
+    fun `while the next game's paths load nothing shows`() = runTest(UnconfinedTestDispatcher() + InstantFrames) {
+        val state = HeldArtState()
+        state.moveTo(listOf("a.png"), snap(), next = "game:a") { FakeBitmap() }
+        state.moveTo(null, snap(), next = "game:b") { FakeBitmap() }
+        assertNull(state.shown)
+        assertFalse(state.isSettled)
+        assertNull(state.settledPaths)
+    }
+
+    @Test
+    fun `shared art holds into a game until its art is ready`() = runTest(UnconfinedTestDispatcher() + InstantFrames) {
+        val state = HeldArtState()
+        state.moveTo(listOf("snes.png"), snap(), next = null) { FakeBitmap() }
+        assertTrue(state.holdsFor("game:a"))
+        val pending = CompletableDeferred<ImageBitmap?>()
+        val job = launch { state.moveTo(listOf("a.png"), snap(), next = "game:a") { pending.await() } }
+        assertEquals("snes.png", state.shown?.path)
+        pending.complete(FakeBitmap())
+        job.join()
+        assertEquals("a.png", state.shown?.path)
+        assertFalse(state.holdsFor(null))
+    }
+
+    @Test
+    fun `only a game's scene art is its own`() {
+        val game = JarnLibraryGame(id = "g", systemId = "s", title = "Lantern Reach")
+        assertEquals("game:g", nowSceneArtItem(LibrarySelection.Game(game)))
+        assertNull(nowSceneArtItem(LibrarySelection.None))
     }
 
     @Test
@@ -114,8 +163,8 @@ class LibraryNowDataTest {
             decodes++
             FakeBitmap()
         }
-        state.moveTo(listOf("one"), snap(), decode)
-        state.moveTo(listOf("one"), snap(), decode)
+        state.moveTo(listOf("one"), snap(), decode = decode)
+        state.moveTo(listOf("one"), snap(), decode = decode)
         assertEquals(1, decodes)
     }
 

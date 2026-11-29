@@ -24,8 +24,9 @@ internal fun rememberSettledThemeFocus(focus: FocusedItem): FocusedItem =
     rememberSettled(focus, THEME_MEDIA_DEBOUNCE_MILLIS, keyOf = { it.focusKey() })
 
 /**
- * The settled game's media by kind. Read once per view and shared by every layer. Empty while a
- * game is up, for a system, or before the library answers. Kinds a preview hides
+ * The settled game's media by kind. Read once per view and shared by every layer. Empty for a
+ * system, while a game is up, or with no library. [ThemeFocusMedia.gameId] names the game once
+ * that is known, so it is unset only while the library has yet to answer. Kinds a preview hides
  * ([LocalThemeHiddenMedia]) are left out.
  */
 @Composable
@@ -36,7 +37,11 @@ internal fun rememberThemeFocusMedia(settled: FocusedItem): ThemeFocusMedia {
     val gameId = settled.game?.id
     val media by produceState(ThemeFocusMedia(), library, gameId, canLoad) {
         value = ThemeFocusMedia()
-        if (library == null || gameId == null || !canLoad) return@produceState
+        if (gameId == null) return@produceState
+        if (library == null || !canLoad) {
+            value = ThemeFocusMedia(gameId)
+            return@produceState
+        }
         library.themeArt(gameId).collect { art ->
             value = ThemeFocusMedia(gameId, art.slots.mapValues { it.value.path })
         }

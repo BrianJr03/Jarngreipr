@@ -103,8 +103,9 @@ internal fun BoxScope.NowSceneVideo(
 }
 
 /**
- * One player at most, made [NOW_VIDEO_START_DELAY_MILLIS] after [path] rests. A closed gate or a
- * launch releases it at once; a game change or a covering sheet fades it out first.
+ * One player at most, made [NOW_VIDEO_START_DELAY_MILLIS] after [path] rests. A closed gate, a
+ * launch or a game change releases it at once, so the previous game's clip never shows for the
+ * next; a covering sheet fades it out first.
  */
 @Composable
 internal fun BoxScope.NowGameVideo(
@@ -115,6 +116,19 @@ internal fun BoxScope.NowGameVideo(
     muted: Boolean,
     crop: Boolean = false,
     backdrop: NowVideoBackdrop? = null,
+) {
+    key(gameId) { NowGameVideoFor(gameId, path, canPlay, videos, muted, crop, backdrop) }
+}
+
+@Composable
+private fun BoxScope.NowGameVideoFor(
+    gameId: String,
+    path: String?,
+    canPlay: Boolean,
+    videos: JarnGameVideos,
+    muted: Boolean,
+    crop: Boolean,
+    backdrop: NowVideoBackdrop?,
 ) {
     val heldByLaunch = rememberHeldByLaunch(gameId, canPlay)
     if (!canPlay || heldByLaunch) return

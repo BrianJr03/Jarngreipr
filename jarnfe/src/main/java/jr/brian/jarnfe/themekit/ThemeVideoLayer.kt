@@ -27,8 +27,8 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun ThemeVideoLayer(layer: ThemeLayer.Video, decor: ThemeDecorFocus, decodeCap: ThemePxSize?) {
-    val fallbacks = resolveThemePictures(layer.pictures, decor.settled, decor.media, decor.themeDir)
-    val game = rememberDelayedGame(decor.settled.game, layer.delayMs.toLong())
+    val fallbacks = resolveThemePictures(decor.currentSources { layer.pictures }, decor.settled, decor.media, decor.themeDir)
+    val game = rememberDelayedGame(decor.currentGame, layer.delayMs.toLong())
     val display = rememberJarnDisplay()
     val preview = remember(display, layer.audio, layer.fit) {
         display.nowVideoPreview().let { it.copy(muted = it.muted || !layer.audio, crop = layer.fit != ThemeFit.Fit) }
