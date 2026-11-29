@@ -50,7 +50,7 @@ internal fun List<ThemeLayer>.withLabelsBesideValues(view: EsdeView, report: Esd
         val value = out.filter { it.isValue() && it !is ThemeLayer.Rating && !it.inSlot && it.rect.sharesRowWith(label.rect) }
             .filter { gapBetween(it.rect, label.rect) <= LABEL_GAP && label.rect.left() <= it.rect.left() }
             .minByOrNull { abs(it.rect.left() - label.rect.left()) } ?: return@forEach
-        val words = wordsWidth(text.length, label.style)
+        val words = textWidth(text, label.style)
         val labelLeft = when (label.align) {
             ThemeAlign.Start -> label.rect.left()
             ThemeAlign.End -> label.rect.left() + label.rect.width - words

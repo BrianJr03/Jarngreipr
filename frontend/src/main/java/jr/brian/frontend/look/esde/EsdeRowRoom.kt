@@ -22,6 +22,9 @@ private const val MAX_ROW_WIDTH = 0.4f
 /** A value is at least this many characters wide on its plate, so "1999" and "1-4" never end in "...". */
 internal const val MIN_VALUE_GLYPHS = 5
 
+/** Rating stars Jarn draws, side by side, each as wide as it is tall. */
+private const val STAR_COUNT = 5
+
 /** Text whose tops are this close sits on one row, as a stack draws it. */
 private const val SAME_TOP = 0.01f
 
@@ -29,8 +32,8 @@ private const val SAME_TOP = 0.01f
  * ES-DE sizes a value's box for the theme's small font; Jarn's plated text needs more. A one-line
  * value grows along its row into free room, the way its alignment reads (right for start, left
  * for end, both ways for center), and stops at the next thing on that row. A value whose box
- * reaches into the next value, or into a fixed label on its row, is cut to end where that one
- * starts. A value narrower than a few characters also takes room on its other side, and when
+ * reaches into the next value, or into the words of a fixed label on its row, is cut to end
+ * where that one starts. A value narrower than a few characters also takes room on its other side, and when
  * that isn't enough it pushes the next value along instead of being cut.
  */
 internal fun ViewSpec.withRowRoom(view: EsdeView, report: EsdeReportBuilder): ViewSpec {
@@ -53,6 +56,36 @@ internal fun ViewSpec.withRowRoom(view: EsdeView, report: EsdeReportBuilder): Vi
     return if (changed) copy(layers = out) else this
 }
 
+/**
+ * Rating stars draw as wide as five stars their box's height, which on Jarn's taller rows reaches
+ * past where the theme's smaller stars end. A value on the stars' row that starts over them moves
+ * along to where they end, keeping its own end.
+ */
+internal fun ViewSpec.withValuesClearOfStars(view: EsdeView, report: EsdeReportBuilder): ViewSpec {
+    val ratings = layers.filterIsInstance<ThemeLayer.Rating>()
+    if (ratings.isEmpty()) return this
+    var changed = false
+    val cleared = layers.map { layer ->
+        if (!layer.isValue() || layer is ThemeLayer.Rating) return@map layer
+        val left = layer.rect.left()
+        val end = ratings.filter { abs(it.rect.top() - layer.rect.top()) <= SAME_TOP && it.rect.left() <= left }
+            .map { it.rect.left() + starsWidth(it.rect.height) }
+            .filter { it > left }
+            .maxOrNull() ?: return@map layer
+        val moved = layer.movedAlongTo(end + ROW_GAP) ?: return@map layer
+        report.adjusted(view, layer.elementKey(), EsdeTranslationNote.TextRoomShared)
+        changed = true
+        moved
+    }
+    return if (changed) copy(layers = cleared) else this
+}
+
+/** How wide five stars draw on their plate in a box [height] tall, as a fraction of the screen width. */
+private fun starsWidth(height: Float): Float {
+    val starDp = (height * ESDE_REFERENCE_STAGE_DP - TEXT_PLATE_HEIGHT_DP).coerceAtLeast(0f)
+    return (STAR_COUNT * starDp + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
+}
+
 private fun ThemeLayer.growsAlongRow(): Boolean =
     ((this is ThemeLayer.Text && content !is ThemeText.Static && maxLines == 1) || this is ThemeLayer.Date) && !isDecorText() && !inSlot
 
@@ -63,12 +96,14 @@ private fun ThemeLayer.roomAlongRow(others: List<ThemeLayer>, primary: ThemeRect
     val left = rect.left()
     val right = left + rect.width
     val onRow = others.filter { verticalOverlap(it.rect, rect) > 0f && !it.isDecorText() && it.stopsRowOf(this) }
-    val stops = onRow.map { it.rect } + listOf(primary).filter { verticalOverlap(it, rect) > 0f && !it.overlapsBox(rect) }
+    val primaryStop = listOf(primary).filter { verticalOverlap(it, rect) > 0f && !it.overlapsBox(rect) }
+    val stops = onRow.map { it.rect } + primaryStop
     val reached = onRow.filter { it.rect.left() > left + ROW_GAP && it.rect.left() < right }
     val next = (reached.filter { it.isValue() } + reached.filter { it.isFixedText() && abs(it.rect.top() - rect.top()) <= SAME_TOP })
         .minByOrNull { it.rect.left() }
-    val rightLimit = next?.rect?.left()?.minus(ROW_GAP) ?: stops.filter { it.left() >= right - ROW_GAP }
-        .minOfOrNull { it.left() - ROW_GAP }.let { min(it ?: 1f, 1f - EDGE_MARGIN) }.coerceAtLeast(right)
+    val ahead = onRow.filter { it.rect.left() >= right - ROW_GAP }.map { it.rowStop() } +
+        primaryStop.filter { it.left() >= right - ROW_GAP }.map { it.left() - ROW_GAP }
+    val rightLimit = next?.rowStop() ?: ahead.minOrNull().let { min(it ?: 1f, 1f - EDGE_MARGIN) }.coerceAtLeast(right)
     val leftLimit = stops.filter { it.left() + it.width <= left + ROW_GAP }
         .maxOfOrNull { it.left() + it.width + ROW_GAP }.let { max(it ?: 0f, EDGE_MARGIN) }.coerceAtMost(left)
     var newLeft = left
@@ -102,6 +137,20 @@ private fun ThemeLayer.movedAlongTo(newLeft: Float): ThemeLayer? {
     val right = rect.left() + rect.width
     if (right - newLeft < wordsWidth(MIN_VALUE_GLYPHS, textRole)) return null
     return withRect(rect.placed(newLeft, rect.top(), right - newLeft, rect.height))
+}
+
+/**
+ * Where a value growing toward this one stops: just before a value's box, or right at the plate
+ * of a fixed label's words, which sit at its alignment and whose plate keeps the two apart.
+ */
+private fun ThemeLayer.rowStop(): Float {
+    val text = ((this as? ThemeLayer.Text)?.content as? ThemeText.Static)?.text?.trim() ?: return rect.left() - ROW_GAP
+    val words = min(textWidth(text, textRole), rect.width)
+    return when (textAlign) {
+        ThemeAlign.Start -> rect.left()
+        ThemeAlign.Center -> rect.left() + (rect.width - words) / 2f
+        ThemeAlign.End -> rect.left() + rect.width - words
+    }
 }
 
 private fun ThemeLayer.isFixedText(): Boolean = this is ThemeLayer.Text && content is ThemeText.Static
