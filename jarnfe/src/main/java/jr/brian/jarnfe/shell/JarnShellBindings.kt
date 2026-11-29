@@ -22,8 +22,9 @@ import jr.brian.jarnfe.session.StageRoute
 import jr.brian.jarnfe.systems.JarnSystems
 
 /**
- * Back is bound here without a label so every press goes through the session's one-layer rule,
- * and the root stays silent. Screens add the visible hint only when Back can do something.
+ * Back is bound here without a label so every press goes through the session's one-layer rule.
+ * At the root it runs [onBackAtRoot], and a press with nothing to do there stays silent, with no
+ * haptic. Screens add the visible hint only when Back can do something.
  *
  * Shell tab switching lives here too, so a press is resolved to the top or bottom screen when it
  * lands, whichever role is there and whichever screen has the controller.
@@ -37,12 +38,13 @@ internal fun jarnGlobalBindings(
     onScreenTab: ((JarnShoulderPair, Int) -> Unit)? = null,
     deckMissing: Boolean = false,
     onBackAtRoot: (() -> Unit)? = null,
+    backAtRootActs: () -> Boolean = { onBackAtRoot != null },
 ): JarnBindings = jarnBindings {
     val switchLabel = if (deckMissing) R.string.jarnfe_hint_restore_bottom else R.string.jarnfe_hint_switch_screen
     on(JarnAction.SwitchScreen, switchLabel) {
         session.update { switchActiveScreen() }
     }
-    on(JarnAction.Back) {
+    on(JarnAction.Back, acts = { session.state.canGoBack || backAtRootActs() }) {
         if (session.state.canGoBack) session.update { back() } else onBackAtRoot?.invoke()
     }
     onSearch?.let { on(JarnAction.Search, R.string.jarnfe_hint_search, onPress = it) }

@@ -77,6 +77,7 @@ internal fun JarnShellRoot(screen: JarnScreen) {
                     JarnEsdeImportNoticeHost(screen)
                     JarnEsdeThemeNoticeHost(screen)
                     if (screen == JarnScreen.Stage) JarnEsdeThemeUpdateCheck()
+                    if (screen == JarnScreen.Stage) JarnBackShortcutHost()
                     JarnCornerToastHost()
                     if (screen == JarnScreen.Deck && firstRun?.coversShell(state.stageRoute) != true) {
                         JarnFontPromptHost()

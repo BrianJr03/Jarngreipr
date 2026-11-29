@@ -35,5 +35,6 @@ Jarn Updates
 - Game art and videos no longer flash the previous game when you move quickly
 - The Canvas art tile no longer shows the last system's logo behind a game's marquee
 - Coming back from Settings no longer flashes a different layout first
+- The back button runs your back button shortcut in Jarn, and pressing it with nothing set lets you pick one
 
 4.4.0

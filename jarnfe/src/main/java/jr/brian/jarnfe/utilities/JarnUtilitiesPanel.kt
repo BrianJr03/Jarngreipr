@@ -57,12 +57,36 @@ internal fun JarnUtilitiesPanel(onClose: () -> Unit, modifier: Modifier = Modifi
             onClose = onClose,
             modifier = modifier,
         )
-        page == JarnUtilityPage.Monitor -> JarnMonitorPanel(utilities, closePage, modifier)
-        page == JarnUtilityPage.CrashLogs -> JarnCrashLogsPanel(utilities, closePage, modifier)
-        page == JarnUtilityPage.RecentApps -> JarnRecentAppsPanel(utilities, closePage, modifier)
-        page == JarnUtilityPage.Faq -> JarnFaqPanel(utilities, closePage, modifier)
-        page == JarnUtilityPage.Volume -> JarnVolumePanel(utilities, closePage, modifier)
-        else -> JarnFloatyPanel(utilities, closePage, modifier)
+        else -> UtilityPage(utilities, page, closePage, modifier)
+    }
+}
+
+/** One utility on its own, for shortcuts that skip the menu. Closing it closes the panel. */
+@Composable
+internal fun JarnUtilityPagePanel(page: JarnUtilityPage, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val utilities = remember(context) { context.jarnUtilitiesOrNull() }
+    if (utilities == null) {
+        UtilitiesUnavailable(onClose, modifier)
+    } else {
+        UtilityPage(utilities, page, onClose, modifier)
+    }
+}
+
+@Composable
+private fun UtilityPage(
+    utilities: JarnUtilities,
+    page: JarnUtilityPage,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    when (page) {
+        JarnUtilityPage.Monitor -> JarnMonitorPanel(utilities, onClose, modifier)
+        JarnUtilityPage.CrashLogs -> JarnCrashLogsPanel(utilities, onClose, modifier)
+        JarnUtilityPage.RecentApps -> JarnRecentAppsPanel(utilities, onClose, modifier)
+        JarnUtilityPage.Faq -> JarnFaqPanel(utilities, onClose, modifier)
+        JarnUtilityPage.Volume -> JarnVolumePanel(utilities, onClose, modifier)
+        JarnUtilityPage.Floaty -> JarnFloatyPanel(utilities, onClose, modifier)
     }
 }
 
