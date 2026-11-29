@@ -72,6 +72,7 @@ class ThemeBindingResolverTest {
     fun `system fields resolve and an empty favorites count hides`() {
         val system = FocusedItem.System(snes)
         assertEquals(ThemeTextValue.GameCount(12), resolveThemeText(ThemeText.System(SystemTextField.GameCount), system))
+        assertEquals(ThemeTextValue.Plain("12"), resolveThemeText(ThemeText.System(SystemTextField.GameCountNumber), system))
         assertNull(resolveThemeText(ThemeText.System(SystemTextField.FavoriteCount), system))
     }
 

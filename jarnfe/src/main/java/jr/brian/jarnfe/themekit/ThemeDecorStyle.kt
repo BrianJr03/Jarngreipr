@@ -81,6 +81,10 @@ internal val ThemeAlign.textAlign: TextAlign
 /** Where the plate sits in the layer's rect: [align] across, [verticalAlign] top (start) to bottom (end). */
 internal fun plateAlignment(align: ThemeAlign, verticalAlign: ThemeAlign): Alignment = BiasAlignment(align.bias, verticalAlign.bias)
 
+/** [ThemeAlign] as a top (start) to bottom (end) alignment. */
+internal val ThemeAlign.verticalAlignment: Alignment.Vertical
+    get() = BiasAlignment.Vertical(bias)
+
 private val ThemeAlign.bias: Float
     get() = when (this) {
         ThemeAlign.Start -> -1f

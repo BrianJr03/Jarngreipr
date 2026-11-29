@@ -424,7 +424,8 @@ internal fun gameFieldOf(field: String): GameTextField? = when (field.trim().low
 
 internal fun systemFieldOf(field: String): SystemTextField? = when (field.trim().lowercase()) {
     "name", "fullname" -> SystemTextField.Title
-    "gamecount", "gamecountgames", "gamecountgamesnotext" -> SystemTextField.GameCount
+    "gamecount", "gamecountgames" -> SystemTextField.GameCount
+    "gamecountgamesnotext" -> SystemTextField.GameCountNumber
     "gamecountfavorites", "gamecountfavoritesnotext" -> SystemTextField.FavoriteCount
     else -> null
 }
