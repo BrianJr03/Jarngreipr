@@ -175,6 +175,7 @@ private fun LibrarySystemGrid(
     val state = library.state
     val namesVisible = rememberJarnDisplay().systemNamesVisible && geometry.showTitle
     val aspect = geometry.itemAspect ?: JARN_SYSTEM_TILE_ASPECT
+    val focusBorder = rememberSystemFocusBorder()
     LibraryFocusGrid(
         items = state.systems.items,
         itemKey = JarnLibrarySystem::id,
@@ -190,7 +191,7 @@ private fun LibrarySystemGrid(
                 subtitle = gameCountText(system.gameCount),
                 onClick = { onOpenSystem(system.id) },
                 modifier = tileModifier,
-                focusBorder = true,
+                focusBorder = focusBorder,
                 aspectRatio = aspect,
             ) { LibrarySystemArt(system, fit = geometry.artFit, artKind = geometry.artKind) }
         } else {
@@ -201,6 +202,7 @@ private fun LibrarySystemGrid(
                 aspectRatio = aspect,
                 artFit = geometry.artFit,
                 artKind = geometry.artKind,
+                focusBorder = focusBorder,
             )
         }
     }
@@ -417,6 +419,7 @@ internal fun LibraryGames(
                     items = feed.items,
                     content = rememberGameListContent(library),
                     geometry = geometry,
+                    focusBorder = rememberGameFocusBorder(),
                     focusedKey = focusedKey,
                     onFocused = onFocused,
                     refocusSignal = library.stageRefocus,

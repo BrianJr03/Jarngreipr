@@ -28,7 +28,7 @@ import jr.brian.core.ui.theme.JarnTheme
 /**
  * A grid system tile with "Show system names" off: the same shape, size and focus as the named
  * tile, with no name and count caption, so the logo takes the whole card. A theme's [artFit]
- * fills the card with its [artKind] picture that way.
+ * fills the card with its [artKind] picture that way. [focusBorder] off leaves focus to the scale and float.
  */
 @Composable
 internal fun LibrarySystemCard(
@@ -38,14 +38,16 @@ internal fun LibrarySystemCard(
     aspectRatio: Float = JARN_SYSTEM_TILE_ASPECT,
     artFit: ThemeFit? = null,
     artKind: SystemArtKind? = null,
+    focusBorder: Boolean = rememberSystemFocusBorder(),
 ) {
+    val focusStyle = if (focusBorder) JarnFocusStyle.FloatBorder else JarnFocusStyle.Float
     val source = remember { MutableInteractionSource() }
     val shape = JarnTheme.tileShape
     Box(
         modifier = modifier
             .aspectRatio(aspectRatio)
             .semantics { contentDescription = system.title }
-            .jarnInteractive(shape, source, focusStyle = JarnFocusStyle.FloatBorder, onClick = onClick)
+            .jarnInteractive(shape, source, focusStyle = focusStyle, onClick = onClick)
             .clip(shape)
             .background(JarnTheme.colors.raised),
     ) { LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = artFit, artKind = artKind) }
@@ -57,9 +59,13 @@ internal fun LibrarySystemCard(
  * so the focus border wraps the art instead of empty space.
  */
 @Composable
-internal fun LibrarySystemShelfCard(system: JarnLibrarySystem, slot: LibraryShelfSlotCard) {
+internal fun LibrarySystemShelfCard(
+    system: JarnLibrarySystem,
+    slot: LibraryShelfSlotCard,
+    focusBorder: Boolean = rememberSystemFocusBorder(),
+) {
     if (slot.plate || slot.artFit != ThemeFit.Fit) {
-        LibraryShelfCard(slot) {
+        LibraryShelfCard(slot, focusBorder) {
             LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = slot.artFit, artKind = slot.artKind)
         }
         return
@@ -72,7 +78,7 @@ internal fun LibrarySystemShelfCard(system: JarnLibrarySystem, slot: LibraryShel
             modifier = slot.modifier.fillMaxSize(BARE_ART_FRACTION),
             aspectRatio = slot.aspectRatio,
             artAspectRatio = artAspect,
-            focusBorder = true,
+            focusBorder = focusBorder,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = slot.artAlpha() }) {
                 LibrarySystemArt(system, Alignment.Center, slot.artFit, slot.artKind) { artAspect = it }

@@ -114,11 +114,31 @@ data class JarnDisplayPrefs(
     val stickMute: Boolean = false,
     val coverGlow: JarnCoverGlow = JarnCoverGlow.Off,
     val continuePlaying: JarnContinuePlaying = JarnContinuePlaying.Large,
+    /** Layout ids whose system cards draw no focus border. Empty keeps the border everywhere. */
+    val systemFocusBorderOff: Set<String> = emptySet(),
+    /** Layout ids whose game covers and rows draw no focus border. Empty keeps the border everywhere. */
+    val gameFocusBorderOff: Set<String> = emptySet(),
 ) {
+    fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
+
+    fun gameFocusBorder(layoutId: String): Boolean = layoutId !in gameFocusBorderOff
+
+    fun withSystemFocusBorder(layoutId: String, on: Boolean): JarnDisplayPrefs =
+        copy(systemFocusBorderOff = systemFocusBorderOff.toggled(layoutId, on))
+
+    fun withGameFocusBorder(layoutId: String, on: Boolean): JarnDisplayPrefs =
+        copy(gameFocusBorderOff = gameFocusBorderOff.toggled(layoutId, on))
+
+    /** Forgets a deleted layout, so a new one that reuses its id starts with both borders on. */
+    fun withoutLayout(layoutId: String): JarnDisplayPrefs =
+        copy(systemFocusBorderOff = systemFocusBorderOff - layoutId, gameFocusBorderOff = gameFocusBorderOff - layoutId)
+
     fun coerced(): JarnDisplayPrefs = copy(
         systemTileScale = coercedScale(systemTileScale),
         gameTileScale = coercedScale(gameTileScale),
     )
+
+    private fun Set<String>.toggled(layoutId: String, on: Boolean): Set<String> = if (on) this - layoutId else this + layoutId
 
     companion object {
         const val DEFAULT_TILE_SCALE = 1f

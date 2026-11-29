@@ -30,5 +30,9 @@
     <string name="jarnfe_theme_esde_group">From ES-DE (%1$d)</string>
     <string name="jarnfe_theme_esde_group_hint">Layouts you brought over from your ES-DE themes</string>
     <string name="jarnfe_theme_esde_group_hint_own_colors">Layouts you brought over from your ES-DE themes. They have their own colors, so Command Panel colors won\'t match.</string>
+    <string name="jarnfe_theme_system_focus_border">System focus border</string>
+    <string name="jarnfe_theme_system_focus_border_hint">A thin outline around the focused system. Off, it still grows and lifts so you can find it.</string>
+    <string name="jarnfe_theme_game_focus_border">Game focus border</string>
+    <string name="jarnfe_theme_game_focus_border_hint">A thin outline around the focused game. Off, it still grows and lifts, and lists fill the focused row.</string>
     <string name="jarnfe_theme_delete_failed">Couldn\'t delete that layout. Try again.</string>
 </resources>

@@ -17,7 +17,7 @@ class JarnBatterySaverConfigTest {
 
     @Test
     fun `schema version covers the battery saver setting`() {
-        assertEquals(81, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(82, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

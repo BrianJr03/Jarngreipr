@@ -18,7 +18,7 @@ import jr.brian.jarnfe.themekit.contentScale
  * A game's cover with no card behind it. Once the cover loads, the tile takes the cover's own
  * shape inside its [slotAspectRatio] slot, so the focus border wraps the art itself. [artAlpha]
  * dims only the art, for shelf neighbors. A theme's [artFit] that crops or stretches keeps the
- * slot's shape and fills it with the cover.
+ * slot's shape and fills it with the cover. [focusBorder] follows the layout's Game focus border option.
  */
 @Composable
 internal fun LibraryGameTile(
@@ -28,6 +28,7 @@ internal fun LibraryGameTile(
     slotAspectRatio: Float = JARN_GAME_TILE_ASPECT,
     artAlpha: () -> Float = { 1f },
     artFit: ThemeFit? = null,
+    focusBorder: Boolean = rememberGameFocusBorder(),
 ) {
     var artAspect by remember(game.artPath) { mutableStateOf<Float?>(null) }
     val fill = artFit?.takeUnless { it == ThemeFit.Fit }
@@ -37,7 +38,7 @@ internal fun LibraryGameTile(
         modifier = modifier,
         aspectRatio = slotAspectRatio,
         artAspectRatio = artAspect.takeIf { fill == null },
-        focusBorder = true,
+        focusBorder = focusBorder,
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = artAlpha() }) {
             if (fill != null) {

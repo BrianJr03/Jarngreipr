@@ -165,6 +165,8 @@ class JarnLookStore @Inject constructor(
             putBoolean(KEY_STICK_MUTE, next.stickMute)
             putString(KEY_COVER_GLOW, next.coverGlow.id)
             putString(KEY_CONTINUE_PLAYING, next.continuePlaying.id)
+            putStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, next.systemFocusBorderOff)
+            putStringSet(KEY_GAME_FOCUS_BORDER_OFF, next.gameFocusBorderOff)
         }
     }
 
@@ -220,6 +222,8 @@ class JarnLookStore @Inject constructor(
         stickMute = prefs.getBoolean(KEY_STICK_MUTE, false),
         coverGlow = JarnCoverGlow.fromId(prefs.getString(KEY_COVER_GLOW, null)) ?: JarnCoverGlow.Off,
         continuePlaying = JarnContinuePlaying.fromId(prefs.getString(KEY_CONTINUE_PLAYING, null)) ?: JarnContinuePlaying.Large,
+        systemFocusBorderOff = prefs.getStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
+        gameFocusBorderOff = prefs.getStringSet(KEY_GAME_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
     ).coerced()
 
     private fun String?.orderIds(): List<String> =
@@ -312,6 +316,8 @@ class JarnLookStore @Inject constructor(
         const val KEY_STICK_MUTE = "stick_mute"
         const val KEY_COVER_GLOW = "cover_glow"
         const val KEY_CONTINUE_PLAYING = "continue_playing"
+        const val KEY_SYSTEM_FOCUS_BORDER_OFF = "system_focus_border_off"
+        const val KEY_GAME_FOCUS_BORDER_OFF = "game_focus_border_off"
         const val ORDER_SEPARATOR = ","
         const val KEY_VIDEO_HINT_SHOWN = "video_hint_shown"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

@@ -18,14 +18,18 @@ internal fun neighborAfterDelete(keys: List<String>, removed: String): String? {
 
 /**
  * Deletes [entry] from this device, off the main thread, and refreshes the layout list. When it
- * was the saved layout the grid takes over and the per-view overrides stay. False when the folder
+ * was the saved layout the grid takes over and the per-view overrides stay, and its focus border
+ * options are forgotten. False when the folder
  * couldn't be removed.
  */
 internal suspend fun JarnUserThemeStore.deleteLayout(entry: JarnThemeEntry, lookStore: JarnLookStore?): Boolean {
     if (!entry.deletable) return false
     val deleted = withContext(Dispatchers.IO) { delete(entry.id) }
     JarnImportedThemes.refresh(root)
-    if (deleted) lookStore?.fallBackFrom(entry.id)
+    if (deleted) {
+        lookStore?.fallBackFrom(entry.id)
+        lookStore?.updateDisplay { it.withoutLayout(entry.id) }
+    }
     return deleted
 }
 
