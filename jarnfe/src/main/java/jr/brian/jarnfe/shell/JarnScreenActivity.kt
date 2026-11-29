@@ -119,7 +119,8 @@ abstract class JarnScreenActivity : ComponentActivity() {
                     stepScreenTabs(pair, delta, JarnSession, JarnLibrary, JarnSearch, JarnInput)
                 },
                 deckMissing = deckMissing,
-                onBackAtRoot = JarnHomeEntry::yieldToGame,
+                onBackAtRoot = { JarnBackShortcutRunner.onBackAtRoot(activeWindow()) },
+                backAtRootActs = JarnBackShortcutRunner::acts,
             ),
         )
     }
@@ -195,9 +196,12 @@ abstract class JarnScreenActivity : ComponentActivity() {
 
     /** Input goes to the active screen whichever window received it, so that screen leaves touch mode. */
     private fun endTouchModeOnActiveWindow() {
+        JarnTouchMode.Shared.onControllerInput(activeWindow().screen)
+    }
+
+    private fun activeWindow(): JarnScreenActivity {
         val state = JarnSession.state
-        val window = liveWindows.firstOrNull { state.roleOn(it.screen) == state.activeScreen } ?: this
-        JarnTouchMode.Shared.onControllerInput(window.screen)
+        return liveWindows.firstOrNull { state.roleOn(it.screen) == state.activeScreen } ?: this
     }
 
     /**
@@ -261,9 +265,10 @@ abstract class JarnScreenActivity : ComponentActivity() {
         JarnSession.update { onScreenTapped(screen, choice, bothVisible, before, JarnInput::hasModalLayer) }
     }
 
+    /** Bars Android showed while another window held focus are hidden again when it comes back. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) JarnInput.cancelPresses()
+        if (hasFocus) enterImmersive() else JarnInput.cancelPresses()
     }
 
     private fun bringToFront() {

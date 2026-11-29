@@ -323,6 +323,7 @@ class JarnInputRouter(private val longPressMs: Long = JARN_LONG_PRESS_MS) {
 
     private fun resolve(action: JarnAction): Route = when (val found = lookup(activeScreen, action)) {
         is Lookup.Found -> when {
+            found.layer.entries[action]?.isIdle == true -> Route.Swallow
             found.layer.entries[action]?.onPress != null -> Route.Bound(found.layer)
             found.layer.mode == JarnLayerMode.Capture -> Route.Swallow
             else -> Route.PassThrough

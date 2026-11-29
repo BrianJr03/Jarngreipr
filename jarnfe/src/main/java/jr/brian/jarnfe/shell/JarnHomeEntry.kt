@@ -77,6 +77,10 @@ object JarnHomeEntry {
 
     internal fun isCoveredByGame(screen: JarnScreen): Boolean = tracker.isCovered(screen.homeWindow)
 
+    /** A hold left over after the game ended must not make Back hide a window with nothing beside it. */
+    internal val isHoldingBesideGame: Boolean
+        get() = heldBy != null && tracker.cover != JarnGameCover.None
+
     internal fun yieldToGame() {
         yieldedBy = heldBy ?: return
         heldBy = null

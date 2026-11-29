@@ -37,4 +37,7 @@
     <string name="jarnfe_tools_shortcut_volume">Volume controls</string>
     <string name="jarnfe_tools_shortcut_recents">Recent apps</string>
     <string name="jarnfe_tools_shortcut_powered_off">Powered off</string>
+    <string name="jarnfe_back_shortcut_settings_hint">Choose what Back opens when there\'s nothing left to close.</string>
+    <string name="jarnfe_back_shortcut_classic_only">That shortcut only works in Classic. Pick another in Settings, General.</string>
+    <string name="jarnfe_back_shortcut_choose">Open which shortcut?</string>
 </resources>

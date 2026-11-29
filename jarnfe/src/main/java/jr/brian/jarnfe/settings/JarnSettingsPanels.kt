@@ -36,16 +36,30 @@ import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.rss.JarnRssClearPositionsDialog
 import jr.brian.jarnfe.rss.jarnRssDataOrNull
 import jr.brian.jarnfe.shell.JarnNotices
+import jr.brian.jarnfe.tools.JarnBackShortcutsEntry
 import jr.brian.jarnfe.tools.JarnInputToolsPanel
 import jr.brian.jarnfe.tools.ToolsInitialFocus
 import jr.brian.jarnfe.utilities.JarnUtilitiesPanel
+import jr.brian.jarnfe.utilities.JarnUtilityPage
+import jr.brian.jarnfe.utilities.JarnUtilityPagePanel
 import jr.brian.jarnfe.utilities.UtilityLayer
 import jr.brian.jarnfe.utilities.UtilityNote
 import jr.brian.jarnfe.utilities.UtilityReader
 import jr.brian.jarnfe.utilities.UtilityTitle
 import kotlinx.coroutines.launch
 
-internal enum class JarnSettingsPanel { Tools, Utilities, Audio, DockApps, WhatsNew, CopyScript }
+internal enum class JarnSettingsPanel {
+    Tools,
+    Utilities,
+    Audio,
+    DockApps,
+    WhatsNew,
+    CopyScript,
+    BackShortcuts,
+    RecentApps,
+    Monitor,
+    Volume,
+}
 
 internal enum class JarnSettingsOverlay { IconPacks, ClearRssPositions }
 
@@ -64,6 +78,10 @@ internal fun JarnSettingsPanelHost(panel: JarnSettingsPanel, onClose: () -> Unit
         JarnSettingsPanel.DockApps -> JarnDockAppsPanel(onClose)
         JarnSettingsPanel.WhatsNew -> JarnWhatsNewPanel(onClose)
         JarnSettingsPanel.CopyScript -> JarnThemeCopyScriptPanel(onClose)
+        JarnSettingsPanel.BackShortcuts -> JarnBackShortcutsEntry(onClose = onClose)
+        JarnSettingsPanel.RecentApps -> JarnUtilityPagePanel(JarnUtilityPage.RecentApps, onClose)
+        JarnSettingsPanel.Monitor -> JarnUtilityPagePanel(JarnUtilityPage.Monitor, onClose)
+        JarnSettingsPanel.Volume -> JarnUtilityPagePanel(JarnUtilityPage.Volume, onClose)
     }
 }
 
