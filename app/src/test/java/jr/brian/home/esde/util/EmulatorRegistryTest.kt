@@ -377,6 +377,7 @@ class EmulatorRegistryTest {
             // PS3
             "aenu.aps3e",
             "aenu.aps3e.premium",
+            "com.armsx3",
             // N64
             "org.mupen64plusae.v3.alpha",
             // NDS

@@ -174,6 +174,12 @@ object EmulatorRegistry {
             extensions = listOf("pkg", "iso", "bin", "ps3")),
         EmulatorSpec("aenu.aps3e.premium", "aPS3e Premium",
             extensions = listOf("pkg", "iso", "bin", "ps3")),
+        // ARMSX3 (RPCS3-based) kept ARMSX2's class names. Main's VIEW filter
+        // boots a content URI through ARMSX3's own SAF storage layer. ES-DE's
+        // `path` extra also boots, but carries no data, so on a target-SDK-34+
+        // build it misses that filter and Android 14+ drops the explicit intent.
+        EmulatorSpec("com.armsx3", "ARMSX3", "com.armsx2.Main",
+            extensions = listOf("iso", "chd")),
 
         // ---- Xbox / Xbox 360 --------------------------------------------------
         // X1 BOX and hakuX are xemu-based ports for the original Xbox; their
