@@ -109,7 +109,7 @@ internal class JarnLibraryDataSource(
 
     override fun refresh() {
         data.refreshArt()
-        setup.retry()
+        setup.refresh()
     }
 
     private fun Flow<VisibleList<LibraryGame>>.asFeed(): Flow<JarnLibraryFeed<JarnLibraryGame>> =

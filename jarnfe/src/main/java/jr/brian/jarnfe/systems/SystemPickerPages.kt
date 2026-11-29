@@ -19,6 +19,7 @@ import jr.brian.core.ui.components.JarnNavigateRow
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.shell.JarnNotices
 import kotlinx.coroutines.launch
 
@@ -54,8 +55,14 @@ internal fun SystemEmulatorPage(
         focusKey = allApps,
         emptyRes = R.string.jarnfe_systems_emulator_no_games,
         onBack = onBack,
+        supporting = stringResource(R.string.jarnfe_game_no_emulators)
+            .takeIf { !allApps && rows.onlyChooseAnother() },
     )
 }
+
+private const val CHOOSE_ANOTHER_KEY = "choose_another_app"
+
+private fun List<SystemPickerRow>?.onlyChooseAnother(): Boolean = this?.singleOrNull()?.key == CHOOSE_ANOTHER_KEY
 
 @Composable
 private fun compatibleEmulatorRows(
@@ -75,7 +82,7 @@ private fun compatibleEmulatorRows(
                 SystemPickerRow("${option.packageName}|${option.command}", option.label) {
                     choose(option.packageName)
                 }
-            } + SystemPickerRow("choose_another_app", another, onClick = onChooseAnother)
+            } + SystemPickerRow(CHOOSE_ANOTHER_KEY, another, onClick = onChooseAnother)
         }.orEmpty()
     }
 }
@@ -183,6 +190,7 @@ private suspend fun finishAdd(
     onDone: () -> Unit,
 ) {
     val saved = manager.addFolder(systemId, treeUri)
+    if (saved) JarnLibrary.retry()
     JarnNotices.show(if (saved) R.string.jarnfe_systems_add_done else R.string.jarnfe_systems_folder_failed)
     onDone()
 }
