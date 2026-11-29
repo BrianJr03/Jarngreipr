@@ -55,7 +55,9 @@ private fun JarnThemeEsdeGroup(
         expanded = open,
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
-        supporting = stringResource(R.string.jarnfe_theme_esde_group_hint),
+        supporting = stringResource(
+            if (options.any { it.entry.ownColors }) R.string.jarnfe_theme_esde_group_hint_own_colors else R.string.jarnfe_theme_esde_group_hint,
+        ),
     )
     if (open) JarnThemeCardGrid(options, focus, onPick, onFocusChanged)
 }

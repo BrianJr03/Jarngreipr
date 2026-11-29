@@ -60,6 +60,9 @@
         <item quantity="one">%1$d of %2$d came over, many need a fix</item>
         <item quantity="other">%1$d of %2$d came over, many need a fix</item>
     </plurals>
+    <string name="jarnfe_esde_fit_good_word">Good fit</string>
+    <string name="jarnfe_esde_fit_partial_word">Partial</string>
+    <string name="jarnfe_esde_fit_poor_word">Rough</string>
     <string name="jarnfe_esde_fit_good_description">Comes over well</string>
     <string name="jarnfe_esde_fit_partial_description">Comes over with some fixes</string>
     <string name="jarnfe_esde_fit_poor_description">Many parts need a fix</string>

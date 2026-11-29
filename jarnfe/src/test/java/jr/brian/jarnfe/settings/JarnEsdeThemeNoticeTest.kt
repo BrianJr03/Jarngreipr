@@ -3,6 +3,10 @@ package jr.brian.jarnfe.settings
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -45,8 +49,9 @@ class JarnEsdeThemeNoticeTest {
         rule.setContent {
             ProvideJarnInput(JarnInputRouter(), JarnScreen.Deck) {
                 JarnTheme {
-                    Box {
+                    Box(Modifier.fillMaxSize()) {
                         Column { JarnThemeImportRows(store, JarnThemeChoice(JarnThemeRegistry.Grid), onOpenCopyScript = {}) }
+                        JarnEsdeThemeNoticeHost(JarnScreen.Deck)
                     }
                 }
             }
@@ -63,6 +68,15 @@ class JarnEsdeThemeNoticeTest {
     private val gotIt get() = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_ok))
     private val firstRow get() = rule.onNodeWithText(string(R.string.jarnfe_esde_import_check_again))
 
+    /**
+     * The list scans for themes off the main thread and the notice fades out before focus moves,
+     * so the first row is waited for rather than expected on the next idle.
+     */
+    private fun awaitFirstRowFocused() {
+        rule.waitUntil(FOCUS_TIMEOUT_MS) { runCatching { firstRow.assertIsFocused() }.isSuccess }
+        firstRow.assertIsFocused()
+    }
+
     @Test
     fun `the first open shows the notice with Got it focused, then the list takes focus`() {
         show()
@@ -76,7 +90,18 @@ class JarnEsdeThemeNoticeTest {
 
         notice.assertDoesNotExist()
         assertTrue(store.esdeThemeNoticeShown)
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
+    }
+
+    @Test
+    fun `the notice is centered on the whole screen, not under the rows`() {
+        show()
+        openImport()
+        val top = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_title)).getBoundsInRoot().top
+        val bottom = gotIt.getBoundsInRoot().bottom
+        val screen = rule.onRoot().getBoundsInRoot()
+        val offCenter = (top + bottom) / 2 - (screen.top + screen.bottom) / 2
+        assertTrue("card is $offCenter off center", offCenter < CenterSlack && offCenter > -CenterSlack)
     }
 
     @Test
@@ -88,7 +113,7 @@ class JarnEsdeThemeNoticeTest {
 
         notice.assertDoesNotExist()
         assertTrue(store.esdeThemeNoticeShown)
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
     }
 
     @Test
@@ -97,7 +122,7 @@ class JarnEsdeThemeNoticeTest {
         show()
         openImport()
         notice.assertDoesNotExist()
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
     }
 
     @Test
@@ -105,5 +130,10 @@ class JarnEsdeThemeNoticeTest {
         show()
         assertFalse(store.esdeThemeNoticeShown)
         notice.assertDoesNotExist()
+    }
+
+    private companion object {
+        val CenterSlack = 48.dp
+        const val FOCUS_TIMEOUT_MS = 5_000L
     }
 }

@@ -11,6 +11,8 @@ import jr.brian.core.model.theme.ThemeVisibleWhen
 import jr.brian.jarnfe.library.JarnGameMetadata
 import jr.brian.jarnfe.library.releaseYear
 import java.io.File
+import java.text.NumberFormat
+import java.text.ParsePosition
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -20,6 +22,7 @@ import java.time.format.DateTimeParseException
 private const val STAR_SCALE = 5f
 private const val TEN_SCALE = 10f
 private const val ES_DE_DATE_DIGITS = 8
+private const val PERCENT_SIGN = '%'
 private val EsDeDate = DateTimeFormatter.ofPattern("yyyyMMdd")
 
 /**
@@ -99,16 +102,25 @@ internal fun releaseDateValue(releaseDate: String?, zone: ZoneId = ZoneId.system
 
 /**
  * The focused game's rating from 0 to 1. ES-DE writes 0 to 1; 0 to 5 and 0 to 10 scales are
- * read too. Null when unrated, so the layer hides.
+ * read too, and so is the percent text the library hands over ("80%"). Null when unrated, so the
+ * layer hides.
  */
 internal fun resolveThemeRating(focus: FocusedItem): Float? {
-    val value = focus.game?.metadata?.rating.cleaned()?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: return null
+    val value = focus.game?.metadata?.rating.cleaned()?.ratingNumber()?.takeIf { it.isFinite() && it > 0f } ?: return null
     return when {
         value <= 1f -> value
         value <= STAR_SCALE -> value / STAR_SCALE
         value <= TEN_SCALE -> value / TEN_SCALE
         else -> null
     }
+}
+
+private fun String.ratingNumber(): Float? {
+    toFloatOrNull()?.let { return it }
+    if (PERCENT_SIGN !in this) return null
+    val position = ParsePosition(0)
+    val parsed = NumberFormat.getPercentInstance().parse(this, position)
+    return parsed?.takeIf { position.index == length }?.toFloat()
 }
 
 /**

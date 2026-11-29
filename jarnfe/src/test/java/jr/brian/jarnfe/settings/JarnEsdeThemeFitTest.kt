@@ -55,9 +55,15 @@ class JarnEsdeThemeFitTest {
     }
 
     @Test
+    fun `each level has its own word by the icon`() {
+        assertEquals(listOf("Good fit", "Partial", "Rough"), EsdeFitLevel.entries.map { context.getString(it.word) })
+    }
+
+    @Test
     fun `the icon is never the only signal`() {
         val levels = EsdeFitLevel.entries
         assertEquals(levels.size, levels.map { it.text }.toSet().size)
+        assertEquals(levels.size, levels.map { context.getString(it.word) }.toSet().size)
         assertEquals(levels.size, levels.map { context.getString(it.description) }.toSet().size)
         assertNotEquals(EsdeFitLevel.Good.icon, EsdeFitLevel.Partial.icon)
         assertEquals(R.drawable.ic_jarn_info, EsdeFitLevel.Poor.icon)

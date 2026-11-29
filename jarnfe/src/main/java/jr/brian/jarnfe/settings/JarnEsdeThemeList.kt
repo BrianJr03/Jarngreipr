@@ -51,7 +51,7 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     }
 }
 
-/** A theme, with how well it fits (#601) once it has been read: words in the supporting line and an icon by the arrow. */
+/** A theme, with how well it fits (#601) once it has been read: words in the supporting line and an icon with a word by the arrow. */
 @Composable
 private fun EsdeThemeRow(
     theme: EsdeThemeFolder,
@@ -67,7 +67,7 @@ private fun EsdeThemeRow(
         onClick = onClick,
         modifier = modifier.onFocusChanged { onFocus(it.isFocused) },
         supporting = fit?.supportingText(),
-        statusIcon = level?.let { { EsdeThemeFitIcon(it) } },
+        statusIcon = level?.let { { EsdeThemeFitBadge(it) } },
     )
 }
 

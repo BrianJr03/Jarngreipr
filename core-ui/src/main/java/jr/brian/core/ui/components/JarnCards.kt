@@ -87,8 +87,9 @@ fun JarnLookCard(
 
 /**
  * A pickable card in the look cards' style: [preview] on top, then [name], then an optional
- * [supporting] text that always takes [supportingLines] lines so cards in a row line up. Focus
- * draws Jarn's focus ring; [chosen] shows only as a check badge, so the two never look alike.
+ * [supporting] text that always takes [supportingLines] lines so cards in a row line up. A long name
+ * wraps to [nameLines] lines. Focus draws Jarn's focus ring; [chosen] shows only as a check badge,
+ * so the two never look alike.
  */
 @Composable
 fun JarnChoiceCard(
@@ -98,6 +99,7 @@ fun JarnChoiceCard(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     supportingLines: Int = 2,
+    nameLines: Int = 1,
     height: Dp = 156.dp,
     interactionSource: MutableInteractionSource? = null,
     preview: @Composable ColumnScope.() -> Unit,
@@ -123,7 +125,7 @@ fun JarnChoiceCard(
             Column(Modifier.matchParentSize(), content = preview)
             if (chosen) JarnChosenBadge(Modifier.align(Alignment.TopEnd).padding(JarnTheme.space.xs))
         }
-        JarnChoiceCardName(name)
+        JarnChoiceCardName(name, nameLines)
         supporting?.let { JarnChoiceSupporting(it, supportingLines) }
     }
 }
@@ -193,8 +195,8 @@ private fun JarnSwatch(color: Color, outline: Color) {
 }
 
 @Composable
-private fun JarnChoiceCardName(name: String) {
-    JarnText(name, JarnTheme.type.labelStrong, JarnTheme.colors.textHigh, Modifier.fillMaxWidth(), maxLines = 1)
+private fun JarnChoiceCardName(name: String, lines: Int) {
+    JarnText(name, JarnTheme.type.labelStrong, JarnTheme.colors.textHigh, Modifier.fillMaxWidth(), maxLines = lines)
 }
 
 @Composable
