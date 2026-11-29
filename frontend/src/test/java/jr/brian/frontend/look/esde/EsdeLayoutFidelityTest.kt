@@ -134,10 +134,13 @@ class EsdeLayoutFidelityTest {
         )
         val layers = result.spec.views.games!!.layers.associateBy { it.id }
         assertEquals(ThemePicture.SystemArt(SystemArtKind.Background), (layers.getValue("image-backgroundpromo") as ThemeLayer.Picture).source)
-        assertEquals(ThemePicture.File("cabinets/any.png"), (layers.getValue("image-cabinet") as ThemeLayer.Picture).source)
-        assertTrue("image-frame" !in layers)
+        val cabinet = layers.getValue("image-cabinet") as ThemeLayer.Picture
+        assertEquals(ThemePicture.File("cabinets/any.png"), cabinet.source)
+        assertEquals(mapOf("nes" to "cabinets/nes.png", "snes" to "cabinets/snes.png"), cabinet.perSystem)
+        val frame = layers.getValue("image-frame") as ThemeLayer.Picture
+        assertEquals(mapOf("nes" to "frames/nes.png", "snes" to "frames/snes.png"), frame.perSystem)
         assertEquals(listOf("cabinet"), result.changed(EsdeTranslationNote.PerSystemOverlayAsDefault))
-        assertEquals(listOf("frame"), result.left(EsdeTranslationNote.DiffersPerSystem))
+        assertEquals(emptyList<String>(), result.left(EsdeTranslationNote.DiffersPerSystem))
 
         val catalog = StubSystemCatalog(SystemDef("nes", "NES"), SystemDef("snes", "SNES"))
         val (art, _) = EsdeArtFallback.systemArt(EsdeThemeParser().parse(fixture.root, listOf(nes, snes)), catalog)

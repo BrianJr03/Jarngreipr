@@ -68,7 +68,7 @@ internal fun ThemeDecorLayer(placed: PlacedThemeLayer, decor: ThemeDecorFocus) {
 
 @Composable
 private fun ThemeBoundPicture(layer: ThemeLayer.Picture, decor: ThemeDecorFocus, decodeCap: ThemePxSize?) {
-    val paths = resolveThemePictures(listOf(layer.source) + layer.fallbacks, decor.settled, decor.media, decor.themeDir)
+    val paths = resolveThemePictures(layer.sourcesFor(decor.settled.systemId), decor.settled, decor.media, decor.themeDir)
     if (paths.isEmpty()) return
     val tint = layer.tint?.brushFor(decor.settled.system?.id)
     ThemePictureLayer(paths, layer.fit, layer.corner, decodeCap, tint)

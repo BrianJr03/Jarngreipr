@@ -64,6 +64,8 @@ data class EsdeFallbackResult(
     val fonts: EsdeFontFiles,
     val assets: List<String>,
     val notes: List<EsdeFallbackNote>,
+    /** The theme's own per-system pictures that were copied, theme path to copied path (#613). */
+    val pictures: Map<String, String> = emptyMap(),
 ) {
     /** [systemArt] in the theme format, for [JarnThemeSpec.systemArt]. */
     val themeSystemArt: Map<String, ThemeSystemArt>
@@ -74,7 +76,7 @@ data class EsdeFallbackResult(
      * display font (or the body font when there is none), text and labels the body font. A role the
      * spec already styles keeps its sizes and gains only the font; any other gets Jarn's own sizes.
      */
-    fun applyTo(spec: JarnThemeSpec): JarnThemeSpec = spec.copy(
+    fun applyTo(spec: JarnThemeSpec): JarnThemeSpec = spec.withPerSystemCopies(pictures).copy(
         tokens = spec.tokens.copy(colors = colors, type = spec.tokens.type.withFonts(fonts.display ?: fonts.body, fonts.body)),
         systemArt = spec.systemArt + themeSystemArt,
     )
@@ -110,7 +112,8 @@ object EsdeThemeFallback {
      * [reparse] reads the theme again with another color scheme, so a light theme can use its
      * dark scheme; without it a light theme keeps only its accent. Assets go to [outDir], the
      * theme's install folder, or stay where they are in [themeDir] with no [outDir] (a preview). A theme with no solid background color takes one from its
-     * full-screen background picture through [sampler]. Blocking file IO; call off the main thread.
+     * full-screen background picture through [sampler]. [pictures] are the theme's own per-system
+     * picture files the layout uses, copied after the system art. Blocking file IO; call off the main thread.
      */
     fun build(
         model: EsdeThemeModel,
@@ -121,6 +124,7 @@ object EsdeThemeFallback {
         reparse: ((colorScheme: String) -> EsdeThemeModel)? = null,
         copier: EsdeAssetCopier = EsdeAssetCopier(themeDir, outDir),
         sampler: EsdeColorSampler = AndroidEsdeColorSampler,
+        pictures: Collection<String> = emptyList(),
     ): EsdeFallbackResult {
         val notes = mutableListOf<EsdeFallbackNote>()
         val (found, unknown) = EsdeArtFallback.systemArt(model, catalog)
@@ -131,6 +135,7 @@ object EsdeThemeFallback {
         notes += unknown.map(EsdeFallbackNote::UnknownSystem)
         val art = copier.copyArt(candidates)
         val fonts = copier.copyFonts(EsdeArtFallback.fonts(model))
+        val pictureCopies = copier.copyPictures(pictures)
         notes += copier.takeNotes()
 
         return EsdeFallbackResult(
@@ -141,6 +146,7 @@ object EsdeThemeFallback {
             fonts = fonts,
             assets = copier.copied.toList(),
             notes = notes.distinct(),
+            pictures = pictureCopies,
         )
     }
 

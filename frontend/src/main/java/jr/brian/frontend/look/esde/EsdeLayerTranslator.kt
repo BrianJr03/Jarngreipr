@@ -95,7 +95,8 @@ internal class EsdeLayerTranslator(
     private fun image(element: EsdeElementAcrossSystems): ThemeLayer? {
         val rect = element.rect(squareSide(), fileShapeOf(element))
         tintedFill(element, rect)?.let { return it }
-        val chain = pictureChainOf(element, rect.rect) ?: return null
+        val perSystem = perSystemFilesOf(element, rect.rect)
+        val chain = pictureChainOf(element, rect.rect, perSystem) ?: return null
         if (element.bool("tile") == true) report.adjusted(view, element.key, EsdeTranslationNote.TileAsCrop)
         val common = element.common(rect)
         return ThemeLayer.Picture(
@@ -109,7 +110,21 @@ internal class EsdeLayerTranslator(
             corner = cornerOf(element.float("cornerRadius")),
             fallbacks = chain.drop(1),
             tint = element.themeTint(),
+            perSystem = perSystem,
         )
+    }
+
+    /**
+     * The theme's own file for each system, by system id, for a per-system picture that isn't the
+     * system's logo or background: a cabinet, a controller, a cartridge. Jarn's art can't stand in
+     * for those, so the import copies them (#613).
+     */
+    private fun perSystemFilesOf(element: EsdeElementAcrossSystems, rect: ThemeRect): Map<String, String> {
+        if (mediaKindsOf(element.props["imageType"]).isNotEmpty() || !element.varies("path")) return emptyMap()
+        val path = element.props["path"]?.ifBlank { null } ?: return emptyMap()
+        val kind = systemArtFor(element, path, rect)
+        if (kind == SystemArtKind.Logo || kind == SystemArtKind.Background) return emptyMap()
+        return element.bySystem.mapNotNull { (system, props) -> props["path"]?.ifBlank { null }?.let { system.name to themeFilePath(it) } }.toMap()
     }
 
     /**
@@ -139,13 +154,15 @@ internal class EsdeLayerTranslator(
 
     /**
      * Source first, then fallbacks: the imageType chain (the focused game's media, in ES-DE's
-     * order) or else the static `path`, then the `default` image. Null after reporting why.
+     * order) or else the static `path`, then the `default` image. With none of those, one of the
+     * [perSystem] files stands in. Null after reporting why.
      */
-    private fun pictureChainOf(element: EsdeElementAcrossSystems, rect: ThemeRect): List<ThemePicture>? {
+    private fun pictureChainOf(element: EsdeElementAcrossSystems, rect: ThemeRect, perSystem: Map<String, String>): List<ThemePicture>? {
         val media = mediaChainOf(element)
         val primary = media.ifEmpty { listOfNotNull(staticPicture(element, "path", rect)) }
         val chain = (primary + listOfNotNull(staticPicture(element, "default", rect))).distinct()
         if (chain.isNotEmpty()) return chain
+        perSystem.values.firstOrNull()?.let { return listOf(ThemePicture.File(it)) }
         val note = when {
             mediaKindsOf(element.props["imageType"]).isNotEmpty() -> EsdeTranslationNote.UnsupportedMedia
             element.varies("path") -> EsdeTranslationNote.DiffersPerSystem
