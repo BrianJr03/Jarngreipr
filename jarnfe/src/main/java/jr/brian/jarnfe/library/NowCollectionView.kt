@@ -44,19 +44,19 @@ internal fun NowCollectionView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(JarnTheme.space.md, Alignment.CenterVertically),
     ) {
-        NowCollectionMosaic(games?.take(COLLECTION_MOSAIC_SIZE))
+        NowCollectionMosaic(collection, games?.take(COLLECTION_MOSAIC_SIZE))
         NowCollectionPlate(collection, collectionPlaytimeMinutes(games.orEmpty()))
     }
 }
 
 @Composable
-private fun NowCollectionMosaic(covers: List<JarnLibraryGame>?) {
+private fun NowCollectionMosaic(collection: JarnCollection, covers: List<JarnLibraryGame>?) {
     Box(
         Modifier
             .fillMaxWidth(MOSAIC_WIDTH_FRACTION)
             .aspectRatio(MOSAIC_ASPECT)
             .clip(JarnTheme.tileShape),
-    ) { LibraryCollectionArt(covers) }
+    ) { LibraryCollectionArt(collection, covers) }
 }
 
 @Composable

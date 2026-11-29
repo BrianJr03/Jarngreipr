@@ -68,7 +68,7 @@ class ExperienceConfigImportTest {
 
     @Test
     fun `schema version includes the experience field`() {
-        assertEquals(82, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(83, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

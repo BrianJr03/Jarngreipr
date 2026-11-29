@@ -65,7 +65,7 @@ class JarnEsdeImportNoticeConfigImportTest {
 
     @Test
     fun `schema version covers the ES-DE notice`() {
-        assertEquals(82, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(83, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

@@ -21,6 +21,7 @@ import jr.brian.core.ui.components.JarnSheet
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.frontend.library.collections.CollectionNameResult
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.apps.rememberJarnImagePicker
 import jr.brian.jarnfe.canvas.CanvasModalSheet
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnBindingsBuilder
@@ -28,6 +29,7 @@ import jr.brian.jarnfe.launch.CollectionNameEntry
 import jr.brian.jarnfe.session.JarnSessionState
 import jr.brian.jarnfe.session.LibrarySection
 import jr.brian.jarnfe.session.StageRoute
+import jr.brian.jarnfe.shell.JarnNotices
 import jr.brian.jarnfe.utilities.UtilityConfirmDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -85,6 +87,17 @@ internal class CollectionSheetActions(
         }
     }
 
+    /** The sheet stays open, so the new image shows behind it. */
+    fun setImage(collectionId: Long, uri: String) {
+        scope.launch {
+            if (!source.setCollectionImage(collectionId, uri)) JarnNotices.show(R.string.jarnfe_canvas_notice_photo_failed)
+        }
+    }
+
+    fun clearImage(collectionId: Long) {
+        scope.launch { source.clearCollectionImage(collectionId) }
+    }
+
     /** Focus goes to the next tile, or the one before when it was the last. */
     fun delete(collectionId: Long) {
         val index = indexOf(collectionId)
@@ -123,6 +136,7 @@ private fun CollectionMenuSheet(collection: JarnCollection, actions: CollectionS
                 { actions.show(CollectionSheet.Rename(collection.id)) },
                 Modifier.focusRequester(first),
             )
+            CollectionImageRows(collection, actions)
             CollectionSheetRow(
                 R.string.jarnfe_collection_move_earlier,
                 { actions.move(collection.id, -1) },
@@ -138,6 +152,32 @@ private fun CollectionMenuSheet(collection: JarnCollection, actions: CollectionS
                 { actions.show(CollectionSheet.ConfirmDelete(collection.id)) },
             )
         }
+    }
+}
+
+/** Choose or change the card's image, and Remove once it has one. Removing focuses Choose. */
+@Composable
+private fun CollectionImageRows(collection: JarnCollection, actions: CollectionSheetActions) {
+    val chooseImage = rememberJarnImagePicker { uri -> actions.setImage(collection.id, uri) }
+    val choose = remember { FocusRequester() }
+    var removing by remember { mutableStateOf(false) }
+    val hasImage = collection.imagePath != null
+    LaunchedEffect(hasImage, removing) {
+        if (removing && !hasImage) {
+            choose.requestFocus()
+            removing = false
+        }
+    }
+    CollectionSheetRow(
+        if (hasImage) R.string.jarnfe_collection_change_image else R.string.jarnfe_collection_choose_image,
+        chooseImage,
+        Modifier.focusRequester(choose),
+    )
+    if (hasImage) {
+        CollectionSheetRow(R.string.jarnfe_collection_remove_image, {
+            removing = true
+            actions.clearImage(collection.id)
+        })
     }
 }
 

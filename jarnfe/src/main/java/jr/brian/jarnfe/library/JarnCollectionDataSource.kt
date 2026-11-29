@@ -11,7 +11,7 @@ internal class JarnCollectionDataSource(private val data: JarnLibraryData) : Jar
 
     override fun observeCollections(): Flow<JarnLibraryFeed<JarnCollection>> =
         collections.collections.map { list ->
-            JarnLibraryFeed.ready(list.map { JarnCollection(it.id, it.name, it.gameCount) })
+            JarnLibraryFeed.ready(list.map { JarnCollection(it.id, it.name, it.gameCount, it.imagePath) })
         }
 
     override fun observeCollectionGames(collectionId: Long): Flow<JarnLibraryFeed<JarnLibraryGame>> =
@@ -30,6 +30,11 @@ internal class JarnCollectionDataSource(private val data: JarnLibraryData) : Jar
 
     override suspend fun moveCollection(collectionId: Long, delta: Int): Boolean =
         collections.move(collectionId, delta)
+
+    override suspend fun setCollectionImage(collectionId: Long, uri: String): Boolean =
+        collections.setImage(collectionId, uri)
+
+    override suspend fun clearCollectionImage(collectionId: Long): Boolean = collections.clearImage(collectionId)
 
     override suspend fun addToCollection(collectionId: Long, gameId: String): Boolean =
         collections.add(collectionId, gameId)

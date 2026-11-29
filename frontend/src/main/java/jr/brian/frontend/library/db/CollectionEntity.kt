@@ -8,7 +8,8 @@ import androidx.room.PrimaryKey
 /**
  * A list of games the user made. [name] is unique ignoring ASCII case at the
  * database level; `CollectionsRepository` also checks full Unicode case.
- * [position] is the user's order of collections, lowest first.
+ * [position] is the user's order of collections, lowest first. [imagePath] is the card's own
+ * image in `CollectionArtStore`, or null for the cover mosaic.
  */
 @Entity(
     tableName = "collections",
@@ -19,4 +20,5 @@ data class CollectionEntity(
     @ColumnInfo(collate = ColumnInfo.NOCASE) val name: String,
     val createdAt: Long,
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    val imagePath: String? = null,
 )

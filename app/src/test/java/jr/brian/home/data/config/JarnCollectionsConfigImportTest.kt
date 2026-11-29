@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import jr.brian.frontend.library.collections.CollectionNameResult
 import jr.brian.frontend.library.collections.CollectionsBackup
+import jr.brian.frontend.library.collections.CollectionArtStore
 import jr.brian.frontend.library.collections.CollectionsRepository
 import jr.brian.frontend.library.db.GameEntity
 import jr.brian.frontend.library.db.LibraryDatabase
@@ -57,7 +58,7 @@ class JarnCollectionsConfigImportTest {
         every { managers.feature.esdePreferencesManager._state } returns MutableStateFlow(ESDEPrefsState())
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).allowMainThreadQueries().build()
-        repository = CollectionsRepository(db.collectionDao())
+        repository = CollectionsRepository(db.collectionDao(), CollectionArtStore(context))
         extras = testBackupExtras(
             collections = CollectionsBackup(repository),
             favorites = FavoritesBackup(context, db.gameDao()),
@@ -87,7 +88,7 @@ class JarnCollectionsConfigImportTest {
 
     @Test
     fun `schema version covers collections and favorites`() {
-        assertEquals(82, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(83, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -204,5 +205,23 @@ class LibraryCollectionManageTest {
         click("Delete")
         assertEquals(emptyList<String>(), names())
         rule.onNodeWithText("No collections yet").assertExists()
+    }
+
+    @Test
+    fun `the sheet offers an image, and Remove brings the mosaic back with focus on Choose`() {
+        showTab("racing")
+        openManage()
+        rule.onNodeWithText("Choose image").assertExists()
+        rule.onNodeWithText("Remove image").assertDoesNotExist()
+
+        runBlocking { collections.setCollectionImage(1L, "/art/racing.png") }
+        rule.waitForIdle()
+        rule.onNodeWithText("Change image").assertExists()
+        rule.onNodeWithTag(COLLECTION_IMAGE_TAG, useUnmergedTree = true).assertExists()
+
+        click("Remove image")
+        rule.onNodeWithText("Remove image").assertDoesNotExist()
+        rule.onNodeWithText("Choose image").assertIsFocused()
+        rule.onNodeWithTag(COLLECTION_IMAGE_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 }

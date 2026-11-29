@@ -22,7 +22,7 @@ import androidx.room.TypeConverters
         CollectionEntity::class,
         CollectionGameEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(StringCollectionConverters::class)

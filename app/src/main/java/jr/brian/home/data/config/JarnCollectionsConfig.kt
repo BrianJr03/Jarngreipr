@@ -17,18 +17,21 @@ data class JarnCollectionConfig(
     val name: String = "",
     val position: Int = 0,
     val members: List<JarnGameKeyConfig> = emptyList(),
+    val imagePath: String? = null,
 )
 
 internal fun BackedUpCollection.toConfig() = JarnCollectionConfig(
     name = name,
     position = position,
     members = members.map { JarnGameKeyConfig(it.systemId, it.relativePath) },
+    imagePath = imagePath,
 )
 
 internal fun JarnCollectionConfig.toBackedUpCollection() = BackedUpCollection(
     name = name,
     position = position,
     members = members.map { BackedUpCollectionMember(it.systemId, it.relativePath) },
+    imagePath = imagePath,
 )
 
 internal fun BackedUpFavorite.toConfig() = JarnGameKeyConfig(systemId, relativePath)

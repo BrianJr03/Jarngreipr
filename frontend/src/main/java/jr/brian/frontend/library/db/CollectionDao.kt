@@ -30,6 +30,9 @@ interface CollectionDao {
     @Query("UPDATE collections SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String): Int
 
+    @Query("UPDATE collections SET imagePath = :imagePath WHERE id = :id")
+    suspend fun setImagePath(id: Long, imagePath: String?): Int
+
     @Query("DELETE FROM collections WHERE id = :id")
     suspend fun delete(id: Long): Int
 
