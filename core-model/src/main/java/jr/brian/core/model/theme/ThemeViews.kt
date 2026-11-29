@@ -103,6 +103,12 @@ sealed interface ThemePrimary {
         val itemSize: ThemeSize? = null,
         /** Multiplies each item's logo, as ES-DE's carousel `imageColor` does. */
         val artTint: ThemeTint? = null,
+        /** The centered item's tint in place of [artTint], as ES-DE's `imageSelectedColor`; white leaves it as it is, null keeps [artTint]. */
+        val focusedArtTint: ThemeTint? = null,
+        /** How much color the other items keep, 0 grey to 1 their own; null keeps it all. */
+        val unfocusedArtSaturation: Float? = null,
+        /** How bright the other items stay, 0 black to 1 their own; null keeps them as they are. */
+        val unfocusedArtDimming: Float? = null,
         val focusX: Float? = null,
         val focusY: Float? = null,
         val itemFit: ThemeFit? = null,
@@ -123,6 +129,12 @@ sealed interface ThemePrimary {
         val showTitle: Boolean = false,
         /** Multiplies each item's logo, as ES-DE's grid `imageColor` does. */
         val artTint: ThemeTint? = null,
+        /** The focused tile's tint in place of [artTint], as ES-DE's `imageSelectedColor`; white leaves it as it is, null keeps [artTint]. */
+        val focusedArtTint: ThemeTint? = null,
+        /** How much color the other tiles keep, 0 grey to 1 their own; null keeps it all. */
+        val unfocusedArtSaturation: Float? = null,
+        /** How bright the other tiles stay, 0 black to 1 their own; null keeps them as they are. */
+        val unfocusedArtDimming: Float? = null,
         /** How each tile's art fills it; null keeps Jarn's own. */
         val itemFit: ThemeFit? = null,
         /** Only rows that fit whole show, so no sliver of a row peeks at the box's edges. */

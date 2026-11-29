@@ -150,6 +150,47 @@ class EsdePictureTintTest {
     }
 
     @Test
+    fun `a white selected color leaves the focused logo untinted and greys the others`() {
+        val result = translate(
+            """
+            <view name="system">
+              <carousel name="systems"><pos>0 0.4</pos><size>1 0.4</size><staticImage>./logos/${'$'}{system.theme}.svg</staticImage><imageColor>303030</imageColor><imageSelectedColor>ffffff</imageSelectedColor><unfocusedItemSaturation>0</unfocusedItemSaturation><unfocusedItemDimming>0.5</unfocusedItemDimming><unfocusedItemOpacity>1</unfocusedItemOpacity></carousel>
+            </view>
+            <view name="gamelist">
+              <grid name="games"><pos>0 0.1</pos><size>1 0.8</size><imageColor>DDAA00</imageColor><imageSelectedColor>2040A0</imageSelectedColor><unfocusedItemDimming>1</unfocusedItemDimming></grid>
+            </view>
+            """,
+        )
+        val shelf = result.spec.views.systems!!.primary as ThemePrimary.Shelf
+        val grid = result.spec.views.games!!.primary as ThemePrimary.Grid
+
+        assertEquals(ThemeTint(ThemeColor(0xFF303030.toInt())), shelf.artTint)
+        assertEquals(ThemeTint(ThemeColor(WHITE)), shelf.focusedArtTint)
+        assertEquals(0f, shelf.unfocusedArtSaturation)
+        assertEquals(0.5f, shelf.unfocusedArtDimming)
+        assertEquals(ThemeTint(ThemeColor(0xFF2040A0.toInt())), grid.focusedArtTint)
+        assertNull(grid.unfocusedArtSaturation)
+        assertNull(grid.unfocusedArtDimming)
+    }
+
+    @Test
+    fun `no selected color, or the same one, keeps the item tint on focus`() {
+        val result = translate(
+            """
+            <view name="system">
+              <carousel name="systems"><pos>0 0.4</pos><size>1 0.4</size><imageColor>303030</imageColor></carousel>
+            </view>
+            <view name="gamelist">
+              <grid name="games"><pos>0 0.1</pos><size>1 0.8</size><imageColor>DDAA00</imageColor><imageSelectedColor>DDAA00</imageSelectedColor></grid>
+            </view>
+            """,
+        )
+
+        assertNull((result.spec.views.systems!!.primary as ThemePrimary.Shelf).focusedArtTint)
+        assertNull((result.spec.views.games!!.primary as ThemePrimary.Grid).focusedArtTint)
+    }
+
+    @Test
     fun `a bare ampersand in a label no longer hides the color schemes`() {
         fixture.file(
             "capabilities.xml",

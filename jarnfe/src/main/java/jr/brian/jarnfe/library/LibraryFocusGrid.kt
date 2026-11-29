@@ -46,6 +46,7 @@ import jr.brian.core.ui.focus.jarnFocusGlideHost
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.splash.jarnSplashTile
+import jr.brian.jarnfe.themekit.ThemeArtFocus
 import kotlinx.coroutines.flow.first
 
 private const val HEADER_KEY = "library_header"
@@ -186,15 +187,17 @@ internal fun <T : Any> LibraryFocusGrid(
                     val id = itemKey(item)
                     val restore = if (id == target) Modifier.focusRequester(requester) else Modifier
                     val jumpLanding = if (id == letterJump.targetKey) Modifier.focusRequester(letterJump.requester) else Modifier
-                    itemContent(
-                        item,
-                        Modifier.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
-                            if (focus.isFocused) {
-                                lastFocused = id
-                                onFocused(id)
-                            }
-                        },
-                    )
+                    ThemeArtFocus(selected = id == (lastFocused ?: focusedKey)) {
+                        itemContent(
+                            item,
+                            Modifier.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
+                                if (focus.isFocused) {
+                                    lastFocused = id
+                                    onFocused(id)
+                                }
+                            },
+                        )
+                    }
                 }
             }
             letterTitle?.let { title ->

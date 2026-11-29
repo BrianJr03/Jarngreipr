@@ -251,6 +251,9 @@ object EsdeThemeTranslator {
             showTitle = showTitle,
             itemSize = focusedItemSize(element, scale),
             artTint = element.themeTint(IMAGE_TINT_PREFIX),
+            focusedArtTint = element.selectedThemeTint(IMAGE_TINT_PREFIX),
+            unfocusedArtSaturation = element.unfocusedLevel("unfocusedItemSaturation"),
+            unfocusedArtDimming = element.unfocusedLevel("unfocusedItemDimming"),
             itemFit = art?.let { element.itemFit() },
             itemPlate = art == null,
             maxItemCount = element.float("maxItemCount")?.takeIf { horizontal && !type.endsWith("Wheel") },
@@ -329,6 +332,9 @@ object EsdeThemeTranslator {
             itemAspect = if (itemHeight > 0f) itemWidth * aspect / itemHeight else 1f,
             spacing = (spacing / box.width).coerceIn(0f, 1f),
             artTint = element.themeTint(IMAGE_TINT_PREFIX),
+            focusedArtTint = element.selectedThemeTint(IMAGE_TINT_PREFIX),
+            unfocusedArtSaturation = element.unfocusedLevel("unfocusedItemSaturation"),
+            unfocusedArtDimming = element.unfocusedLevel("unfocusedItemDimming"),
             itemFit = element.itemFit(),
             wholeRows = true,
         )
@@ -352,6 +358,10 @@ object EsdeThemeTranslator {
         val fontDp = (element.float("fontSize") ?: DEFAULT_LIST_FONT_SIZE) * ESDE_REFERENCE_STAGE_DP
         return ThemeTextRole.CaptionStrong.takeIf { box.width < THIN_LIST_WIDTH && fontDp < roleFontDp(ThemeTextRole.Label) }
     }
+
+    /** An unfocused item's saturation or dimming, 0 to 1; null when it leaves the item as it is. */
+    private fun EsdeElementAcrossSystems.unfocusedLevel(property: String): Float? =
+        float(property)?.coerceIn(0f, 1f)?.takeIf { it < 1f }
 
     /** A primary with no pos or size takes ES-DE's default placement for its type. */
     private fun ThemeRect.withDefaultPos(element: EsdeElementAcrossSystems, default: ThemeRect): ThemeRect =

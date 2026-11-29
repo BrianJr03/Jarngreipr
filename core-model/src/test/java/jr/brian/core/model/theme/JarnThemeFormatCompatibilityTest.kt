@@ -308,6 +308,39 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1Tints, JarnThemeFormat.encode(spec))
     }
 
+    /** Added with #604: the focused item's own tint and the other items' saturation and dimming. */
+    private val schema1FocusedTint = """
+        {"schema":1,"meta":{"name":"Focus"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "artTint":{"color":"#303030"},"focusedArtTint":{"color":"#FFFFFF"},"unfocusedArtSaturation":0.0,"unfocusedArtDimming":0.5}},
+        "games":{"primary":{"type":"grid","box":{"x":0.1,"y":0.1,"width":0.8,"height":0.8},
+        "focusedArtTint":{"color":"#DDAA00"},"unfocusedArtDimming":0.7}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 focused tints and unfocused levels decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1FocusedTint) as JarnThemeDecodeResult.Decoded).spec
+        val shelf = spec.views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf
+        val grid = spec.views[ThemeView.Games]!!.primary as ThemePrimary.Grid
+
+        assertEquals(ThemeTint(ThemeColor(0xFFFFFFFF.toInt())), shelf.focusedArtTint)
+        assertEquals(0f, shelf.unfocusedArtSaturation)
+        assertEquals(0.5f, shelf.unfocusedArtDimming)
+        assertEquals(ThemeTint(ThemeColor(0xFFDDAA00.toInt())), grid.focusedArtTint)
+        assertEquals(null, grid.unfocusedArtSaturation)
+        assertEquals(schema1FocusedTint, JarnThemeFormat.encode(spec))
+    }
+
+    @Test
+    fun `the golden schema 1 theme has no focused tint or unfocused levels`() {
+        val shelf = decodeGolden().views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf
+        val grid = decodeGolden().views[ThemeView.Games]!!.primary as ThemePrimary.Grid
+        assertEquals(listOf(null, null, null), listOf(shelf.focusedArtTint, shelf.unfocusedArtSaturation, shelf.unfocusedArtDimming))
+        assertEquals(listOf(null, null, null), listOf(grid.focusedArtTint, grid.unfocusedArtSaturation, grid.unfocusedArtDimming))
+    }
+
     @Test
     fun `the golden schema 1 theme has no tints or list colors`() {
         val spec = decodeGolden()

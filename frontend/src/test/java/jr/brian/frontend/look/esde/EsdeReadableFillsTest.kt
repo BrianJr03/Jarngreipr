@@ -74,12 +74,19 @@ class EsdeReadableFillsTest {
     """
 
     /** Elegance's systems view: bare logos tinted [tint] on gold bands, with or without titles. */
-    private fun logoShelf(tint: ThemeTint?, showTitle: Boolean = false, accent: ThemeColor = GOLD, art: SystemArtKind = SystemArtKind.Logo): JarnThemeSpec {
+    private fun logoShelf(
+        tint: ThemeTint?,
+        showTitle: Boolean = false,
+        accent: ThemeColor = GOLD,
+        art: SystemArtKind = SystemArtKind.Logo,
+        focusedTint: ThemeTint? = null,
+    ): JarnThemeSpec {
         val spec = translate(bandedTheme).spec
         val view = spec.views.systems!!
         val shelf = (view.primary as ThemePrimary.Shelf).copy(
             art = ThemePicture.SystemArt(art),
             artTint = tint,
+            focusedArtTint = focusedTint,
             showTitle = showTitle,
             itemSize = ThemeSize(0.26f, 0.39f),
             itemPlate = false,
@@ -100,6 +107,24 @@ class EsdeReadableFillsTest {
 
         listOf("image-fadeIn", "image-band", "image-fadeOut").forEach { assertEquals(it, ThemeColorRole.Accent, readable.band(it).color) }
         assertEquals(ThemeTint(NEAR_BLACK), readable.shelfTint())
+    }
+
+    @Test
+    fun `a white focused tint keeps the dark logos on the gold band`() {
+        val (readable, _) = logoShelf(ThemeTint(NEAR_BLACK), focusedTint = ThemeTint(ThemeColor(0xFFFFFFFF.toInt()))).withReadableFills()
+        val shelf = readable.views.systems!!.primary as ThemePrimary.Shelf
+
+        assertEquals(ThemeTint(NEAR_BLACK), shelf.artTint)
+        assertEquals(ThemeTint(ThemeColor(0xFFFFFFFF.toInt())), shelf.focusedArtTint)
+    }
+
+    @Test
+    fun `a focused tint that vanishes on the band drops both tints`() {
+        val (readable, _) = logoShelf(ThemeTint(NEAR_BLACK), focusedTint = ThemeTint(GOLD)).withReadableFills()
+        val shelf = readable.views.systems!!.primary as ThemePrimary.Shelf
+
+        assertNull(shelf.artTint)
+        assertNull(shelf.focusedArtTint)
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,6 +48,7 @@ import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.jarnfe.themekit.LocalThemeArtFocus
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -396,18 +398,21 @@ private fun BoxScope.ShelfSlot(
             }
             .width(metrics.cardWidth),
     ) {
-        card(
-            LibraryShelfSlotCard(
-                aspectRatio = metrics.aspectRatio,
-                modifier = modifier,
-                onClick = onClick,
-                description = description,
-                artAlpha = { shelfArtAlpha(alpha.value) },
-                artFit = geometry.artFit,
-                artKind = geometry.artKind,
-                plate = geometry.plate,
-            ),
-        )
+        val artFocus = remember(alpha) { { shelfArtFocus(alpha.value) } }
+        CompositionLocalProvider(LocalThemeArtFocus provides artFocus) {
+            card(
+                LibraryShelfSlotCard(
+                    aspectRatio = metrics.aspectRatio,
+                    modifier = modifier,
+                    onClick = onClick,
+                    description = description,
+                    artAlpha = { shelfArtAlpha(alpha.value) },
+                    artFit = geometry.artFit,
+                    artKind = geometry.artKind,
+                    plate = geometry.plate,
+                ),
+            )
+        }
     }
 }
 

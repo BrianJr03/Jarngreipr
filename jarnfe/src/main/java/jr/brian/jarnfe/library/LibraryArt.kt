@@ -22,9 +22,7 @@ import coil.request.ImageRequest
 import jr.brian.core.model.theme.SystemArtKind
 import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.library.JarnArtPlaceholder
-import jr.brian.jarnfe.themekit.LocalThemeArtTint
-import jr.brian.jarnfe.themekit.brushFor
-import jr.brian.jarnfe.themekit.themeTint
+import jr.brian.jarnfe.themekit.themeArtLook
 import jr.brian.jarnfe.themekit.contentScale
 import jr.brian.jarnfe.themekit.withThemeArt
 
@@ -118,7 +116,7 @@ internal fun BoxScope.LibrarySystemArt(
             system.title,
             themed.contentScale,
             onAspectRatio = onAspectRatio,
-            imageModifier = Modifier.themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
+            imageModifier = Modifier.themeArtLook(shown.id),
         )
         return
     }
@@ -131,7 +129,7 @@ internal fun BoxScope.LibrarySystemArt(
                 .align(logoAlignment)
                 .fillMaxHeight(SYSTEM_LOGO_AREA_HEIGHT)
                 .fillMaxWidth(SYSTEM_LOGO_FRACTION)
-                .themeTint(LocalThemeArtTint.current?.brushFor(shown.id)),
+                .themeArtLook(shown.id),
             contentScale = ContentScale.Fit,
         )
     }
