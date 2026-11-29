@@ -4,5 +4,6 @@
   "folderAliases": ["sony-ps3"],
   "extensions": ["pkg", "iso", "bin", "ps3"],
   "screenScraperSystemId": 59,
-  "retroArchSystemId": null
+  "retroArchSystemId": null,
+  "folderGameMarkers": ["PS3_GAME/USRDIR/EBOOT.BIN", "USRDIR/EBOOT.BIN"]
 }

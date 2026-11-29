@@ -179,6 +179,52 @@ class LibrarySetupTest {
         }
     }
 
+    @Test
+    fun `a refresh of a scanned folder finds a new system and keeps favorites`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val db = Room.inMemoryDatabaseBuilder(app, LibraryDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val repo = LibraryRepository(
+                systemDao = db.systemDao(),
+                sourceDao = db.sourceDao(),
+                gameDao = db.gameDao(),
+                mediaDao = db.mediaDao(),
+                scrapeJobDao = db.scrapeJobDao(),
+                playHistoryDao = db.playHistoryDao(),
+                catalog = catalog,
+                scanner = ScannerDispatcher(FastWalkScanner(catalog), SafTreeScanner(app, catalog)),
+                scope = scope,
+            )
+            val root = temp.newFolder("ROMs")
+            write(root, "nds/Mario.nds")
+            val source = db.sourceDao().findById(repo.addSource(root.path, root.path))!!
+
+            suspend fun scan() {
+                assertTrue(repo.scanSources(listOf(SourceScanTarget(source))))
+                withTimeout(10_000) {
+                    while (repo.state.value is LibraryState.Scanning) delay(10)
+                }
+            }
+
+            scan()
+            val mario = db.gameDao().observeBySystem("nds").first().single()
+            db.gameDao().setFavorite(mario.id, true)
+            write(root, "3ds/Zelda.3ds")
+            scan()
+
+            assertEquals("Zelda", db.gameDao().observeBySystem("n3ds").first().single().displayName)
+            val kept = db.gameDao().observeBySystem("nds").first().single()
+            assertEquals(mario.id, kept.id)
+            assertTrue(kept.isFavorite)
+        } finally {
+            scope.cancel()
+            db.close()
+        }
+    }
+
     private fun write(root: File, path: String) {
         File(root, path).apply {
             parentFile?.mkdirs()

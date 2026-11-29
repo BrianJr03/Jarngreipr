@@ -39,6 +39,9 @@ import javax.inject.Singleton
 
 private const val TAG = "LibrarySetup"
 
+/** A setup scan can start between the wait and the refresh's own scan, so it waits again. */
+private const val REFRESH_ATTEMPTS = 3
+
 /** Readies `:app`'s media roots, so a scan never clears art it could not see. */
 fun interface LibraryScanPreparer {
     fun prepare()
@@ -52,9 +55,9 @@ sealed interface FolderSaveResult {
 }
 
 /**
- * Connects game folders and scans the ones that have no games yet. Only those
- * sources are scanned, because a rescan replaces rows and would reset the
- * favorites and play stats of games already there. Reads folders only. The
+ * Connects game folders and scans the ones that have no games yet on its own.
+ * Every connected folder is rescanned only on [refresh], which the user asks
+ * for. Reads folders only. The
  * stored grant flag changes only when the user grants a folder here.
  */
 @Singleton
@@ -104,6 +107,36 @@ class LibrarySetup @Inject constructor(
         if (_state.value == LibrarySetupState.ScanFailed) attempted.value = emptySet()
         recheck()
         importGamelistsWhenIdle(force = true)
+    }
+
+    /**
+     * "Refresh library": [retry], then rescans every connected folder so new
+     * systems and games inside an already scanned folder show up. Rescans
+     * update rows in place, so favorites and play stats stay.
+     */
+    fun refresh() {
+        retry()
+        scope.launch {
+            repeat(REFRESH_ATTEMPTS) {
+                repository.state.first { it !is LibraryState.Scanning }
+                val plans = refreshPlans()
+                if (plans.isEmpty()) return@launch
+                preparer.prepare()
+                if (repository.scanSources(plans)) {
+                    importGamelistsWhenIdle(force = true)
+                    return@launch
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshPlans(): List<SourceScanTarget> {
+        val sources = sourceDao.getAll()
+        val counts = gameDao.getSourceCounts()
+        return withContext(Dispatchers.IO) {
+            classifySources(sources, context.grantedTrees(), ::canReadFolder).scannable
+                .map { planScan(it, sources, counts) }
+        }
     }
 
     /** What ES-DE has, counted without importing. For Jarn's first-run offer. */

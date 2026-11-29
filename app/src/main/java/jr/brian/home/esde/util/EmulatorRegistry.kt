@@ -87,6 +87,8 @@ object EmulatorRegistry {
     private const val RETRO_ACTIVITY =
         "com.retroarch.browser.retroactivity.RetroActivityFuture"
     private const val AETHER_ACTIVITY = "xyz.aethersx2.android.EmulationActivity"
+    private const val RPCS3_HINT =
+        "RPCS3 opens to its own game list. Install the game in RPCS3 first, then start it there."
 
     val KNOWN: List<EmulatorSpec> = listOf(
         // ---- RetroArch (front-ends, offered last) --------------------------
@@ -159,6 +161,13 @@ object EmulatorRegistry {
             extensions = listOf("gcm", "iso", "wbfs", "ciso", "gcz", "wad", "dol", "elf", "rvz")),
         EmulatorSpec("info.cemu.cemu", "CEMU",
             extensions = listOf("wud", "wux", "iso", "rpx", "wua", "wad")),
+        // RPCS3 Android (net.rpcs3) boots games only from its own RPCS3Activity,
+        // which is not exported and takes a `path` into its private storage.
+        // MainActivity, the one exported entry, ignores its intent, so a launch
+        // opens RPCS3's game list. Games must be installed in RPCS3 first.
+        EmulatorSpec("net.rpcs3", "RPCS3", "net.rpcs3.MainActivity",
+            RomLaunchContract.Undocumented(RPCS3_HINT),
+            listOf("pkg", "iso", "bin", "ps3")),
         EmulatorSpec("net.rpcs3.rpcs3", "RPCS3", "net.rpcs3.rpcs3.MainActivity",
             extensions = listOf("pkg", "iso", "bin", "ps3")),
         EmulatorSpec("aenu.aps3e", "aPS3e",

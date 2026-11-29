@@ -33,6 +33,7 @@ internal object EsdeBuiltinCommands {
             "io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity"
         ),
         "RPCS3" to listOf(
+            "net.rpcs3/net.rpcs3.MainActivity",
             "net.rpcs3.rpcs3/net.rpcs3.rpcs3.MainActivity"
         ),
         "AETHERSX2" to listOf(
