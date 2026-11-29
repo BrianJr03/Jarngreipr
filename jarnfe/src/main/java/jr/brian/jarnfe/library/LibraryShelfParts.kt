@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,18 +36,24 @@ internal const val SHELF_BADGE_Z = SHELF_COMPOSED_REACH + 1f
 
 /**
  * A card so logos never float bare, with the grid's scale, float and focus border. The card itself
- * never changes for focus or dimming, only the art on it does.
+ * never changes for focus or dimming, only the art on it does. A slot with no
+ * [plate][LibraryShelfSlotCard.plate] draws the art bare, as a theme of bare logos asks. With
+ * [focusBorder] off the scale, float and neighbor dimming show focus alone.
  */
 @Composable
-internal fun LibraryShelfCard(slot: LibraryShelfSlotCard, art: @Composable BoxScope.() -> Unit) {
+internal fun LibraryShelfCard(
+    slot: LibraryShelfSlotCard,
+    focusBorder: Boolean = true,
+    art: @Composable BoxScope.() -> Unit,
+) {
     JarnGameTile(
         title = slot.description,
         onClick = slot.onClick,
         modifier = slot.modifier.fillMaxWidth(),
         aspectRatio = slot.aspectRatio,
-        focusBorder = true,
+        focusBorder = focusBorder,
     ) {
-        Box(Modifier.fillMaxSize().background(JarnTheme.colors.raised)) {
+        Box(Modifier.fillMaxSize().then(if (slot.plate) Modifier.background(JarnTheme.colors.raised) else Modifier)) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = slot.artAlpha() }, content = art)
         }
     }
@@ -59,8 +66,8 @@ internal fun <T> BoxScope.LibraryShelfCaption(item: T, content: LibraryShelfCont
     Column(
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .offset(y = metrics.centerY + metrics.cardHeight / 2 + space.lg)
-            .fillMaxWidth()
+            .offset(x = metrics.centerShift, y = metrics.centerY + metrics.cardHeight / 2 + space.lg)
+            .width(minOf(metrics.centerX, metrics.width - metrics.centerX) * 2)
             .padding(horizontal = JarnTheme.space.stageMargin),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.xs),

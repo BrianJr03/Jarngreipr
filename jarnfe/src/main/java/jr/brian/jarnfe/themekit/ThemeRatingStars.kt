@@ -10,11 +10,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.testTag
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 internal const val THEME_STAR_COUNT = 5
+internal const val THEME_RATING_STARS_TAG = "theme_rating_stars"
 private const val STAR_POINTS = 5
 private const val STAR_INNER_RATIO = 0.42f
 private const val STAR_EMPTY_ALPHA = 0.3f
@@ -23,7 +25,7 @@ private const val STAR_EMPTY_ALPHA = 0.3f
 @Composable
 internal fun ThemeRatingStars(rating: Float, color: Color) {
     val filled = rating.coerceIn(0f, 1f)
-    Canvas(Modifier.fillMaxHeight().aspectRatio(THEME_STAR_COUNT.toFloat())) {
+    Canvas(Modifier.fillMaxHeight().aspectRatio(THEME_STAR_COUNT.toFloat()).testTag(THEME_RATING_STARS_TAG)) {
         val stars = starRow()
         drawPath(stars, color.copy(alpha = color.alpha * STAR_EMPTY_ALPHA))
         clipRect(right = size.width * filled) { drawPath(stars, color) }

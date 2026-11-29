@@ -9,13 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.library.JARN_GAME_TILE_ASPECT
 import jr.brian.core.ui.library.JarnGameTile
+import jr.brian.jarnfe.themekit.contentScale
 
 /**
  * A game's cover with no card behind it. Once the cover loads, the tile takes the cover's own
  * shape inside its [slotAspectRatio] slot, so the focus border wraps the art itself. [artAlpha]
- * dims only the art, for shelf neighbors.
+ * dims only the art, for shelf neighbors. A theme's [artFit] that crops or stretches keeps the
+ * slot's shape and fills it with the cover. [focusBorder] follows the layout's Game focus border option.
  */
 @Composable
 internal fun LibraryGameTile(
@@ -24,18 +27,25 @@ internal fun LibraryGameTile(
     modifier: Modifier = Modifier,
     slotAspectRatio: Float = JARN_GAME_TILE_ASPECT,
     artAlpha: () -> Float = { 1f },
+    artFit: ThemeFit? = null,
+    focusBorder: Boolean = rememberGameFocusBorder(),
 ) {
     var artAspect by remember(game.artPath) { mutableStateOf<Float?>(null) }
+    val fill = artFit?.takeUnless { it == ThemeFit.Fit }
     JarnGameTile(
         title = game.title,
         onClick = onClick,
         modifier = modifier,
         aspectRatio = slotAspectRatio,
-        artAspectRatio = artAspect,
-        focusBorder = true,
+        artAspectRatio = artAspect.takeIf { fill == null },
+        focusBorder = focusBorder,
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = artAlpha() }) {
-            LibraryCoverArt(game, onAspectRatio = { artAspect = it })
+            if (fill != null) {
+                LibraryArt(game.artPath, game.title, fill.contentScale)
+            } else {
+                LibraryCoverArt(game, onAspectRatio = { artAspect = it })
+            }
         }
     }
 }

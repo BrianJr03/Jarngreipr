@@ -11,6 +11,8 @@ import jr.brian.core.model.theme.ThemeVisibleWhen
 import jr.brian.jarnfe.library.JarnGameMetadata
 import jr.brian.jarnfe.library.releaseYear
 import java.io.File
+import java.text.NumberFormat
+import java.text.ParsePosition
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -20,6 +22,7 @@ import java.time.format.DateTimeParseException
 private const val STAR_SCALE = 5f
 private const val TEN_SCALE = 10f
 private const val ES_DE_DATE_DIGITS = 8
+private const val PERCENT_SIGN = '%'
 private val EsDeDate = DateTimeFormatter.ofPattern("yyyyMMdd")
 
 /**
@@ -67,6 +70,7 @@ private fun systemText(field: SystemTextField, focus: FocusedItem.System): Theme
     return when (field) {
         SystemTextField.Title -> system.title.plain()
         SystemTextField.GameCount -> ThemeTextValue.GameCount(system.gameCount)
+        SystemTextField.GameCountNumber -> ThemeTextValue.Plain(system.gameCount.toString())
         SystemTextField.FavoriteCount -> system.favoriteCount.takeIf { it > 0 }?.let(ThemeTextValue::FavoriteCount)
         SystemTextField.Playtime -> system.playtimeMinutes.takeIf { it > 0 }?.let(ThemeTextValue::Playtime)
     }
@@ -99,16 +103,25 @@ internal fun releaseDateValue(releaseDate: String?, zone: ZoneId = ZoneId.system
 
 /**
  * The focused game's rating from 0 to 1. ES-DE writes 0 to 1; 0 to 5 and 0 to 10 scales are
- * read too. Null when unrated, so the layer hides.
+ * read too, and so is the percent text the library hands over ("80%"). Null when unrated, so the
+ * layer hides.
  */
 internal fun resolveThemeRating(focus: FocusedItem): Float? {
-    val value = focus.game?.metadata?.rating.cleaned()?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: return null
+    val value = focus.game?.metadata?.rating.cleaned()?.ratingNumber()?.takeIf { it.isFinite() && it > 0f } ?: return null
     return when {
         value <= 1f -> value
         value <= STAR_SCALE -> value / STAR_SCALE
         value <= TEN_SCALE -> value / TEN_SCALE
         else -> null
     }
+}
+
+private fun String.ratingNumber(): Float? {
+    toFloatOrNull()?.let { return it }
+    if (PERCENT_SIGN !in this) return null
+    val position = ParsePosition(0)
+    val parsed = NumberFormat.getPercentInstance().parse(this, position)
+    return parsed?.takeIf { position.index == length }?.toFloat()
 }
 
 /**
@@ -132,23 +145,40 @@ internal fun resolveThemePicture(
     is ThemePicture.File -> themeFile(themeDir, source.path)
 }
 
+/** Every file [sources] has for the focused item, in order and without repeats, for a picture to try one by one. */
+internal fun resolveThemePictures(
+    sources: List<ThemePicture>,
+    focus: FocusedItem,
+    media: ThemeFocusMedia,
+    themeDir: File?,
+): List<String> = sources.mapNotNull { resolveThemePicture(it, focus, media, themeDir) }.distinct()
+
 private fun gameMediaPath(gameId: String, artPath: String?, kind: MediaKind, media: ThemeFocusMedia): String? =
     media.pathFor(gameId, kind) ?: artPath.cleaned()?.takeIf { kind == MediaKind.Cover }
 
-private fun themeFile(themeDir: File?, path: String): String? {
+/** [path] inside [themeDir] as an absolute path, or null when it is blank or escapes the folder. */
+internal fun themeFile(themeDir: File?, path: String): String? {
     val dir = themeDir?.canonicalFile ?: return null
     val file = File(dir, path.cleaned() ?: return null).canonicalFile
     return file.path.takeIf { file.toPath().startsWith(dir.toPath()) && file != dir }
 }
 
-/** Every set condition must hold. With nothing set the layer always shows. */
+/**
+ * Every set condition must hold. With nothing set the layer always shows. [ThemeVisibleWhen.missing]
+ * flips the media, text and system art checks, and only when at least one of them is set.
+ */
 internal fun themeLayerVisible(rule: ThemeVisibleWhen?, focus: FocusedItem, media: ThemeFocusMedia): Boolean {
     if (rule == null) return true
     val game = focus.game
-    val mediaOk = rule.hasMedia?.let { kind -> game != null && gameMediaPath(game.id, game.artPath, kind, media) != null } ?: true
-    val textOk = rule.hasText?.let { field -> resolveThemeText(ThemeText.Game(field), focus) != null } ?: true
+    val mediaOk = rule.hasMedia?.let { kind -> game != null && gameMediaPath(game.id, game.artPath, kind, media) != null }
+    val textOk = rule.hasText?.let { field -> resolveThemeText(ThemeText.Game(field), focus) != null }
+    val artOk = rule.hasSystemArt?.let { kind -> resolveThemePicture(ThemePicture.SystemArt(kind), focus, media, null) != null }
+    val dateOk = rule.hasDate?.let { field -> resolveThemeDate(field, focus) != null }
+    val checks = listOfNotNull(mediaOk, textOk, artOk, dateOk)
+    val present = checks.all { it }
+    val presenceOk = if (rule.missing && checks.isNotEmpty()) !present else present
     val systemOk = rule.systems.isEmpty() || (focus.system?.id ?: game?.systemId) in rule.systems
-    return mediaOk && textOk && systemOk
+    return presenceOk && systemOk
 }
 
 private fun String?.cleaned(): String? = this?.trim()?.takeIf { it.isNotEmpty() }

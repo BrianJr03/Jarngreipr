@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import jr.brian.core.ui.theme.JARN_PULSE_RING_EXTRA
 import jr.brian.core.ui.theme.JarnFocusMaxReach
 import jr.brian.core.ui.theme.JarnPulseExtra
+import jr.brian.core.ui.theme.JarnSwitchPulse
 import jr.brian.core.ui.theme.LocalJarnColors
 import jr.brian.core.ui.theme.LocalJarnFocusFloatAllowed
 import jr.brian.core.ui.theme.LocalJarnMotion
@@ -69,9 +70,13 @@ internal fun jarnPressScale(pressScale: Float, pressProgress: Float): Float =
 
 /**
  * [ScaleBorder] and [FloatBorder] act like [Scale] and [Float] and add a thin border outside the
- * item, past a small gap, so focus never relies on a color change.
+ * item, past a small gap, so focus never relies on a color change. [Glide] items leave their ring
+ * to an enclosing [jarnFocusGlideHost], which slides one ring between them.
  */
-enum class JarnFocusStyle { Ring, Scale, Float, ScaleBorder, FloatBorder }
+enum class JarnFocusStyle { Ring, Scale, Float, ScaleBorder, FloatBorder, Glide }
+
+private val JarnFocusStyle.holdsSize: Boolean
+    get() = this == JarnFocusStyle.Ring || this == JarnFocusStyle.Glide
 
 private val JarnFocusStyle.floats: Boolean
     get() = this == JarnFocusStyle.Float || this == JarnFocusStyle.FloatBorder
@@ -149,7 +154,7 @@ internal fun jarnFocusScale(
     maxSidePx: Int,
     maxGrowthPx: Float,
 ): Float {
-    if (style == JarnFocusStyle.Ring || maxSidePx <= 0) return 1f
+    if (style.holdsSize || maxSidePx <= 0) return 1f
     val target = minOf(JarnFocusScale, 1f + 2f * maxGrowthPx / maxSidePx)
     return 1f + (target - 1f) * focusProgress * activation
 }
@@ -177,7 +182,7 @@ internal fun jarnPulseScale(
     extraPx: Float,
     reachLimitPx: Float,
 ): Float {
-    if (style == JarnFocusStyle.Ring || maxSidePx <= 0) return 0f
+    if (style.holdsSize || maxSidePx <= 0) return 0f
     val reach = (baseScale - 1f) * maxSidePx / 2f + abs(translationPx)
     val extra = minOf(extraPx * overshoot * focusProgress, reachLimitPx - reach).coerceAtLeast(0f)
     return 2f * extra / maxSidePx
@@ -419,26 +424,9 @@ private class JarnFocusNode(
         if (activation <= 0f) return
         val colors = currentValueOf(LocalJarnColors)
         val pulse = currentValueOf(LocalJarnSwitchPulse)
-        val spread = if (pulse.enabled) {
-            1f + JARN_PULSE_RING_EXTRA * pulse.ringExtraFor(ignoredPulse)
-        } else {
-            1f + (1f - activation) * JarnFocusLandingSpread
-        }
-        val alpha = progress * activation * if (pulse.enabled) pulse.ringFadeFor(ignoredPulse) else 1f
-        drawRing(outlinePath(), currentScale(), colors.focus, colors.focusGap, alpha, spread)
-    }
-
-    /** Clipped to the item's shape, so the ring can't reach a neighbor or be cut off by one. */
-    private fun DrawScope.drawRing(path: Path, scale: Float, ring: Color, gap: Color, alpha: Float, spread: Float) {
-        val ringStroke = 2f * JarnFocusRingWidth.toPx() * spread / scale
-        val gapStroke = ringStroke + 2f * JarnFocusGapWidth.toPx() * spread / scale
-        withTransform({
-            scale(scale, scale, center)
-            clipPath(path, ClipOp.Intersect)
-        }) {
-            drawPath(path, gap, alpha, Stroke(width = gapStroke, join = StrokeJoin.Round))
-            drawPath(path, ring, alpha, Stroke(width = ringStroke, join = StrokeJoin.Round))
-        }
+        val spread = jarnRingSpread(pulse, activation, ignoredPulse)
+        val alpha = progress * jarnRingAlpha(pulse, activation, ignoredPulse)
+        drawJarnRing(outlinePath(), currentScale(), colors.focus, colors.focusGap, alpha, spread)
     }
 
     private fun DrawScope.outlinePath(): Path {
@@ -457,5 +445,29 @@ private class JarnFocusNode(
         cachedDirection = layoutDirection
         cachedDensity = density
         return path
+    }
+}
+
+/** A switch pulse widens the ring, otherwise it spreads while its screen is still taking control. */
+internal fun jarnRingSpread(pulse: JarnSwitchPulse, activation: Float, ignoredPulse: Int): Float =
+    if (pulse.enabled) {
+        1f + JARN_PULSE_RING_EXTRA * pulse.ringExtraFor(ignoredPulse)
+    } else {
+        1f + (1f - activation) * JarnFocusLandingSpread
+    }
+
+internal fun jarnRingAlpha(pulse: JarnSwitchPulse, activation: Float, ignoredPulse: Int): Float =
+    activation * if (pulse.enabled) pulse.ringFadeFor(ignoredPulse) else 1f
+
+/** Clipped to the item's shape, so the ring can't reach a neighbor or be cut off by one. */
+internal fun DrawScope.drawJarnRing(path: Path, scale: Float, ring: Color, gap: Color, alpha: Float, spread: Float) {
+    val ringStroke = 2f * JarnFocusRingWidth.toPx() * spread / scale
+    val gapStroke = ringStroke + 2f * JarnFocusGapWidth.toPx() * spread / scale
+    withTransform({
+        scale(scale, scale, center)
+        clipPath(path, ClipOp.Intersect)
+    }) {
+        drawPath(path, gap, alpha, Stroke(width = gapStroke, join = StrokeJoin.Round))
+        drawPath(path, ring, alpha, Stroke(width = ringStroke, join = StrokeJoin.Round))
     }
 }

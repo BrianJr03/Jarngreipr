@@ -85,6 +85,16 @@ class JarnLookStore @Inject constructor(
         prefs.edit { putBoolean(KEY_ESDE_IMPORT_NOTICE_SHOWN, true) }
     }
 
+    private val _esdeThemeNoticeShown = MutableStateFlow(prefs.getBoolean(KEY_ESDE_THEME_NOTICE_SHOWN, false))
+
+    /** The one-time "ES-DE themes may not come over exactly" notice was dismissed. Never turns back off. */
+    val esdeThemeNoticeShown: Boolean get() = _esdeThemeNoticeShown.value
+
+    fun markEsdeThemeNoticeShown() {
+        _esdeThemeNoticeShown.value = true
+        prefs.edit { putBoolean(KEY_ESDE_THEME_NOTICE_SHOWN, true) }
+    }
+
     private val _videoHintShown = MutableStateFlow(prefs.getBoolean(KEY_VIDEO_HINT_SHOWN, false))
 
     /** The one-time "this game has a video preview" hint was shown. Never turns back off. */
@@ -154,6 +164,9 @@ class JarnLookStore @Inject constructor(
             putString(KEY_DECK_TAB_ORDER, next.deckTabOrder.joinToString(ORDER_SEPARATOR))
             putBoolean(KEY_STICK_MUTE, next.stickMute)
             putString(KEY_COVER_GLOW, next.coverGlow.id)
+            putString(KEY_CONTINUE_PLAYING, next.continuePlaying.id)
+            putStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, next.systemFocusBorderOff)
+            putStringSet(KEY_GAME_FOCUS_BORDER_OFF, next.gameFocusBorderOff)
         }
     }
 
@@ -208,6 +221,9 @@ class JarnLookStore @Inject constructor(
         deckTabOrder = prefs.getString(KEY_DECK_TAB_ORDER, null).orderIds(),
         stickMute = prefs.getBoolean(KEY_STICK_MUTE, false),
         coverGlow = JarnCoverGlow.fromId(prefs.getString(KEY_COVER_GLOW, null)) ?: JarnCoverGlow.Off,
+        continuePlaying = JarnContinuePlaying.fromId(prefs.getString(KEY_CONTINUE_PLAYING, null)) ?: JarnContinuePlaying.Large,
+        systemFocusBorderOff = prefs.getStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
+        gameFocusBorderOff = prefs.getStringSet(KEY_GAME_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
     ).coerced()
 
     private fun String?.orderIds(): List<String> =
@@ -264,6 +280,7 @@ class JarnLookStore @Inject constructor(
         const val KEY_MATCH_COMMAND_PANEL_FONTS = "match_command_panel_fonts"
         const val KEY_FONTS_PROMPT_SHOWN = "fonts_prompt_shown"
         const val KEY_ESDE_IMPORT_NOTICE_SHOWN = "esde_import_notice_shown"
+        const val KEY_ESDE_THEME_NOTICE_SHOWN = "esde_theme_notice_shown"
         const val KEY_LIVE_WALLPAPER = "live_wallpaper_id"
         const val KEY_SAME_WALLPAPER_ON_BOTH = "wallpaper_same_on_both"
         const val KEY_BOTTOM_WALLPAPER_URI = "bottom_wallpaper_uri"
@@ -298,6 +315,9 @@ class JarnLookStore @Inject constructor(
         const val KEY_DECK_TAB_ORDER = "deck_tab_order"
         const val KEY_STICK_MUTE = "stick_mute"
         const val KEY_COVER_GLOW = "cover_glow"
+        const val KEY_CONTINUE_PLAYING = "continue_playing"
+        const val KEY_SYSTEM_FOCUS_BORDER_OFF = "system_focus_border_off"
+        const val KEY_GAME_FOCUS_BORDER_OFF = "game_focus_border_off"
         const val ORDER_SEPARATOR = ","
         const val KEY_VIDEO_HINT_SHOWN = "video_hint_shown"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

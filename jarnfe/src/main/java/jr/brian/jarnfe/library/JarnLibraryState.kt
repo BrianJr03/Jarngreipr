@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.library
 
 import androidx.annotation.StringRes
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.session.LibrarySection
 import jr.brian.jarnfe.session.StageRoute
@@ -87,7 +88,14 @@ data class JarnLibraryState(
         get() = recent.items.firstOrNull()?.let(LibraryHero::ContinuePlaying)
             ?: focusedSystem?.let(LibraryHero::FocusedSystem)
 
-    /** The Continue playing game while its banner has focus on the Library's Systems tab. */
+    /** [hero] as the systems header shows it at [size]: Compact only has a strip for a played game, Off has none. */
+    fun heroFor(size: JarnContinuePlaying): LibraryHero? = when (size) {
+        JarnContinuePlaying.Large -> hero
+        JarnContinuePlaying.Compact -> hero as? LibraryHero.ContinuePlaying
+        JarnContinuePlaying.Off -> null
+    }
+
+    /** The Continue Playing game while its banner has focus on the Library's Systems tab. */
     fun resumeSelection(route: StageRoute, section: LibrarySection, heroFocused: Boolean): LibrarySelection? {
         if (!heroFocused || route != StageRoute.Library || section != LibrarySection.Systems) return null
         val game = (hero as? LibraryHero.ContinuePlaying)?.game ?: return null
@@ -108,7 +116,7 @@ data class JarnLibraryState(
         }
         StageRoute.GameList -> focusedOpenGame?.let(LibrarySelection::Game) ?: openSystem.asSelection()
         StageRoute.Collection -> focusedCollectionGame?.let(LibrarySelection::Game) ?: openCollection.asSelection()
-        StageRoute.Settings, StageRoute.Systems -> LibrarySelection.None
+        StageRoute.Settings, StageRoute.Systems, StageRoute.ThemeEditor -> LibrarySelection.None
         StageRoute.Search -> searchSelection
     }
 
@@ -121,7 +129,7 @@ data class JarnLibraryState(
                 is LibrarySelection.System, is LibrarySelection.Collection -> LibraryConfirm.Open
                 is LibrarySelection.Game -> play
             }
-            StageRoute.Systems -> LibraryConfirm.None
+            StageRoute.Systems, StageRoute.ThemeEditor -> LibraryConfirm.None
             StageRoute.GameList -> openGames.listConfirm(play)
             StageRoute.Collection -> openCollectionGames.listConfirm(play)
             StageRoute.Library -> when (section) {

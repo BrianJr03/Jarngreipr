@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import jr.brian.core.model.GameImageType
-import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.frontend.library.art.GameArt
 import jr.brian.frontend.library.art.JarnLibraryData
 import jr.brian.frontend.library.media.MediaKind
@@ -181,22 +180,14 @@ internal fun rememberCanvasStageArt(state: JarnSessionState, page: JarnCanvasPag
     }
 }
 
-/**
- * System logos can be SVGs, which need their own decoder. [previousPath] stays on screen while
- * [path] loads, and the swap is a short crossfade, or instant with reduced motion.
- */
+/** System logos can be SVGs, which need their own decoder. */
 @Composable
-internal fun rememberCanvasArtModel(path: String?, previousPath: String? = null): Any? {
+internal fun rememberCanvasArtModel(path: String): ImageRequest {
     val context = LocalContext.current
-    val fadeMillis = JarnTheme.motion.small.durationMillis
-    return remember(context, path, previousPath, fadeMillis) {
-        path?.let {
-            ImageRequest.Builder(context)
-                .data(it)
-                .placeholderMemoryCacheKey(previousPath?.takeIf { previous -> previous != it })
-                .crossfade(fadeMillis)
-                .apply { if (it.endsWith(SVG_SUFFIX, ignoreCase = true)) decoderFactory(SvgDecoder.Factory()) }
-                .build()
-        }
+    return remember(context, path) {
+        ImageRequest.Builder(context)
+            .data(path)
+            .apply { if (path.endsWith(SVG_SUFFIX, ignoreCase = true)) decoderFactory(SvgDecoder.Factory()) }
+            .build()
     }
 }

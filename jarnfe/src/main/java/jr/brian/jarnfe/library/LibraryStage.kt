@@ -30,15 +30,19 @@ import androidx.compose.ui.unit.dp
 import jr.brian.core.ui.components.JarnKey
 import jr.brian.core.ui.components.JarnKeyCap
 import jr.brian.core.ui.components.JarnText
+import jr.brian.core.ui.library.JARN_GAME_TILE_ASPECT
+import jr.brian.core.ui.library.JARN_SYSTEM_TILE_ASPECT
 import jr.brian.core.ui.library.JarnGameTile
 import jr.brian.core.ui.library.JarnHeroPanel
 import jr.brian.core.ui.library.JarnSystemTile
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.launch.JarnGameFileStatus
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.session.LibrarySection
+import jr.brian.jarnfe.themes.rememberJarnActiveTheme
 import jr.brian.jarnfe.transition.JarnSystemSlide
 
 internal val SystemCellMinSize = 148.dp
@@ -102,6 +106,8 @@ private fun LibrarySystems(
     val display = rememberJarnDisplay()
     val cellMinSize = SystemCellMinSize * display.systemTileScale
     val onFocused: (String) -> Unit = { id -> library.update { focusSystem(id) } }
+    val stripHero = state.heroFor(display.continuePlaying.forLayouts()) as? LibraryHero.ContinuePlaying
+    LibraryHeroFocusDrop(display.continuePlaying)
     LibraryFeedContent(
         feed = state.systems,
         cellMinSize = cellMinSize,
@@ -110,18 +116,22 @@ private fun LibrarySystems(
         empty = { LibraryEmptyMessage(systemsEmptyCopy(state.systems.hiddenCount), emptyActions) },
     ) {
         LibraryThemedBrowse(
-            view = display.systemView,
+            theme = rememberJarnActiveTheme().systems,
             kind = LibraryShelfKind.Systems,
             cellMinSize = cellMinSize,
+            focused = { library.state.focusedSystemItem() },
             grid = { geometry -> LibrarySystemGrid(library, geometry, onFocused, onOpenSystem) },
             shelf = { geometry -> LibrarySystemShelf(library, onFocused, onOpenSystem, geometry) },
+            list = { geometry -> LibrarySystemRows(library, geometry, onFocused, onOpenSystem) },
+            header = stripHero?.let { hero -> { LibraryContinueStrip(library, hero.game) } },
         )
     }
 }
 
 /**
- * The Continue playing card stays above the shelf, as it does above the grid. Up from the shelf
- * reaches it and Down returns to the centered system. There is no card until something is played.
+ * The Continue Playing card stays above the shelf, as it does above the grid. Up from the shelf
+ * reaches it and Down returns to the centered system. There is no card until something is played,
+ * or when the player turned it off.
  */
 @Composable
 internal fun LibrarySystemShelf(
@@ -131,21 +141,16 @@ internal fun LibrarySystemShelf(
     geometry: LibraryShelfGeometry = LibraryShelfKind.Systems.geometry,
 ) {
     val state = library.state
+    val size = rememberJarnDisplay().continuePlaying
     Column(Modifier.fillMaxSize()) {
-        (state.hero as? LibraryHero.ContinuePlaying)?.let { hero ->
+        (state.heroFor(size) as? LibraryHero.ContinuePlaying)?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
             Box(
                 Modifier.padding(
                     start = JarnTheme.space.stageMargin,
                     end = JarnTheme.space.stageMargin,
                     top = JarnTheme.space.focusEdge,
                 ),
-            ) {
-                LibraryHeroBanner(
-                    hero = hero,
-                    onPlay = library::play.takeIf { library.canPlay },
-                    onFocusChange = { library.heroFocused = it },
-                )
-            }
+            ) { LibraryBuiltInHeader(library, hero, size) }
         }
         LibraryShelf(
             items = state.systems.items,
@@ -168,22 +173,17 @@ private fun LibrarySystemGrid(
     onOpenSystem: (String) -> Unit,
 ) {
     val state = library.state
-    val namesVisible = rememberJarnDisplay().systemNamesVisible
+    val namesVisible = rememberJarnDisplay().systemNamesVisible && geometry.showTitle
+    val aspect = geometry.itemAspect ?: JARN_SYSTEM_TILE_ASPECT
+    val focusBorder = rememberSystemFocusBorder()
     LibraryFocusGrid(
         items = state.systems.items,
         itemKey = JarnLibrarySystem::id,
         focusedKey = state.focusedSystem?.id,
         onFocused = onFocused,
         geometry = geometry,
-        header = state.hero?.let { hero ->
-            {
-                LibraryHeroBanner(
-                    hero = hero,
-                    onPlay = library::play.takeIf { library.canPlay },
-                    onFocusChange = { library.heroFocused = it },
-                )
-            }
-        },
+        header = librarySystemsHeader(library),
+        dimNeighbors = !focusBorder,
     ) { system, modifier ->
         val tileModifier = modifier.librarySystemAnchor(system.id).fillMaxWidth()
         if (namesVisible) {
@@ -192,13 +192,61 @@ private fun LibrarySystemGrid(
                 subtitle = gameCountText(system.gameCount),
                 onClick = { onOpenSystem(system.id) },
                 modifier = tileModifier,
-                focusBorder = true,
-            ) { LibrarySystemArt(system) }
+                focusBorder = focusBorder,
+                aspectRatio = aspect,
+            ) { LibrarySystemArt(system, fit = geometry.artFit, artKind = geometry.artKind) }
         } else {
-            LibrarySystemCard(system, onClick = { onOpenSystem(system.id) }, modifier = tileModifier)
+            LibrarySystemCard(
+                system = system,
+                onClick = { onOpenSystem(system.id) },
+                modifier = tileModifier,
+                aspectRatio = aspect,
+                artFit = geometry.artFit,
+                artKind = geometry.artKind,
+                focusBorder = focusBorder,
+            )
         }
     }
 }
+
+/**
+ * The card above the systems grid or list, when there is one and the list owns it (see
+ * [LocalLibraryHeaderInPrimary]), at the player's Continue Playing size.
+ */
+@Composable
+internal fun librarySystemsHeader(library: JarnLibraryStore): (@Composable () -> Unit)? {
+    val size = rememberJarnDisplay().continuePlaying
+    return library.state.heroFor(size)?.takeIf { LocalLibraryHeaderInPrimary.current }?.let { hero ->
+        { LibraryBuiltInHeader(library, hero, size) }
+    }
+}
+
+/** A built-in view's header: the slim strip when Compact, otherwise the full card. */
+@Composable
+private fun LibraryBuiltInHeader(library: JarnLibraryStore, hero: LibraryHero, size: JarnContinuePlaying) {
+    if (size == JarnContinuePlaying.Compact && hero is LibraryHero.ContinuePlaying) {
+        LibraryContinueStrip(library, hero.game)
+    } else {
+        LibraryHeroBanner(
+            hero = hero,
+            onPlay = library::play.takeIf { library.canPlay },
+            onFocusChange = { library.heroFocused = it },
+        )
+    }
+}
+
+/** With Continue Playing off nothing can take a pending hero focus, so it is dropped, not kept for later. */
+@Composable
+private fun LibraryHeroFocusDrop(size: JarnContinuePlaying) {
+    val pending = JarnLibrary.heroFocusPending
+    LaunchedEffect(size, pending) {
+        if (pending && size == JarnContinuePlaying.Off) JarnLibrary.consumeHeroFocus()
+    }
+}
+
+/** Layouts only have the strip, so Large and Compact both show it there. */
+private fun JarnContinuePlaying.forLayouts(): JarnContinuePlaying =
+    if (this == JarnContinuePlaying.Off) this else JarnContinuePlaying.Compact
 
 private fun systemShelfContent(onOpenSystem: (String) -> Unit, namesVisible: Boolean) = LibraryShelfContent<JarnLibrarySystem>(
     itemKey = JarnLibrarySystem::id,
@@ -208,6 +256,7 @@ private fun systemShelfContent(onOpenSystem: (String) -> Unit, namesVisible: Boo
     showsCaption = namesVisible,
     headline = { stringResource(R.string.jarnfe_library_system_line, it.title, gameCountText(it.gameCount)) },
     art = { LibrarySystemArt(it, logoAlignment = Alignment.Center) },
+    card = { system, slot -> LibrarySystemShelfCard(system, slot) },
 )
 
 private fun gameShelfContent(library: JarnLibraryStore) = LibraryShelfContent<JarnLibraryGame>(
@@ -223,6 +272,7 @@ private fun gameShelfContent(library: JarnLibraryStore) = LibraryShelfContent<Ja
             modifier = slot.modifier.fillMaxWidth(),
             slotAspectRatio = slot.aspectRatio,
             artAlpha = slot.artAlpha,
+            artFit = slot.artFit,
         )
     },
 )
@@ -323,9 +373,10 @@ internal fun LibraryGames(
         empty = empty,
     ) {
         LibraryThemedBrowse(
-            view = display.gameView,
+            theme = rememberJarnActiveTheme().games,
             kind = LibraryShelfKind.Games,
             cellMinSize = cellMinSize,
+            focused = { library.state.focusedGameItem(feed.items, focusedKey) },
             grid = { geometry ->
                 LibraryFocusGrid(
                     items = feed.items,
@@ -339,11 +390,14 @@ internal fun LibraryGames(
                     itemTitle = JarnLibraryGame::title,
                     letterJumpEnabled = letterJumpEnabled,
                     titleKey = letterJumpKey,
+                    dimNeighbors = !rememberGameFocusBorder(),
                 ) { game, modifier ->
                     LibraryGameTile(
                         game = game,
                         onClick = { library.play(game) },
                         modifier = modifier.fillMaxWidth(),
+                        slotAspectRatio = geometry.itemAspect ?: JARN_GAME_TILE_ASPECT,
+                        artFit = geometry.artFit,
                     )
                 }
             },
@@ -360,6 +414,21 @@ internal fun LibraryGames(
                     letterJumpEnabled = letterJumpEnabled,
                     titleKey = letterJumpKey,
                     geometry = geometry,
+                )
+            },
+            list = { geometry ->
+                LibraryThemeList(
+                    items = feed.items,
+                    content = rememberGameListContent(library),
+                    geometry = geometry,
+                    focusBorder = rememberGameFocusBorder(),
+                    focusedKey = focusedKey,
+                    onFocused = onFocused,
+                    refocusSignal = library.stageRefocus,
+                    jump = jump,
+                    onLanded = library::landJump,
+                    letterJumpEnabled = letterJumpEnabled,
+                    titleKey = letterJumpKey,
                 )
             },
         )

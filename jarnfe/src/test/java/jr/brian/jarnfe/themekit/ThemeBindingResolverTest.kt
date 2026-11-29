@@ -12,6 +12,7 @@ import jr.brian.jarnfe.library.JarnGameMetadata
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.JarnLibrarySystem
 import jr.brian.jarnfe.library.LibrarySelection
+import jr.brian.jarnfe.library.ratingText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,6 +72,7 @@ class ThemeBindingResolverTest {
     fun `system fields resolve and an empty favorites count hides`() {
         val system = FocusedItem.System(snes)
         assertEquals(ThemeTextValue.GameCount(12), resolveThemeText(ThemeText.System(SystemTextField.GameCount), system))
+        assertEquals(ThemeTextValue.Plain("12"), resolveThemeText(ThemeText.System(SystemTextField.GameCountNumber), system))
         assertNull(resolveThemeText(ThemeText.System(SystemTextField.FavoriteCount), system))
     }
 
@@ -98,6 +100,13 @@ class ThemeBindingResolverTest {
         assertNull(resolveThemeRating(withRating("0")))
         assertNull(resolveThemeRating(withRating("great")))
         assertNull(resolveThemeRating(withRating("42")))
+    }
+
+    @Test
+    fun `the library's percent rating reads as stars`() {
+        assertEquals(0.8f, resolveThemeRating(withRating(ratingText(0.8f)!!))!!, 0.0001f)
+        assertEquals(1f, resolveThemeRating(withRating(ratingText(1f)!!))!!, 0.0001f)
+        assertNull(resolveThemeRating(withRating("80% off")))
     }
 
     @Test
@@ -136,6 +145,13 @@ class ThemeBindingResolverTest {
         assertFalse(themeLayerVisible(ThemeVisibleWhen(hasText = GameTextField.Genre), focusedGame, media))
         assertTrue(themeLayerVisible(ThemeVisibleWhen(systems = listOf("snes")), FocusedItem.Game(game), media))
         assertFalse(themeLayerVisible(ThemeVisibleWhen(systems = listOf("nes")), focusedGame, media))
+    }
+
+    @Test
+    fun `visibleWhen hasDate follows whether the focused game has that date`() {
+        assertTrue(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.ReleaseDate), focusedGame, media))
+        assertFalse(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.LastPlayed), focusedGame, media))
+        assertTrue(themeLayerVisible(ThemeVisibleWhen(hasDate = ThemeDateField.LastPlayed, missing = true), focusedGame, media))
     }
 
     @Test

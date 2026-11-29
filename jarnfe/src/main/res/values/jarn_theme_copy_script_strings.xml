@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_esde_script_title">Copy ES-DE themes</string>
+    <string name="jarnfe_esde_script_intro">ES-DE keeps the themes it downloads where Jarn can\'t see them. This short script copies them over for you.</string>
+    <string name="jarnfe_esde_script_entry">Copy themes with a script</string>
+    <string name="jarnfe_esde_script_entry_hint">For themes you downloaded inside ES-DE</string>
+    <string name="jarnfe_esde_theme_howto_script">Copy the theme folder to ES-DE/themes, then come back. Downloaded it in ES-DE? Use the script below.</string>
+
+    <string name="jarnfe_esde_script_safety_title">Before you run this</string>
+    <string name="jarnfe_esde_script_safety_root">It runs as root, which means it can reach every file on your device. That\'s why every line is explained below.</string>
+    <string name="jarnfe_esde_script_safety_reads">It only reads ES-DE\'s download folder: Android/data/org.es_de.frontend/files/themes.</string>
+    <string name="jarnfe_esde_script_safety_writes">It only writes to ES-DE/themes on your storage, the folder Jarn reads.</string>
+    <string name="jarnfe_esde_script_safety_no_delete">It copies. It never deletes or moves anything.</string>
+    <string name="jarnfe_esde_script_safety_offline">It doesn\'t use the internet.</string>
+    <string name="jarnfe_esde_script_safety_space">Themes can be large, sometimes several GB in total, and the copy takes the same space again. Check you have room first.</string>
+    <string name="jarnfe_esde_script_safety_thor_warning">Your Thor will warn you to only run scripts from Odin. That\'s good advice for any script. This one is short, built into Jarn, and fully shown here, so you can check it yourself.</string>
+    <string name="jarnfe_esde_script_safety_updates">The copies don\'t change when ES-DE updates a theme. Run the script again to refresh them.</string>
+    <string name="jarnfe_esde_script_safety_existing">If a theme is already in ES-DE/themes, its files get replaced with the newer ones.</string>
+
+    <!-- One explanation per line of assets/jarn_copy_esde_themes.sh, in order. The copy line's
+         explanation is swapped for jarnfe_esde_script_line_only_one when a theme name is typed. -->
+    <string-array name="jarnfe_esde_script_lines">
+        <item>Tells your Thor which program reads this file. \"sh\" is the basic one built into every Android device.</item>
+        <item>A note for people reading the file. Lines starting with # are skipped when it runs.</item>
+        <item>Checks that ES-DE\'s download folder is there. If it isn\'t, says so, and nothing gets copied.</item>
+        <item>Makes the ES-DE/themes folder if it isn\'t there yet. If it is, leaves it alone.</item>
+        <item>@string/jarnfe_esde_script_line_only_all</item>
+        <item>Lets you know the copy is still going in the background, and where to go once it\'s finished.</item>
+    </string-array>
+
+    <string name="jarnfe_esde_script_save">Save script</string>
+    <string name="jarnfe_esde_script_save_hint">Saves it to your Downloads folder</string>
+    <string name="jarnfe_esde_script_back_to_import">Back to Import from ES-DE</string>
+    <string name="jarnfe_esde_script_saved">Saved to Downloads as %1$s.</string>
+    <string name="jarnfe_esde_script_save_failed">Couldn\'t save the script. Check your storage has room, then try again.</string>
+    <string name="jarnfe_esde_script_already_saved">It\'s already in Downloads. Saved the latest version.</string>
+
+    <string name="jarnfe_esde_script_steps_title">Now run it</string>
+    <string name="jarnfe_esde_script_step_1">Open Thor settings, then Advanced Settings, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_step_2">Pick %1$s from your Downloads folder.</string>
+    <string name="jarnfe_esde_script_step_3">It finishes in seconds, but the copy keeps going in the background. Give it a few minutes, big themes take longer. To check, ES-DE/jarn-copy-log.txt lists each copied theme and ends with Done.</string>
+    <string name="jarnfe_esde_script_step_4">Come back here and open Import from ES-DE.</string>
+    <string name="jarnfe_esde_script_open_thor">Open Thor settings</string>
+    <string name="jarnfe_esde_script_open_thor_hint">Scroll down to Advanced Settings, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_open_thor_hint_top">Opens on the top screen. Scroll down to Advanced Settings, then Run script as Root.</string>
+    <string name="jarnfe_esde_script_open_thor_failed">Couldn\'t open Thor settings. Follow the steps to find it.</string>
+
+    <string name="jarnfe_esde_script_only_label">Only this theme (optional)</string>
+    <string name="jarnfe_esde_script_only_hint_empty">Leave empty to copy every theme</string>
+    <string name="jarnfe_esde_script_only_value_empty">Every theme</string>
+    <string name="jarnfe_esde_script_only_hint_set">Copies only %1$s. Clear it to copy every theme.</string>
+    <string name="jarnfe_esde_script_only_keyboard_title">Theme folder name</string>
+    <string name="jarnfe_esde_script_only_name_hint">Type the folder name as ES-DE shows it, like horizon-es-de.</string>
+    <string name="jarnfe_esde_script_only_allowed">Letters, numbers, dot, dash and underscore only</string>
+    <string name="jarnfe_esde_script_only_invalid">A folder name can only have letters, numbers, dots, dashes and underscores.</string>
+    <string name="jarnfe_esde_script_only_too_long">That name is too long. Theme folder names are 64 characters or fewer.</string>
+    <string name="jarnfe_esde_script_only_dots">That isn\'t a theme name. Type the folder name, like horizon-es-de.</string>
+    <string name="jarnfe_esde_script_only_cleared">Cleared. The script copies every theme.</string>
+    <string name="jarnfe_esde_script_saved_one">Saved to Downloads as %1$s. It copies only %2$s.</string>
+    <string name="jarnfe_esde_script_line_only_all">Goes through ES-DE\'s downloads one folder at a time. Each folder with a capabilities.xml file, which every ES-DE theme has, gets copied whole into ES-DE/themes, and its name shows up. Anything else is skipped, the originals stay put, and typing a name above copies just one. It all happens in the background, with each name written to ES-DE/jarn-copy-log.txt and Done at the end.</string>
+    <string name="jarnfe_esde_script_line_only_one">Checks that %1$s is in ES-DE\'s downloads. If it is, copies it whole into ES-DE/themes in the background and writes its name, then Done, to ES-DE/jarn-copy-log.txt. If it isn\'t, says so and copies nothing. Clear the name to copy every theme.</string>
+</resources>

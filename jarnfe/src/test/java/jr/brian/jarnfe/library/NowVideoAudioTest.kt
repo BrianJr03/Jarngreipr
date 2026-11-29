@@ -136,7 +136,7 @@ class NowVideoAudioTest {
     }
 
     @Test
-    fun `changing game mutes the leaving preview and moves the claim`() {
+    fun `changing game releases the leaving preview and moves the claim`() {
         var id by mutableStateOf("a")
         var path by mutableStateOf<String?>(CLIP_A)
         showVideo(path = { path }, gameId = { id })
@@ -145,7 +145,7 @@ class NowVideoAudioTest {
             id = "b"
             path = CLIP_B
         }
-        assertTrue(first.isMuted)
+        assertTrue(first.released)
         assertEquals("b", claimed)
         change { path = null }
         assertNull(claimed)

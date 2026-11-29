@@ -29,6 +29,9 @@ internal val FocusedItem.system: JarnLibrarySystem?
         is FocusedItem.Game -> system
     }
 
+/** The focused system's id, or the focused game's, as the theme's per-system rules name it. */
+internal val FocusedItem.systemId: String? get() = system?.id ?: game?.systemId
+
 /** Changes only when a different item takes focus, not when the same one gets new data. */
 internal fun FocusedItem.focusKey(): String? = when (this) {
     FocusedItem.None -> null

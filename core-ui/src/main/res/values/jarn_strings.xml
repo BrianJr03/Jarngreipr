@@ -9,6 +9,8 @@
     <string name="jarn_state_off">Off</string>
     <string name="jarn_state_selected">Selected</string>
     <string name="jarn_state_not_selected">Not selected</string>
+    <string name="jarn_state_expanded">Open</string>
+    <string name="jarn_state_collapsed">Closed</string>
     <string name="jarn_stepper_progress">Step %1$d of %2$d</string>
 
     <string name="jarn_key_a" translatable="false">A</string>

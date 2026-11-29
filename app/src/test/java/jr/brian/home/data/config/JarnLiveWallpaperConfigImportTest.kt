@@ -120,6 +120,16 @@ class JarnLiveWallpaperConfigImportTest {
     }
 
     @Test
+    fun `backed up Face Buttons letter choices restore`() = runTest {
+        for (id in listOf("tidemark_letters_a_bottom", "tidemark_letters_a_right")) {
+            restore(backupWith(id))
+
+            assertEquals(id, store.liveWallpaperId)
+            assertEquals(id, JarnLookStore(context).liveWallpaperId)
+        }
+    }
+
+    @Test
     fun `an unknown id is kept as written and survives a restart`() = runTest {
         restore(backupWith("from-a-newer-build"))
 

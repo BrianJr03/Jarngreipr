@@ -79,6 +79,282 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1, JarnThemeFormat.encode(decodeGolden()))
     }
 
+    /** Added with #568: a schema 1 theme with a narrow screen patch. The golden above stays as it was. */
+    private val schema1Narrow = """
+        {"schema":1,"meta":{"name":"Narrow"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"grid","box":{"x":0.05,"y":0.1,"width":0.6,"height":0.8},"columns":4},
+        "layers":[{"type":"panel","id":"rail","rect":{"x":0.7,"y":0.1,"width":0.25,"height":0.8}},
+        {"type":"panel","id":"strip","rect":{"x":0.0,"y":0.9,"width":1.0,"height":0.1}}],
+        "narrow":{"primary":{"box":{"x":0.05,"y":0.1,"width":0.5,"height":0.8},"columns":3},
+        "layers":[{"type":"panel","id":"rail","rect":{"x":0.6,"y":0.1,"width":0.35,"height":0.8},"corner":"lg"}],
+        "hide":["strip"]}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 narrow patch decodes and re-encodes byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1Narrow) as JarnThemeDecodeResult.Decoded).spec
+        val games = spec.views[ThemeView.Games]!!
+
+        assertEquals(1, spec.schema)
+        assertEquals(3, games.narrow?.primary?.columns)
+        assertEquals(listOf("strip"), games.narrow?.hide)
+        assertEquals(ThemeCorner.Lg, (games.narrow?.layers?.single() as ThemeLayer.Panel).corner)
+        assertEquals(schema1Narrow, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #569: picture fallbacks, text vertical alignment and stacks, all in schema 1. */
+    private val schema1Stacks = """
+        {"schema":1,"meta":{"name":"Stacks"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.05,"y":0.1,"width":0.4,"height":0.8}},
+        "layers":[{"type":"picture","id":"art","rect":{"x":0.5,"y":0.1,"width":0.45,"height":0.4},
+        "source":{"type":"media","kind":"Miximage"},"fallbacks":[{"type":"media","kind":"Screenshot"},{"type":"file","path":"art/none.png"}]},
+        {"type":"video","id":"clip","rect":{"x":0.5,"y":0.1,"width":0.45,"height":0.4},"fallbacks":[{"type":"media","kind":"Fanart"}]},
+        {"type":"text","id":"title","rect":{"x":0.5,"y":0.55,"width":0.45,"height":0.1},
+        "content":{"type":"game","field":"title"},"verticalAlign":"start","stack":"info"},
+        {"type":"rating","id":"stars","rect":{"x":0.5,"y":0.66,"width":0.2,"height":0.05},"stack":"info"},
+        {"type":"date","id":"year","rect":{"x":0.75,"y":0.66,"width":0.2,"height":0.05},"field":"releaseDate",
+        "verticalAlign":"end","stack":"info"}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 fallbacks and stacks decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1Stacks) as JarnThemeDecodeResult.Decoded).spec
+        val layers = spec.views[ThemeView.Games]!!.layers
+
+        assertEquals(ThemePicture.GameMedia(MediaKind.Screenshot), (layers[0] as ThemeLayer.Picture).fallbacks.first())
+        assertEquals(listOf(ThemePicture.GameMedia(MediaKind.Fanart)), (layers[1] as ThemeLayer.Video).fallbacks)
+        assertEquals(ThemeAlign.Start, (layers[2] as ThemeLayer.Text).verticalAlign)
+        assertEquals(listOf("info", "info", "info"), layers.drop(2).map { it.stack })
+        assertEquals(schema1Stacks, JarnThemeFormat.encode(spec))
+    }
+
+    @Test
+    fun `the golden schema 1 theme keeps its defaults for fallbacks and stacks`() {
+        val games = decodeGolden().views[ThemeView.Games]!!
+        assertEquals(emptyList<ThemePicture>(), (games.layers.first() as ThemeLayer.Video).fallbacks)
+        assertEquals(ThemeAlign.Center, (games.layers.last() as ThemeLayer.Text).verticalAlign)
+        assertEquals(null, games.layers.last().stack)
+    }
+
+    /** Added with #605: how a video sits in its rect. */
+    private val schema1VideoFit = """
+        {"schema":1,"meta":{"name":"Video fit"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.05,"y":0.1,"width":0.4,"height":0.8}},
+        "layers":[{"type":"video","id":"clip","rect":{"x":0.5,"y":0.1,"width":0.45,"height":0.4},"fit":"fit"}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 video fit decodes and re-encodes byte for byte, and older videos keep cropping`() {
+        val spec = (JarnThemeFormat.decode(schema1VideoFit) as JarnThemeDecodeResult.Decoded).spec
+        assertEquals(ThemeFit.Fit, (spec.views[ThemeView.Games]!!.layers.single() as ThemeLayer.Video).fit)
+        assertEquals(schema1VideoFit, JarnThemeFormat.encode(spec))
+        assertEquals(ThemeFit.Crop, (decodeGolden().views[ThemeView.Games]!!.layers.first() as ThemeLayer.Video).fit)
+    }
+
+    /** Added with #577: a layer shown only when the system has no logo. */
+    private val schema1SystemArt = """
+        {"schema":1,"meta":{"name":"Logo or name"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.5,"width":1.0,"height":0.4}},
+        "layers":[{"type":"picture","id":"logo","rect":{"x":0.05,"y":0.1,"width":0.4,"height":0.2},
+        "visibleWhen":{"hasSystemArt":"logo"},"source":{"type":"system","kind":"logo"}},
+        {"type":"text","id":"name","rect":{"x":0.05,"y":0.1,"width":0.4,"height":0.2},
+        "visibleWhen":{"hasSystemArt":"logo","missing":true},"content":{"type":"system","field":"title"}}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 system art visibility decodes and re-encodes byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1SystemArt) as JarnThemeDecodeResult.Decoded).spec
+        val name = spec.views[ThemeView.Systems]!!.layers.last()
+
+        assertEquals(ThemeVisibleWhen(hasSystemArt = SystemArtKind.Logo, missing = true), name.visibleWhen)
+        assertEquals(schema1SystemArt, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #578: panels fading at an edge. */
+    private val schema1Fade = """
+        {"schema":1,"meta":{"name":"Fades"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.5,"width":1.0,"height":0.4}},
+        "layers":[{"type":"panel","id":"plate","rect":{"x":0.0,"y":0.4,"width":1.0,"height":0.6},"fade":{"edge":"top","length":0.3}},
+        {"type":"panel","id":"side","rect":{"x":0.0,"y":0.0,"width":0.3,"height":1.0},"outlined":true,"fade":{"edge":"end"}}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 panel fades decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1Fade) as JarnThemeDecodeResult.Decoded).spec
+        val panels = spec.views[ThemeView.Games]!!.layers.map { it as ThemeLayer.Panel }
+
+        assertEquals(ThemeFade(ThemeEdge.Top, 0.3f), panels[0].fade)
+        assertEquals(ThemeFade(ThemeEdge.End, ThemeFade.DEFAULT_LENGTH), panels[1].fade)
+        assertEquals(null, (decodeGolden().views[ThemeView.Systems]!!.layers.last() as ThemeLayer.Panel).fade)
+        assertEquals(schema1Fade, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #581: a theme's own art per system. */
+    private val schema1ThemeArt = """
+        {"schema":1,"meta":{"name":"Per system"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "systemArt":{"snes":{"logo":"esde/logos/snes.svg","background":"esde/backgrounds/snes.jpg"},
+        "nes":{"logo":"esde/logos/nes.png"}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 per-system art decodes and re-encodes byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1ThemeArt) as JarnThemeDecodeResult.Decoded).spec
+
+        assertEquals(ThemeSystemArt(logo = "esde/logos/nes.png"), spec.systemArt["nes"])
+        assertEquals(emptyMap<String, ThemeSystemArt>(), decodeGolden().systemArt)
+        assertEquals(schema1ThemeArt, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #608: a list's row text role. */
+    private val schema1RowStyle = """
+        {"schema":1,"meta":{"name":"Rows"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.1,"y":0.1,"width":0.2,"height":0.8},"rowStyle":"captionStrong"}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 list row style decodes and re-encodes byte for byte, and older lists keep Jarn's`() {
+        val spec = (JarnThemeFormat.decode(schema1RowStyle) as JarnThemeDecodeResult.Decoded).spec
+
+        assertEquals(ThemeTextRole.CaptionStrong, (spec.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+        assertEquals(schema1RowStyle, JarnThemeFormat.encode(spec))
+        val older = (JarnThemeFormat.decode(schema1Tints) as JarnThemeDecodeResult.Decoded).spec
+        assertEquals(null, (older.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+    }
+
+    /** Added with #613: a picture's own file per system. */
+    private val schema1PerSystem = """
+        {"schema":1,"meta":{"name":"Per system"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.4}},
+        "layers":[{"type":"picture","id":"cart","rect":{"x":0.7,"y":0.1,"width":0.2,"height":0.2},
+        "source":{"type":"file","path":"media/default.png"},"perSystem":{"n64":"esde/pictures/n64.png"}}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 per-system pictures decode and re-encode byte for byte, and older pictures have none`() {
+        val spec = (JarnThemeFormat.decode(schema1PerSystem) as JarnThemeDecodeResult.Decoded).spec
+        val cart = spec.views[ThemeView.Systems]!!.layers.single() as ThemeLayer.Picture
+
+        assertEquals(ThemePicture.File("esde/pictures/n64.png"), cart.sourcesFor("n64").first())
+        assertEquals(listOf(ThemePicture.File("media/default.png")), cart.sourcesFor("snes"))
+        assertEquals(listOf(ThemePicture.File("media/default.png")), cart.sourcesFor(null))
+        assertEquals(schema1PerSystem, JarnThemeFormat.encode(spec))
+        assertEquals(emptyMap<String, String>(), (decodeGolden().views[ThemeView.Systems]!!.layers.first() as ThemeLayer.Picture).perSystem)
+    }
+
+    /** Added with #584: a shelf's centered item box. */
+    private val schema1ItemSize = """
+        {"schema":1,"meta":{"name":"Item box"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "itemSize":{"width":0.2,"height":0.5}}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 shelf item size decodes and re-encodes byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1ItemSize) as JarnThemeDecodeResult.Decoded).spec
+        val shelf = spec.views[ThemeView.Games]!!.primary as ThemePrimary.Shelf
+
+        assertEquals(ThemeSize(0.2f, 0.5f), shelf.itemSize)
+        assertEquals(null, (decodeGolden().views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf).itemSize)
+        assertEquals(schema1ItemSize, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #604: picture and logo tints, and a list's own colors. */
+    private val schema1Tints = """
+        {"schema":1,"meta":{"name":"Tints"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "artTint":{"color":"#DDAA00"}},
+        "layers":[{"type":"picture","id":"shade","rect":{"x":0.0,"y":0.0,"width":1.0,"height":1.0},
+        "source":{"type":"file","path":"img/shade.png"},"tint":{"color":"#33000000"}},
+        {"type":"picture","id":"band","rect":{"x":0.0,"y":0.0,"width":1.0,"height":0.2},
+        "source":{"type":"file","path":"img/band.png"},
+        "tint":{"color":"#C43D41","end":"#00C43D41","axis":"vertical","systems":{"snes":{"color":"#2040A0"}}}}]},
+        "games":{"primary":{"type":"list","box":{"x":0.1,"y":0.1,"width":0.4,"height":0.8},
+        "colors":{"surface":"#FBFBFB","text":"#A0A0A0","focusFill":"#404040","focusText":"#FFFFFF"}}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 tints and list colors decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1Tints) as JarnThemeDecodeResult.Decoded).spec
+        val systems = spec.views[ThemeView.Systems]!!
+        val band = systems.layers.last() as ThemeLayer.Picture
+
+        assertEquals(ThemeTint(ThemeColor(0xFFDDAA00.toInt())), (systems.primary as ThemePrimary.Shelf).artTint)
+        assertEquals(ThemeColor(0x33000000), (systems.layers.first() as ThemeLayer.Picture).tint?.color)
+        assertEquals(ThemeAxis.Vertical, band.tint?.axis)
+        assertEquals(ThemeTintColors(ThemeColor(0xFF2040A0.toInt())), band.tint?.forSystem("snes"))
+        assertEquals(ThemeTintColors(ThemeColor(0xFFC43D41.toInt()), ThemeColor(0x00C43D41)), band.tint?.forSystem("nes"))
+        val list = spec.views[ThemeView.Games]!!.primary as ThemePrimary.List
+        assertEquals(ThemeColor(0xFF404040.toInt()), list.colors?.focusFill)
+        assertEquals(schema1Tints, JarnThemeFormat.encode(spec))
+    }
+
+    /** Added with #604: the focused item's own tint and the other items' saturation and dimming. */
+    private val schema1FocusedTint = """
+        {"schema":1,"meta":{"name":"Focus"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.6},
+        "artTint":{"color":"#303030"},"focusedArtTint":{"color":"#FFFFFF"},"unfocusedArtSaturation":0.0,"unfocusedArtDimming":0.5}},
+        "games":{"primary":{"type":"grid","box":{"x":0.1,"y":0.1,"width":0.8,"height":0.8},
+        "focusedArtTint":{"color":"#DDAA00"},"unfocusedArtDimming":0.7}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 focused tints and unfocused levels decode and re-encode byte for byte`() {
+        val spec = (JarnThemeFormat.decode(schema1FocusedTint) as JarnThemeDecodeResult.Decoded).spec
+        val shelf = spec.views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf
+        val grid = spec.views[ThemeView.Games]!!.primary as ThemePrimary.Grid
+
+        assertEquals(ThemeTint(ThemeColor(0xFFFFFFFF.toInt())), shelf.focusedArtTint)
+        assertEquals(0f, shelf.unfocusedArtSaturation)
+        assertEquals(0.5f, shelf.unfocusedArtDimming)
+        assertEquals(ThemeTint(ThemeColor(0xFFDDAA00.toInt())), grid.focusedArtTint)
+        assertEquals(null, grid.unfocusedArtSaturation)
+        assertEquals(schema1FocusedTint, JarnThemeFormat.encode(spec))
+    }
+
+    @Test
+    fun `the golden schema 1 theme has no focused tint or unfocused levels`() {
+        val shelf = decodeGolden().views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf
+        val grid = decodeGolden().views[ThemeView.Games]!!.primary as ThemePrimary.Grid
+        assertEquals(listOf(null, null, null), listOf(shelf.focusedArtTint, shelf.unfocusedArtSaturation, shelf.unfocusedArtDimming))
+        assertEquals(listOf(null, null, null), listOf(grid.focusedArtTint, grid.unfocusedArtSaturation, grid.unfocusedArtDimming))
+    }
+
+    @Test
+    fun `the golden schema 1 theme has no tints or list colors`() {
+        val spec = decodeGolden()
+        assertEquals(null, (spec.views[ThemeView.Systems]!!.layers.first() as ThemeLayer.Picture).tint)
+        assertEquals(null, (spec.views[ThemeView.Systems]!!.primary as ThemePrimary.Shelf).artTint)
+        assertEquals(null, (spec.views[ThemeView.Games]!!.primary as ThemePrimary.Grid).artTint)
+    }
+
+    @Test
+    fun `the golden schema 1 theme has no narrow patch`() {
+        assertEquals(null, decodeGolden().views[ThemeView.Systems]?.narrow)
+        assertEquals(null, decodeGolden().views[ThemeView.Games]?.narrow)
+    }
+
     @Test
     fun `minimal schema 1 theme keeps unchanged defaults`() {
         val minimal = """

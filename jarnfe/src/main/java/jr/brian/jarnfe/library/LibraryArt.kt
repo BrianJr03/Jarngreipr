@@ -19,7 +19,12 @@ import coil.compose.AsyncImage
 import coil.decode.BitmapFactoryDecoder
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import jr.brian.core.model.theme.SystemArtKind
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.ui.library.JarnArtPlaceholder
+import jr.brian.jarnfe.themekit.themeArtLook
+import jr.brian.jarnfe.themekit.contentScale
+import jr.brian.jarnfe.themekit.withThemeArt
 
 private const val SYSTEM_LOGO_FRACTION = 0.62f
 private const val SYSTEM_LOGO_AREA_HEIGHT = 0.7f
@@ -33,6 +38,7 @@ internal fun BoxScope.LibraryArt(
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
     onAspectRatio: ((Float?) -> Unit)? = null,
+    imageModifier: Modifier = Modifier,
 ) {
     var failed by remember(path) { mutableStateOf(false) }
     if (path.isNullOrBlank() || failed) {
@@ -41,7 +47,7 @@ internal fun BoxScope.LibraryArt(
         AsyncImage(
             model = rememberStillImage(path),
             contentDescription = null,
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(imageModifier),
             alignment = alignment,
             contentScale = contentScale,
             onSuccess = { loaded -> onAspectRatio?.invoke(loaded.painter.intrinsicSize.aspectRatioOrNull()) },
@@ -89,10 +95,31 @@ internal fun BoxScope.LibraryDeckArt(game: JarnLibraryGame) {
 
 /**
  * A system's background with its logo on top. Either one can be missing. The logo sits high to
- * clear a caption, or in the [logoAlignment] given when there is none.
+ * clear a caption, or in the [logoAlignment] given when there is none. With a theme's [fit] the
+ * card shows one picture filling it that way, as a theme's carousel draws it: the logo for a
+ * carousel of logos ([artKind] logo or unset), otherwise the system's artwork, falling back to the
+ * logo when there is none. [onAspectRatio] gets that picture's own shape once it loads.
  */
 @Composable
-internal fun BoxScope.LibrarySystemArt(system: JarnLibrarySystem, logoAlignment: Alignment = Alignment.TopCenter) {
+internal fun BoxScope.LibrarySystemArt(
+    shown: JarnLibrarySystem,
+    logoAlignment: Alignment = Alignment.TopCenter,
+    fit: ThemeFit? = null,
+    artKind: SystemArtKind? = null,
+    onAspectRatio: ((Float?) -> Unit)? = null,
+) {
+    val system = shown.withThemeArt()
+    val themed = fit?.let { themedSystemPicture(system, it, artKind) }
+    if (themed != null) {
+        LibraryArt(
+            themed.path,
+            system.title,
+            themed.contentScale,
+            onAspectRatio = onAspectRatio,
+            imageModifier = Modifier.themeArtLook(shown.id),
+        )
+        return
+    }
     if (system.artPath != null || system.logoPath == null) LibraryArt(system.artPath, system.title)
     system.logoPath?.let { logo ->
         AsyncImage(
@@ -101,9 +128,23 @@ internal fun BoxScope.LibrarySystemArt(system: JarnLibrarySystem, logoAlignment:
             modifier = Modifier
                 .align(logoAlignment)
                 .fillMaxHeight(SYSTEM_LOGO_AREA_HEIGHT)
-                .fillMaxWidth(SYSTEM_LOGO_FRACTION),
+                .fillMaxWidth(SYSTEM_LOGO_FRACTION)
+                .themeArtLook(shown.id),
             contentScale = ContentScale.Fit,
         )
+    }
+}
+
+internal class ThemedSystemPicture(val path: String, val contentScale: ContentScale)
+
+/** The one picture a theme's [fit] card shows for [system], or null to draw Jarn's own card. */
+internal fun themedSystemPicture(system: JarnLibrarySystem, fit: ThemeFit, artKind: SystemArtKind?): ThemedSystemPicture? {
+    val logoCarousel = artKind == null || artKind == SystemArtKind.Logo
+    val artwork = system.artPath.takeUnless { logoCarousel }
+    return when {
+        artwork != null -> ThemedSystemPicture(artwork, fit.contentScale)
+        system.logoPath != null -> ThemedSystemPicture(system.logoPath, if (logoCarousel) fit.contentScale else ContentScale.Fit)
+        else -> null
     }
 }
 

@@ -24,11 +24,11 @@ Just as **Thor** needs his iron gloves, **Járngreipr** 🧤, to safely wield **
 
 **New in 4.0.0.** Jarn is Jarngreipr's new two-screen frontend and launcher, and it's what a fresh install opens.
 
-- **Stage** (top screen): your games. Systems, Favorites and Recent, with a Continue playing banner.
+- **Stage** (top screen): your games. Systems, Favorites and Recent, with Continue Playing up top.
 - **Deck** (bottom screen): what you can do with them. Now, Apps and Canvas.
 
 <p align="center">
-  <img src="docs/screenshots/jarn-top.jpg" alt="Jarn on the top screen: the Library with Continue playing and a systems carousel" width="60%"/>
+  <img src="docs/screenshots/jarn-top.jpg" alt="Jarn on the top screen: the Library with Continue Playing and a systems carousel" width="60%"/>
   <br/>
   <img src="docs/screenshots/jarn-bottom.jpg" alt="Jarn on the bottom screen: Now with system art and recently played games" width="40%"/>
 </p>
@@ -57,7 +57,11 @@ Button hints along the bottom of each screen always show what each button does t
 
 ## ✨ Jarn features
 
-**Library.** Browse Systems, Favorites and Recent. Pick `Grid` or `Carousel` for systems and games, with a Shelf carousel and smooth transitions between systems and games. Hide system names and game counts if you want the space for art.
+**Library.** Browse Systems, Favorites and Recent, with smooth transitions between systems and games and smooth scrolling when you hold the D-pad. Continue Playing can be `Large`, `Compact` or `Off`. Hide system names and game counts if you want the space for art.
+
+**Layouts.** Pick how your library looks in `Settings` → `Look` → `Layout`: `Grid`, `Carousel`, `Big shelf`, `Cover grid` or `List with art`. Both screens preview the card you focus. Give Systems or Games their own layout, and the bottom screen gets a version that fits its shape. Press Select on a card to edit, duplicate or share it, turn its system or game focus border on or off, or delete one you made or imported. `Build a layout` opens an editor right on the device, and `Load a theme file` adds a `.jarntheme` someone shared with you.
+
+**ES-DE themes.** `Import from ES-DE` (also in `Layout`) turns ES-DE themes you copied into `ES-DE/themes` into Jarn layouts. Focus a theme to preview it on the top screen, and check its fit rating (`Good fit`, `Partial` or `Rough`), since some parts can't be drawn yet. Imports get an `Imported` badge and sit in their own `From ES-DE` group. Themes you downloaded inside ES-DE are stored where Jarn can't read them, so `Copy themes with a script` walks you through a short script the Thor runs as root, with a button that opens Thor settings. The script only reads ES-DE's download folder and only writes to `ES-DE/themes`.
 
 **Now.** The bottom screen shows big art, stats and recently played games for whatever you highlight. A Resume poster gets you back into your last game. Optional `Random` and `Last Played` buttons, system logo, game count and last played date. Systems with little art get a cover wall.
 
@@ -67,13 +71,13 @@ Button hints along the bottom of each screen always show what each button does t
 
 **Apps and search.** An Apps drawer with pinned, all and hidden apps. A dock, app folders, icon packs and app name options. Search finds games, systems and apps, with a built-in controller keyboard.
 
-**Looks and wallpapers.** Four looks with a live preview, or `Match Command Panel colors` to fit your device theme. Live wallpapers (Starstave, Ironweave, Hearthrise), or an image or GIF per screen. Live wallpapers pause during games, on Battery Saver and with the screen off.
+**Looks and wallpapers.** Four looks with a live preview, or `Match Command Panel colors` to fit your device theme. Live wallpapers (Starstave, Ironweave, Hearthrise, and Face Buttons in shapes or two letter layouts), or an image or GIF per screen. Live wallpapers pause during games, on Battery Saver and with the screen off.
 
 **Sound.** Background music from a folder or a single track. Game jingles from GitHub or local packs, or create your own.
 
 **Scraping.** Guided setup for ScreenScraper (free account) and SteamGridDB (free API key), all from the controller. Scraping only runs when you ask and only adds art that's missing.
 
-**ES-DE ready.** Jarn can find your ES-DE ROMs folder from ES-DE's own settings, and uses ES-DE or RetroHrai! art you already have. You do not need ES-DE installed.
+**ES-DE ready.** Jarn can find your ES-DE ROMs folder from ES-DE's own settings, uses ES-DE or RetroHrai! art you already have, and can bring over your ES-DE themes. You do not need ES-DE installed.
 
 **Home button.** Make Jarn your Home in one step. During a game, Home keeps the game on screen and brings Jarn up on the other screen.
 
@@ -122,7 +126,7 @@ adb install app/build/outputs/apk/standard/debug/*.apk
 
 - **Android 13 (API 33)** or higher.
 - **Dual-screen features** need a second display. Swap and Home gestures are Thor-only.
-- **Optional:** Shizuku (for Classic's `GamePad`), ES-DE (Classic's companion mode, or Jarn's ROMs folder and art), RetroHrai! media packs, Command Panel (to match its colors).
+- **Optional:** Shizuku (for Classic's `GamePad`), ES-DE (Classic's companion mode, or Jarn's ROMs folder, art and themes), RetroHrai! media packs, Command Panel (to match its colors).
 
 ---
 

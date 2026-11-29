@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -34,9 +35,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import jr.brian.core.model.theme.SystemArtKind
+import jr.brian.core.model.theme.ThemeFit
+import jr.brian.core.ui.focus.JarnFocusGlide
 import jr.brian.core.ui.focus.JarnTabsFocus
+import jr.brian.core.ui.focus.jarnFocusGlideHost
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.splash.jarnSplashTile
@@ -53,14 +59,26 @@ internal val LibraryGridColumnSpacing = 12.dp
 /**
  * How a grid sizes and spaces its cells. Columns fit as many [cellMinSize] cells as there is room
  * for, unless [columns] fixes the count. An unspecified [rowSpacing] takes the theme's medium space.
+ * [itemAspect] (width over height) replaces the tiles' own slot shape when set, and [showTitle]
+ * off hides the name on tiles that carry one. [artFit] fills each tile with its art that way,
+ * [artKind] is the system picture a theme's tiles show, and [wholeRows] hides rows that only part
+ * fit, at either edge.
  */
 internal data class LibraryGridGeometry(
     val cellMinSize: Dp,
     val rowSpacing: Dp = Dp.Unspecified,
     val columnSpacing: Dp = LibraryGridColumnSpacing,
     val columns: Int? = null,
+    val itemAspect: Float? = null,
+    val showTitle: Boolean = true,
+    val artFit: ThemeFit? = null,
+    val artKind: SystemArtKind? = null,
+    val wholeRows: Boolean = false,
 ) {
     val cells: GridCells get() = columns?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(cellMinSize)
+
+    /** Each tile is drawn this far in from its cell's sides, so a focused tile clears its neighbors on a tight grid. */
+    val tileInset: Dp get() = ((LibraryGridColumnSpacing - columnSpacing) / 2).coerceAtLeast(0.dp)
 }
 
 /**
@@ -70,7 +88,8 @@ internal data class LibraryGridGeometry(
  * [rememberedOrFirst]). With [itemTitle] and [letterJumpEnabled], holding Up
  * or Down jumps by letter (see [gridLetterJumpKeys]) and shows the letter badge. Each change of
  * [takeFocusSignal] focuses [focusedKey] even when the tab strip holds focus. [geometry] sizes and
- * spaces the cells.
+ * spaces the cells. Items that hand their ring to [focusGlide] share one ring that slides between them.
+ * With [dimNeighbors] the tiles around the focused one dim as a shelf's neighbors do.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -89,6 +108,8 @@ internal fun <T : Any> LibraryFocusGrid(
     itemTitle: ((T) -> String)? = null,
     letterJumpEnabled: Boolean = true,
     titleKey: (String) -> String = { it },
+    focusGlide: JarnFocusGlide? = null,
+    dimNeighbors: Boolean = false,
     itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
@@ -131,6 +152,7 @@ internal fun <T : Any> LibraryFocusGrid(
     val letterJump = remember { GridLetterJump() }
     val letterTitle = itemTitle.takeIf { letterJumpEnabled }
     GridLetterJumpLands(gridState, letterJump, items.indexOfFirst { itemKey(it) == letterJump.targetKey }, headerCount)
+    GridHeaderArrives(gridState, hasHeader = header != null)
 
     CompositionLocalProvider(LocalBringIntoViewSpec provides if (header != null) revealSpec else baseSpec) {
         Box(modifier.fillMaxSize()) {
@@ -139,6 +161,8 @@ internal fun <T : Any> LibraryFocusGrid(
                 state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .wholeGridRows(gridState, geometry.wholeRows)
+                    .then(focusGlide?.let { Modifier.jarnFocusGlideHost(it) } ?: Modifier)
                     .libraryJumpStopper(landing)
                     .gridLetterJumpKeys(letterJump, enabled = letterTitle != null) { forward ->
                         val title = letterTitle ?: return@gridLetterJumpKeys null
@@ -164,21 +188,42 @@ internal fun <T : Any> LibraryFocusGrid(
                     val id = itemKey(item)
                     val restore = if (id == target) Modifier.focusRequester(requester) else Modifier
                     val jumpLanding = if (id == letterJump.targetKey) Modifier.focusRequester(letterJump.requester) else Modifier
-                    itemContent(
-                        item,
-                        Modifier.jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
-                            if (focus.isFocused) {
-                                lastFocused = id
-                                onFocused(id)
-                            }
-                        },
-                    )
+                    LibraryGridTileFocus(selected = id == (lastFocused ?: focusedKey), dimNeighbors = dimNeighbors) { tile ->
+                        itemContent(
+                            item,
+                            tile.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
+                                if (focus.isFocused) {
+                                    lastFocused = id
+                                    onFocused(id)
+                                }
+                            },
+                        )
+                    }
                 }
             }
             letterTitle?.let { title ->
                 val landed = items.firstOrNull { itemKey(it) == letterJump.targetKey }
                 if (landed != null) LibraryShelfBadge(titleKey(title(landed)), letterJump.tick, letterJump.jumping)
             }
+        }
+    }
+}
+
+/**
+ * A header that arrives after the grid is up (Continue Playing once Recent loads) is inserted above
+ * the first row, and the grid keeps that row at the top, hiding the header. While the grid is still
+ * at its top, it scrolls back up so the header shows.
+ */
+@Composable
+private fun GridHeaderArrives(state: LazyGridState, hasHeader: Boolean) {
+    var hadHeader by remember { mutableStateOf(hasHeader) }
+    LaunchedEffect(hasHeader) {
+        val arrived = hasHeader && !hadHeader
+        hadHeader = hasHeader
+        if (!arrived) return@LaunchedEffect
+        withFrameNanos { }
+        if (state.firstVisibleItemIndex == FIRST_ROW_BELOW_HEADER && state.firstVisibleItemScrollOffset == 0) {
+            state.scrollToItem(0)
         }
     }
 }

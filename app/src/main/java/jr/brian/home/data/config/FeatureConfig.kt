@@ -72,6 +72,8 @@ data class FeatureConfig(
     val jarnEsdeImportNoticeShown: Boolean? = null,
     /** v70: Jarn FE video preview hint shown. Null on pre-v70 exports. Import never turns it back off. */
     val jarnVideoHintShown: Boolean? = null,
+    /** v81: Jarn FE "ES-DE themes may not come over exactly" notice seen. Null on pre-v81 exports. Import never turns it back off. */
+    val jarnEsdeThemeNoticeShown: Boolean? = null,
     /** v67: Jarn FE game order by system id. Null on pre-v67 exports, and import keeps them. */
     val jarnSystemSorts: Map<String, String>? = null,
     /** v52: RSS feeds in order. Null on pre-v52 exports. Import only adds missing feeds. */
