@@ -1,10 +1,38 @@
+Jarn Updates
+
+**Layouts**
+- Pick how your Library looks in Settings, Look, Layout
+- New layouts: Big shelf, Cover grid and List with art
+- Choose a different layout for Systems and for Games
+- Layouts adjust to each screen, so the bottom screen gets its own fit
+- Build a layout lets you make your own, with Try it and an undo history
+- Share layouts as files and load layouts others share with you
+- Turn the focus border off for systems or games, per layout (press Select on a layout)
+
+**ES-DE themes (Experimental)**
+- Import from ES-DE brings over themes you copied into ES-DE's themes folder
+- Each theme shows how well it fits before you import it: Good fit, Partial or Rough
+- Themes preview on the top screen as you move through the list
+- Imported themes are marked, and you'll see when ES-DE has a newer version
+- Imported themes sit in their own From ES-DE group, and you can delete any you don't want
+- Copy themes with a script walks you through copying ES-DE's downloaded themes, line by line, with an Open Thor settings shortcut
+- Type a theme's folder name to copy just that one
+- Imported themes keep their colors, videos, logos and details much closer to how they look in ES-DE
+- Jarn tells you once that some theme parts may not come over exactly
+
 **Look**
-- New Cover glow setting lets the focused game's art glow fill the whole screen (Settings, Display, Browsing)
-- Cover glow is off by default; choose Full screen to turn it on
-- Header text switches between light and dark to stay readable over the glow
-- Your Cover glow choice is saved in your backups
+- Continue Playing can be Large, Compact or Off
+- Face Buttons wallpaper now comes in two letter layouts, and the wave lines up across both screens
+- Grids dim the games around the one you're on when the focus border is off
+- Scrolling is smoother in lists, grids and shelves, in both directions
+- Analog sticks now move around Jarn
 
 **Fixes**
-- What's New scrolls again, and Try Jarn now has its own button next to the close button
+- Big shelf covers are bigger and keep their own shape
+- Cover grid videos fill their frame and descriptions show more lines
+- Rating stars show again in imported themes
+- Game art and videos no longer flash the previous game when you move quickly
+- The Canvas art tile no longer shows the last system's logo behind a game's marquee
+- Coming back from Settings no longer flashes a different layout first
 
-4.3.0
+4.4.0
