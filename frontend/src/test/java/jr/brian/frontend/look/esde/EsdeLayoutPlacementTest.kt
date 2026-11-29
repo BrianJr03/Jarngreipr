@@ -76,7 +76,7 @@ class EsdeLayoutPlacementTest {
     }
 
     @Test
-    fun `a label too narrow for its words widens where it is free and is dropped where it is not`() {
+    fun `a label too narrow for its words widens where it is free, and a value beside it stops at it`() {
         val result = translate(
             """
             <view name="gamelist">
@@ -93,8 +93,9 @@ class EsdeLayoutPlacementTest {
         val released = games.layer("text-released").rect
         assertEquals(0.88f, released.left() + released.width, EPSILON)
         assertTrue(released.width > 0.08f)
-        assertTrue(games.layers.none { it.id == "text-played" })
-        assertTrue("played" in result.left(EsdeTranslationNote.TextTooSmall))
+        val played = games.layer("text-played").rect
+        assertTrue(games.layer("text-players").rect.let { it.left() + it.width } <= played.left() + EPSILON)
+        assertTrue(played.left() + played.width <= games.layer("datetime-playedDate").rect.left() + EPSILON)
         assertTrue("released" in result.changed(EsdeTranslationNote.TextRoomGrown))
     }
 

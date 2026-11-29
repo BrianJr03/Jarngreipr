@@ -27,6 +27,8 @@ private const val MIN_STACK_ROWS = 2
 private const val PAIR_OVERLAP = 0.5f
 private const val LABEL_COLON = ":"
 private const val MIN_STEM = 3
+/** Trailing words that say what part of a pair an element is, not what it shows. */
+private val ROLE_WORDS = setOf("label", "data", "value", "text", "number", "num", "icon")
 private const val WIDE_SCREEN_ASPECT = 16f / 9f
 private const val NARROW_SCREEN_ASPECT = 1240f / 1080f
 
@@ -130,13 +132,29 @@ internal fun List<ThemeLayer>.withoutOrphanLabels(
     return filterNot { it.id in ids }
 }
 
-/** Same name once trailing digits go, or one name extending the other. */
+/**
+ * Same name once trailing digits go, or one name extending the other; or, with a trailing role
+ * word ("label", "data", "icon") gone too, the same name or one ending with the other as a word:
+ * "playtime-label" and "playtime-data" pair, and so do "players-icon" and "game-players".
+ */
 internal fun namesPair(a: String, b: String): Boolean {
     val stemA = a.lowercase().trimEnd { it.isDigit() }
     val stemB = b.lowercase().trimEnd { it.isDigit() }
     if (stemA.length < MIN_STEM || stemB.length < MIN_STEM) return false
-    return stemA == stemB || stemA.startsWith(stemB) || stemB.startsWith(stemA)
+    if (stemA == stemB || stemA.startsWith(stemB) || stemB.startsWith(stemA)) return true
+    val wordA = stemA.withoutRoleWord()
+    val wordB = stemB.withoutRoleWord()
+    if (wordA.length < MIN_STEM || wordB.length < MIN_STEM) return false
+    return wordA == wordB || wordA.endsWithWord(wordB) || wordB.endsWithWord(wordA)
 }
+
+private fun String.withoutRoleWord(): String {
+    val last = split('-', '_').last()
+    return if (last != this && last in ROLE_WORDS) dropLast(last.length + 1) else this
+}
+
+/** "game-players" ends with the word "players". */
+private fun String.endsWithWord(word: String): Boolean = endsWith("-$word") || endsWith("_$word")
 
 internal fun ThemeRect.sharesRowWith(other: ThemeRect): Boolean {
     val center = top() + height / 2f

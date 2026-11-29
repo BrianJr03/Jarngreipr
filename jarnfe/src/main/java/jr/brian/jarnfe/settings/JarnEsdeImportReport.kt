@@ -134,6 +134,7 @@ internal val EsdeTranslationNote.messageRes: Int
         EsdeTranslationNote.DividerInDetails -> R.string.jarnfe_esde_note_divider_in_details
         EsdeTranslationNote.FrameWithoutValue -> R.string.jarnfe_esde_note_frame_without_value
         EsdeTranslationNote.KeptClearOfFocus -> R.string.jarnfe_esde_note_kept_clear_of_focus
+        EsdeTranslationNote.LabelUnderFocus -> R.string.jarnfe_esde_note_label_under_focus
         EsdeTranslationNote.NarrowListWidened -> R.string.jarnfe_esde_note_narrow_list_widened
         EsdeTranslationNote.ShadowCopy -> R.string.jarnfe_esde_note_shadow_copy
         EsdeTranslationNote.DarkSchemeArt -> R.string.jarnfe_esde_note_dark_scheme_art

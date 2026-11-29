@@ -110,7 +110,8 @@ object EsdeThemeTranslator {
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
                 ?.withRowRoom(EsdeView.Gamelist, report)
                 ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom)
-                ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report),
+                ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report)
+                ?.withLastRowsReachingDown(options.safeBottom),
         )
     }
 

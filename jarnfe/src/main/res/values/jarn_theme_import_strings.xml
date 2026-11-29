@@ -110,6 +110,7 @@
     <string name="jarnfe_esde_note_divider_in_details">A divider line that would cross the game details.</string>
     <string name="jarnfe_esde_note_frame_without_value">A frame around info Jarn doesn\'t show.</string>
     <string name="jarnfe_esde_note_kept_clear_of_focus">Moved off the selected tile, which Jarn draws bigger.</string>
+    <string name="jarnfe_esde_note_label_under_focus">A label the bigger selected tile would cover.</string>
     <string name="jarnfe_esde_note_narrow_list_widened">On narrow screens the list widens so names fit.</string>
     <string name="jarnfe_esde_note_shadow_copy">A text shadow. Jarn keeps text readable its own way.</string>
     <string name="jarnfe_esde_note_dark_scheme_art">A light theme, so its dark color scheme\'s pictures are used.</string>

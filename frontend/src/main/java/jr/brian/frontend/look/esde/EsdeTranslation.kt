@@ -136,6 +136,8 @@ enum class EsdeTranslationNote {
     FrameWithoutValue,
     /** Text moved off the focused tile, which Jarn draws bigger than ES-DE does. */
     KeptClearOfFocus,
+    /** A label on the focused tile with no room to move off it, which the bigger tile would cover. */
+    LabelUnderFocus,
     /** On narrow screens the list widens into free room beside it, so names fit. */
     NarrowListWidened,
     /** A text shadow drawn as a second, darker copy of the text; Jarn's text plates keep text readable instead. */

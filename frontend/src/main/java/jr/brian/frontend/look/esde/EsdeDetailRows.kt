@@ -83,16 +83,33 @@ internal fun List<ThemeLayer>.withIconsAtTheirSpot(aspect: Float): List<ThemeLay
 
 /**
  * Icons whose value is in a stack ride in it, so they stay beside their value when the rows move
- * and hide with it. Partners are found in [unstacked], the layers as placed before stacking.
+ * and hide with it. Partners are found in [unstacked], the layers as placed before stacking: the
+ * value the icon shows with (its `visibleWhen` field) first, else its partner by name or row. The
+ * icon lines up with its value's first line, so it rides with that row and not a neighbor's.
  */
 internal fun List<ThemeLayer>.withRidersInStacks(unstacked: List<ThemeLayer>): List<ThemeLayer> {
     val byId = associateBy { it.id }
     return map { layer ->
         if (layer !is ThemeLayer.Picture || layer.stack != null || !layer.isDecor()) return@map layer
-        val partner = layer.decorPartnerIn(unstacked)?.let { byId[it.id] } ?: return@map layer
+        val partner = (layer.shownWithIn(unstacked) ?: layer.decorPartnerIn(unstacked))?.let { byId[it.id] } ?: return@map layer
         val stack = partner.stack ?: return@map layer
-        layer.copy(stack = stack, z = partner.z)
+        val line = min(partner.rect.height, MIN_TEXT_ROOM)
+        val top = partner.rect.top() + (line - layer.rect.height) / 2f
+        layer.copy(stack = stack, z = partner.z, rect = layer.rect.placed(layer.rect.left(), top, layer.rect.width, layer.rect.height))
     }
+}
+
+/** The value this icon's `visibleWhen` waits for, nearest on its own row first. */
+private fun ThemeLayer.shownWithIn(layers: List<ThemeLayer>): ThemeLayer? {
+    val rule = visibleWhen ?: return null
+    val matching = layers.filter { value ->
+        when (value) {
+            is ThemeLayer.Text -> rule.hasText != null && (value.content as? ThemeText.Game)?.field == rule.hasText
+            is ThemeLayer.Date -> rule.hasDate != null && value.field == rule.hasDate
+            else -> false
+        }
+    }
+    return matching.minByOrNull { abs(it.rect.top() + it.rect.height / 2f - (rect.top() + rect.height / 2f)) + gapBetween(it.rect, rect).coerceAtLeast(0f) }
 }
 
 /** Divider lines laid between a stack's rows would cross them once the rows move, so they go. */
