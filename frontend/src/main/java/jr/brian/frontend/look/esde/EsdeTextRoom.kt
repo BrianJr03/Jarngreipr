@@ -17,6 +17,12 @@ private const val ROOM_SLACK = 0.0005f
 /** A rough average glyph width of Jarn's UI font, in ems, for sizing fixed text. */
 private const val GLYPH_EM = 0.55f
 
+/** Glyph widths in ems for [textWidth], measured on the Thor. */
+private const val CAPITAL_EM = 0.62f
+private const val SMALL_EM = 0.5f
+private const val NARROW_EM = 0.3f
+private const val NARROW_GLYPHS = "ijlI"
+
 /** Pictures at most this big are icons and other small decor rather than art. */
 private const val DECOR_MAX_AREA = 0.01f
 
@@ -96,7 +102,7 @@ private class TextArea(val primary: ThemeRect, val bottom: Float)
 /** Fixed text as wide as its words need, or null when no direction has room. */
 private fun ThemeLayer.wideEnough(others: List<ThemeLayer>, area: TextArea): ThemeLayer? {
     val text = ((this as? ThemeLayer.Text)?.content as? ThemeText.Static)?.text?.trim() ?: return this
-    val needed = wordsWidth(text.length, textRole)
+    val needed = textWidth(text, textRole)
     if (rect.width + ROOM_SLACK >= needed) return this
     val left = rect.left()
     val right = left + rect.width
@@ -113,6 +119,21 @@ private fun ThemeLayer.wideEnough(others: List<ThemeLayer>, area: TextArea): The
 /** How wide [glyphs] characters of [role] are on their plate, as a fraction of the screen width. */
 internal fun wordsWidth(glyphs: Int, role: ThemeTextRole): Float =
     (glyphs * GLYPH_EM * roleFontDp(role) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
+
+/**
+ * How wide [text] of [role] draws on its plate, as a fraction of the screen width, from rough
+ * widths of Jarn's UI font: capitals, small letters and digits, and narrow marks and spaces.
+ */
+internal fun textWidth(text: String, role: ThemeTextRole): Float {
+    val ems = text.sumOf { glyph ->
+        when {
+            glyph.isUpperCase() -> CAPITAL_EM
+            glyph in NARROW_GLYPHS || !glyph.isLetterOrDigit() -> NARROW_EM
+            else -> SMALL_EM
+        }.toDouble()
+    }.toFloat()
+    return (ems * roleFontDp(role) + TEXT_PLATE_WIDTH_DP) / ESDE_REFERENCE_STAGE_WIDTH_DP
+}
 
 /** A layer with room to read, and the neighbors that gave it some. */
 private class TextRoom(val layer: ThemeLayer, val yielded: List<ThemeLayer> = emptyList())

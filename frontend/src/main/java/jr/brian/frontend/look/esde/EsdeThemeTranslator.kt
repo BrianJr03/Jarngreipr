@@ -108,11 +108,13 @@ object EsdeThemeTranslator {
                 ?.fittedAbove(options.safeBottom, band, EsdeView.System, report)
                 ?.withRowRoom(EsdeView.System, report)
                 ?.withReadableText(EsdeView.System, report, options.safeBottom)
+                ?.withValuesClearOfStars(EsdeView.System, report)
                 ?.clearOfFocusedTile(band, options.safeBottom, EsdeView.System, report),
             games = translateView(model, EsdeView.Gamelist, aspect, report, fills, themeBg)
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
                 ?.withRowRoom(EsdeView.Gamelist, report)
                 ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom)
+                ?.withValuesClearOfStars(EsdeView.Gamelist, report)
                 ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report)
                 ?.withLastRowsReachingDown(options.safeBottom),
         )
