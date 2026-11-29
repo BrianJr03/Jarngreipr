@@ -61,6 +61,24 @@ class LibraryShelfFillTest {
     }
 
     @Test
+    fun `a short wrapping row with its focus off the middle shows each item at most once`() {
+        val sides = listOf(1 to 4, 1 to 7, 0 to 5, 2 to 9, 3 to 3)
+        (SHELF_WRAP_MIN_ITEMS..8).forEach { count ->
+            sides.forEach { (before, after) ->
+                (0 until count).forEach { center ->
+                    val composed = shelfComposedIndices(center, count, before, after)
+                    assertEquals(composed.distinct(), composed)
+                    val onScreen = (0 until count).map { shelfDistance(it, center, count, before, after) }
+                        .filter { shelfSlotAlpha(it, before, after) > 0f }
+                    assertEquals("count $count, $before/$after, center $center", onScreen.distinct(), onScreen)
+                    val composedSlots = composed.map { shelfDistance(it, center, count, before, after) }
+                    assertTrue(composedSlots.containsAll(onScreen))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `even sides take the short way round, as a centered row does`() {
         (0 until 9).forEach { index ->
             assertEquals(shelfDistance(index, 4, 9), shelfDistance(index, 4, 9, before = 2, after = 2))
