@@ -1,40 +1,79 @@
 package jr.brian.jarnfe.settings
 
-import jr.brian.core.model.theme.ThemeSystemArt
+import jr.brian.jarnfe.library.JarnLibrarySystem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
-/** #602: an ES-DE card shows one system the way the theme draws it. */
+/** #602: every ES-DE card shows the same console the way its theme draws it. */
 class JarnEsdeThemeThumbnailTest {
-    private val dir = File("/themes/horizon")
-    private fun path(name: String) = File(dir, name).canonicalPath
+    private fun full(system: String) = EsdeThumbnailArt("$system-bg.jpg", "$system-logo.png")
+    private fun logo(system: String) = EsdeThumbnailArt(null, "$system-logo.png")
+    private fun theme(id: String, vararg systems: Pair<String, EsdeThumbnailArt>, defaultArt: String? = null) =
+        EsdeThemeArt(id, systems.toMap(), defaultArt)
 
     @Test
-    fun `a player's system with both files comes first`() {
-        val art = mapOf(
-            "gba" to ThemeSystemArt(logo = "gba-logo.png", background = "gba-bg.jpg"),
-            "n64" to ThemeSystemArt(logo = "n64-logo.png", background = "n64-bg.jpg"),
-        )
-        assertEquals(EsdeThumbnailArt(path("n64-bg.jpg"), path("n64-logo.png")), esdeThumbnailArt(art, dir, listOf("snes", "n64")))
+    fun `apps, PC stores and collections are never the card system`() {
+        listOf("androidgames", "androidapps", "steam", "favorites", "auto-allgames", "custom-racing").forEach {
+            assertFalse(it, isConsoleSystem(it))
+        }
+        assertTrue(isConsoleSystem("n64"))
+        val themes = listOf(theme("a", "androidgames" to full("androidgames"), "gba" to logo("gba")))
+        assertEquals("gba", esdeCardSystem(themes, listOf("androidgames", "gba")))
     }
 
     @Test
-    fun `a system with both files beats a player's system with only one`() {
-        val art = mapOf(
-            "n64" to ThemeSystemArt(logo = "n64-logo.png"),
-            "gba" to ThemeSystemArt(logo = "gba-logo.png", background = "gba-bg.jpg"),
+    fun `the console most themes draw with both files wins, the player's order breaks a tie`() {
+        val themes = listOf(
+            theme("a", "gba" to full("gba"), "n64" to full("n64")),
+            theme("b", "gba" to logo("gba"), "n64" to full("n64")),
+            theme("c", "gba" to full("gba"), "n64" to full("n64")),
         )
-        assertEquals(EsdeThumbnailArt(path("gba-bg.jpg"), path("gba-logo.png")), esdeThumbnailArt(art, dir, listOf("n64")))
+        assertEquals("n64", esdeCardSystem(themes, listOf("gba", "n64")))
+        val tied = listOf(theme("a", "gba" to full("gba"), "n64" to full("n64")))
+        assertEquals("n64", esdeCardSystem(tied, listOf("snes", "n64", "gba")))
     }
 
     @Test
-    fun `one file is still shown, and files outside the theme or none at all give nothing`() {
-        val logoOnly = mapOf("n64" to ThemeSystemArt(logo = "n64-logo.png"))
-        assertEquals(EsdeThumbnailArt(null, path("n64-logo.png")), esdeThumbnailArt(logoOnly, dir, emptyList()))
-        assertNull(esdeThumbnailArt(mapOf("n64" to ThemeSystemArt(logo = "../../etc/x.png")), dir, emptyList()))
-        assertNull(esdeThumbnailArt(emptyMap(), dir, emptyList()))
-        assertNull(esdeThumbnailArt(logoOnly, null, emptyList()))
+    fun `with no theme art the player's first console is used so cards still get a logo`() {
+        assertEquals("n64", esdeCardSystem(listOf(theme("catppuccin")), listOf("androidgames", "n64")))
+        assertNull(esdeCardSystem(listOf(theme("catppuccin")), emptyList()))
+    }
+
+    @Test
+    fun `a card falls back to the theme's default art and the player's logo`() {
+        val noArt = theme("catppuccin")
+        assertEquals(EsdeThumbnailArt(null, "/lib/n64.png"), esdeCardArt(noArt, "n64", "/lib/n64.png"))
+        val logoOnly = theme("escape", "n64" to logo("n64"), defaultArt = "dawn.webp")
+        assertEquals(EsdeThumbnailArt("dawn.webp", "n64-logo.png"), esdeCardArt(logoOnly, "n64", "/lib/n64.png"))
+        assertNull(esdeCardArt(noArt, "n64", null))
+    }
+
+    @Test
+    fun `every card shows the same system`() {
+        val themes = listOf(
+            theme("horizon", "androidgames" to full("androidgames"), "n64" to full("n64")),
+            theme("ps5", "androidgames" to full("androidgames"), "n64" to full("n64")),
+            theme("catppuccin"),
+        )
+        val library = listOf(
+            JarnLibrarySystem(id = "androidgames", title = "Android", gameCount = 9),
+            JarnLibrarySystem(id = "n64", title = "Nintendo 64", gameCount = 4, logoPath = "/lib/n64.png"),
+        )
+        val arts = esdeCardArts(themes, library)
+        assertEquals(full("n64"), arts["horizon"])
+        assertEquals(full("n64"), arts["ps5"])
+        assertEquals(EsdeThumbnailArt(null, "/lib/n64.png"), arts["catppuccin"])
+    }
+
+    @Test
+    fun `files named as a default or repeated across systems are generic`() {
+        val bytes = mapOf("a.png" to byteArrayOf(1, 2), "b.png" to byteArrayOf(1, 2), "c.png" to byteArrayOf(3, 4), "_default.webp" to byteArrayOf(9))
+        val generic = genericFiles(bytes.keys.toList(), { bytes.getValue(it).size.toLong() }, { bytes[it] })
+        assertEquals(setOf("a.png", "b.png", "_default.webp"), generic)
+        val art = theme("t", "gba" to EsdeThumbnailArt("a.png", "c.png"), "n64" to EsdeThumbnailArt("b.png", null))
+        assertEquals(mapOf("gba" to EsdeThumbnailArt(null, "c.png")), art.withoutFiles(generic).systems)
     }
 }

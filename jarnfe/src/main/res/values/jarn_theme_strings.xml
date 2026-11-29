@@ -11,6 +11,7 @@
     <string name="jarnfe_theme_same_as_layout">Same as layout</string>
     <string name="jarnfe_theme_override_hint">Overrides the layout for this screen.</string>
     <string name="jarnfe_theme_follows_look_blurb">Uses your colors.</string>
+    <string name="jarnfe_theme_own_colors_short">Has its own colors.</string>
     <string name="jarnfe_theme_own_colors_blurb">Has its own colors. Command Panel colors won\'t match.</string>
     <string name="jarnfe_theme_template_big_shelf">Big shelf</string>
     <string name="jarnfe_theme_template_cover_grid">Cover grid</string>
