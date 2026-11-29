@@ -3,7 +3,9 @@ package jr.brian.frontend.look.esde
 import android.app.Application
 import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeColor
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemeLayer
+import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.ui.theme.JarnLooks
 import org.junit.Assert.assertEquals
@@ -22,7 +24,7 @@ private const val EPSILON = 0.001f
 /**
  * #611: text set into the slots of one theme picture (a details panel) keeps the theme's place,
  * alignment and color and draws bare, and a clock slider with no clock goes. Written from scratch
- * (no theme XML is copied).
+ * (no theme XML is copied). Slot text shorter than a line grows to one, and its panel fills its box.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -54,7 +56,7 @@ class EsdeSlotTextTest {
             """
             <view name="gamelist">
               <textlist name="games"><pos>0.05 0.1</pos><size>0.3 0.7</size></textlist>
-              <image name="slots"><pos>0.4 0.5</pos><size>0.25 0.3</size><path>./slots.png</path><metadataElement>true</metadataElement><zIndex>5</zIndex></image>
+                <image name="slots"><pos>0.4 0.5</pos><size>0.25 0.3</size><path>./slots.png</path><metadataElement>true</metadataElement><zIndex>5</zIndex></image>
               <datetime name="released"><pos>0.42 0.5</pos><size>0.45 0.06</size><metadata>releasedate</metadata><fontSize>0.026</fontSize><verticalAlignment>top</verticalAlignment><color>403a46</color></datetime>
               <text name="players"><pos>0.42 0.56</pos><size>0.45 0.06</size><metadata>players</metadata><fontSize>0.026</fontSize><verticalAlignment>top</verticalAlignment><color>403a46</color></text>
               <text name="developer"><pos>0.42 0.62</pos><size>0.2 0.06</size><metadata>developer</metadata><fontSize>0.026</fontSize><verticalAlignment>top</verticalAlignment></text>
@@ -88,6 +90,26 @@ class EsdeSlotTextTest {
         assertEquals(ThemeColor.parse("#403A46"), count.slotColor)
         assertEquals(0.1f, count.rect.width, EPSILON)
         assertEquals(ThemeColor.parse("#E0E0E0"), (systems.layer("text-label") as ThemeLayer.Text).slotColor)
+    }
+
+    @Test
+    fun `slot text shorter than a line grows to one line around its middle, and its panel fills its box`() {
+        val games = translate(
+            """
+            <view name="gamelist">
+              <textlist name="games"><pos>0.05 0.1</pos><size>0.3 0.7</size></textlist>
+              <image name="slots"><pos>0.5 0.5</pos><size>0.4 0</size><path>./slots.png</path><metadataElement>true</metadataElement><zIndex>5</zIndex></image>
+              <text name="developer"><pos>0.52 0.52</pos><size>0.3 0.018</size><metadata>developer</metadata><fontSize>0.018</fontSize><color>bbbbbb</color></text>
+              <text name="publisher"><pos>0.52 0.56</pos><size>0.3 0.018</size><metadata>publisher</metadata><fontSize>0.018</fontSize><color>bbbbbb</color></text>
+            </view>
+            """,
+        ).spec.views.games!!
+        val line = roleLineDp(ThemeTextRole.Caption) / ESDE_REFERENCE_STAGE_DP
+        val developer = games.layer("text-developer")
+        assertTrue(developer.inSlot)
+        assertEquals(line, developer.rect.height, EPSILON)
+        assertEquals(0.52f + 0.009f, developer.rect.top() + developer.rect.height / 2f, EPSILON)
+        assertEquals(ThemeFit.Fill, (games.layer("image-slots") as ThemeLayer.Picture).fit)
     }
 
     @Test

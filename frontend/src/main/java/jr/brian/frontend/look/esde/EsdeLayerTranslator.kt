@@ -483,6 +483,9 @@ internal fun roleLinesThatFit(role: ThemeTextRole, rectHeight: Float): Int {
 /** The font size of [role] in dp; strong twins share their plain role's size. */
 internal fun roleFontDp(role: ThemeTextRole): Float = metricsOf(role).second
 
+/** The line height of [role] in dp. */
+internal fun roleLineDp(role: ThemeTextRole): Float = metricsOf(role).third
+
 private fun metricsOf(role: ThemeTextRole): Triple<ThemeTextRole, Float, Float> {
     val plain = when (role) {
         ThemeTextRole.LabelStrong -> ThemeTextRole.Label

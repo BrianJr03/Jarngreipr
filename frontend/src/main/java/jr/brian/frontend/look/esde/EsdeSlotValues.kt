@@ -3,9 +3,11 @@ package jr.brian.frontend.look.esde
 import androidx.compose.ui.graphics.toArgb
 import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeColor
+import jr.brian.core.model.theme.ThemeFit
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemeRect
+import jr.brian.core.model.theme.ThemeTextRole
 import kotlin.math.min
 
 /** A picture holding at least this many pieces of text is a panel with a slot for each. */
@@ -25,7 +27,9 @@ private val ESDE_DEFAULT_TEXT = ThemeColor(0xFF000000.toInt())
  * label and its value, and set the text into those slots in their own color. Moving that text, or
  * plating it, leaves the slots empty and the text off them. Text over such a panel (a picture
  * marked `metadataElement`, or one holding several pieces of text) keeps the theme's place, its
- * vertical alignment and its color, and draws bare.
+ * vertical alignment and its color, and draws bare, at least one line of its role tall around
+ * that alignment. The panel fills its box, as the layout around it is stretched the same way, so
+ * its slots stay under the text.
  */
 internal fun List<ThemeLayer>.withTextInSlots(elements: List<EsdeElementAcrossSystems>): List<ThemeLayer> {
     val byId = elements.associateBy { "${it.key.type}-${it.key.name}" }
@@ -36,17 +40,32 @@ internal fun List<ThemeLayer>.withTextInSlots(elements: List<EsdeElementAcrossSy
         held.any { it.isValue() } && (byId[picture.id]?.bool("metadataElement") == true || held.size >= SLOT_PANEL_MIN_TEXTS)
     }
     if (panels.isEmpty()) return this
+    val panelIds = panels.map { it.id }.toSet()
     return map { layer ->
+        if (layer is ThemeLayer.Picture && layer.id in panelIds) return@map layer.copy(fit = ThemeFit.Fill)
         if (!layer.isDetail() || panels.none { it.z < layer.z && it.rect.holdsStartOf(layer) }) return@map layer
         val element = byId[layer.id] ?: return@map layer
         val color = parseEsdeColor(element.props["color"])?.let { ThemeColor(it.toArgb()) } ?: ESDE_DEFAULT_TEXT
         val vertical = verticalAlignOf(element.props["verticalAlignment"])
+        val rect = layer.rect.oneLineTall(layer.textRole, vertical)
         when (layer) {
-            is ThemeLayer.Text -> layer.copy(slotColor = color, verticalAlign = vertical)
-            is ThemeLayer.Date -> layer.copy(slotColor = color, verticalAlign = vertical)
+            is ThemeLayer.Text -> layer.copy(rect = rect, slotColor = color, verticalAlign = vertical)
+            is ThemeLayer.Date -> layer.copy(rect = rect, slotColor = color, verticalAlign = vertical)
             else -> layer
         }
     }
+}
+
+/** This rect, grown to one bare line of [role] when shorter, around the side or middle text sits at. */
+private fun ThemeRect.oneLineTall(role: ThemeTextRole, vertical: ThemeAlign): ThemeRect {
+    val line = roleLineDp(role) / ESDE_REFERENCE_STAGE_DP
+    if (height >= line) return this
+    val top = when (vertical) {
+        ThemeAlign.Start -> top()
+        ThemeAlign.End -> top() + height - line
+        ThemeAlign.Center -> top() + (height - line) / 2f
+    }
+    return placed(left(), top, width, line)
 }
 
 /**
