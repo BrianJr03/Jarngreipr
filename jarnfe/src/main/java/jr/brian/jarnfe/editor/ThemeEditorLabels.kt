@@ -71,6 +71,7 @@ private val SystemTextField.labelRes: Int
     get() = when (this) {
         SystemTextField.Title -> R.string.jarnfe_editor_system_name
         SystemTextField.GameCount -> R.string.jarnfe_editor_system_games
+        SystemTextField.GameCountNumber -> R.string.jarnfe_editor_system_games_number
         SystemTextField.FavoriteCount -> R.string.jarnfe_editor_system_favorites
         SystemTextField.Playtime -> R.string.jarnfe_editor_system_playtime
     }

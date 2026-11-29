@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -131,11 +132,16 @@ private fun ThemePlatedText(
     if (look.slotColor != null) ThemeSlotText(align, verticalAlign, content) else ThemeReadablePlate(align, verticalAlign, content)
 }
 
-/** Text in a slot the theme's picture draws for it: bare, where the theme put it, since the slot keeps it readable. */
+/**
+ * Text in a slot the theme's picture draws for it: bare, where the theme put it, since the slot
+ * keeps it readable. A slot shorter than a line still shows the whole line, around its alignment.
+ */
 @Composable
 private fun ThemeSlotText(align: ThemeAlign, verticalAlign: ThemeAlign, content: @Composable () -> Unit) {
     val area = if (LocalThemeStacked.current) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
-    Box(area, contentAlignment = plateAlignment(align, verticalAlign)) { content() }
+    Box(area, contentAlignment = plateAlignment(align, verticalAlign)) {
+        Box(Modifier.wrapContentHeight(verticalAlign.verticalAlignment, unbounded = true)) { content() }
+    }
 }
 
 /**

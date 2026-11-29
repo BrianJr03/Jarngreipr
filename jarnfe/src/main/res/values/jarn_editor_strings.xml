@@ -97,6 +97,7 @@
     <string name="jarnfe_editor_game_playtime">Game playtime</string>
     <string name="jarnfe_editor_system_name">System name</string>
     <string name="jarnfe_editor_system_games">Game count</string>
+    <string name="jarnfe_editor_system_games_number">Game count (number only)</string>
     <string name="jarnfe_editor_system_favorites">Favorite count</string>
     <string name="jarnfe_editor_system_playtime">System playtime</string>
     <string name="jarnfe_editor_fixed_text">Fixed text</string>

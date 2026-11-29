@@ -70,6 +70,7 @@ private fun systemText(field: SystemTextField, focus: FocusedItem.System): Theme
     return when (field) {
         SystemTextField.Title -> system.title.plain()
         SystemTextField.GameCount -> ThemeTextValue.GameCount(system.gameCount)
+        SystemTextField.GameCountNumber -> ThemeTextValue.Plain(system.gameCount.toString())
         SystemTextField.FavoriteCount -> system.favoriteCount.takeIf { it > 0 }?.let(ThemeTextValue::FavoriteCount)
         SystemTextField.Playtime -> system.playtimeMinutes.takeIf { it > 0 }?.let(ThemeTextValue::Playtime)
     }

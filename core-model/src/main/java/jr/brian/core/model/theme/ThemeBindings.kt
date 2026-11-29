@@ -61,6 +61,7 @@ enum class GameTextField {
 enum class SystemTextField {
     @SerialName("title") Title,
     @SerialName("gameCount") GameCount,
+    @SerialName("gameCountNumber") GameCountNumber,
     @SerialName("favoriteCount") FavoriteCount,
     @SerialName("playtime") Playtime,
 }

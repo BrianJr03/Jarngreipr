@@ -1,6 +1,7 @@
 package jr.brian.frontend.look.esde
 
 import android.app.Application
+import jr.brian.core.model.theme.SystemTextField
 import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.ui.theme.JarnLooks
@@ -15,6 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val EPSILON = 0.001f
+
+/** The label width that showed "Released" whole on the Thor; a hair narrower cut it. */
+private const val RELEASED_FITS_WIDTH = 0.08f
 
 /**
  * #610 follow-ups: values clear the rating stars on their row, and stop at a fixed label's words
@@ -78,5 +82,17 @@ class EsdeRowStopsTest {
         assertEquals(textWidth("Last Played:", ThemeTextRole.Caption), label.rect.width, EPSILON)
         assertEquals(label.rect.left(), publisherRight, EPSILON)
         assertTrue(publisherRight > labelRight - wordsWidth("Last Played:".length, ThemeTextRole.Caption))
+    }
+
+    @Test
+    fun `a fixed label is never measured narrower than its words draw on the Thor`() {
+        assertTrue(textWidth("Released", ThemeTextRole.Caption) >= RELEASED_FITS_WIDTH)
+        assertTrue(textWidth(":", ThemeTextRole.Caption) >= textWidth("a", ThemeTextRole.Caption))
+    }
+
+    @Test
+    fun `a game count without its word binds to the bare number`() {
+        assertEquals(SystemTextField.GameCountNumber, systemFieldOf("gamecountGamesNoText"))
+        assertEquals(SystemTextField.GameCount, systemFieldOf("gamecountGames"))
     }
 }
