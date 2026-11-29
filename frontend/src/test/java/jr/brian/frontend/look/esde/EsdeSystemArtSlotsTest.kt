@@ -106,7 +106,7 @@ class EsdeSystemArtSlotsTest {
     }
 
     @Test
-    fun `per-system decoration is not swapped for system art`() {
+    fun `per-system decoration keeps the theme's own files, not system art`() {
         val body = """
             <view name="system">
               <carousel name="systems"><staticImage>./logos/${'$'}{system.theme}.svg</staticImage></carousel>
@@ -120,9 +120,45 @@ class EsdeSystemArtSlotsTest {
         val translation = EsdeThemeTranslator.translate(model(body), options)
         val layers = translation.spec.views.systems!!.layers.associateBy { it.id }
 
-        assertFalse("image-system-controllers-outline" in layers)
-        assertEquals(listOf(ThemePicture.File("handhelds/default.png")), (layers.getValue("image-handheld") as ThemeLayer.Picture).sources())
-        assertEquals(ThemePicture.SystemArt(SystemArtKind.Art), (layers.getValue("image-promo") as ThemeLayer.Picture).source)
+        val outline = layers.getValue("image-system-controllers-outline") as ThemeLayer.Picture
+        assertEquals(mapOf("n64" to "outlines/n64.svg", "snes" to "outlines/snes.svg"), outline.perSystem)
+        val handheld = layers.getValue("image-handheld") as ThemeLayer.Picture
+        assertEquals(listOf(ThemePicture.File("handhelds/default.png")), handheld.sources())
+        assertEquals(ThemePicture.File("handhelds/n64.png"), handheld.sourcesFor("n64").first())
+        assertEquals(ThemePicture.File("handhelds/default.png"), handheld.sourcesFor("gba").first())
+        val promo = layers.getValue("image-promo") as ThemeLayer.Picture
+        assertEquals(ThemePicture.SystemArt(SystemArtKind.Art), promo.source)
+        assertEquals("promo/snes.png", promo.perSystem["snes"])
+    }
+
+    @Test
+    fun `a per-system logo or background stays Jarn's system art with no files of its own`() {
+        val body = """
+            <view name="system">
+              <carousel name="systems"><staticImage>./logos/${'$'}{system.theme}.svg</staticImage></carousel>
+              <image name="system-logo"><pos>0.5 0.1</pos><maxSize>0.3 0.1</maxSize><path>./logos/${'$'}{system.theme}.svg</path></image>
+              <image name="system-background"><size>1 1</size><path>./bg/${'$'}{system.theme}.jpg</path></image>
+            </view>
+        """
+        val layers = EsdeThemeTranslator.translate(model(body), options).spec.views.systems!!.layers.filterIsInstance<ThemeLayer.Picture>()
+
+        assertTrue(layers.isNotEmpty())
+        assertTrue(layers.all { it.perSystem.isEmpty() })
+    }
+
+    /** Cathode's shape: a per-system console room picture under the whole games view. */
+    @Test
+    fun `a full-screen picture under everything is the background even with a console path`() {
+        val body = """
+            <view name="gamelist">
+              <textlist name="games"><pos>0.5 0.3</pos><size>0.4 0.6</size></textlist>
+              <image name="bg"><pos>0 0</pos><size>1 1</size><path>./cabinets/images/${'$'}{system.theme}/console-bg.webp</path><zIndex>1</zIndex></image>
+              <image name="logo"><pos>0.05 0.05</pos><maxSize>0.2 0.1</maxSize><path>./logos/${'$'}{system.theme}.svg</path></image>
+            </view>
+        """
+        val layers = EsdeThemeTranslator.translate(model(body), options).spec.views.games!!.layers.associateBy { it.id }
+
+        assertEquals(ThemePicture.SystemArt(SystemArtKind.Background), (layers.getValue("image-bg") as ThemeLayer.Picture).source)
     }
 
     private fun ThemeLayer.Picture.sources() = listOf(source) + fallbacks

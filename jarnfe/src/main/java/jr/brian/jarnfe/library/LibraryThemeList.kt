@@ -13,12 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeListColors
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeText
+import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.focus.JarnFocusStyle
 import jr.brian.core.ui.focus.jarnFocusGlideItem
@@ -28,6 +30,7 @@ import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themekit.asString
 import jr.brian.jarnfe.themekit.resolveThemeText
+import jr.brian.jarnfe.themekit.style
 import jr.brian.jarnfe.themekit.textAlign
 
 /** A row never gets shorter than its lines need, so a theme asking for many rows on a short box shows fewer. */
@@ -44,6 +47,7 @@ internal data class LibraryListGeometry(
     val align: ThemeAlign = ThemeAlign.Start,
     val secondary: ThemeText? = null,
     val colors: ThemeListColors? = null,
+    val rowStyle: ThemeTextRole = ThemeTextRole.LabelStrong,
 )
 
 internal fun libraryListGeometry(primary: ThemePrimary.List) = LibraryListGeometry(
@@ -51,6 +55,7 @@ internal fun libraryListGeometry(primary: ThemePrimary.List) = LibraryListGeomet
     align = primary.align,
     secondary = primary.secondary,
     colors = primary.colors,
+    rowStyle = primary.rowStyle ?: ThemeTextRole.LabelStrong,
 )
 
 /** [boxHeight] split into the theme's rows, after the list's own top and bottom padding. */
@@ -116,6 +121,7 @@ internal fun <T : Any> LibraryThemeList(
                 title = content.itemTitle(item),
                 secondary = geometry.secondary?.let { resolveThemeText(it, content.itemFocus(item)) }?.asString(),
                 align = geometry.align,
+                titleStyle = geometry.rowStyle.style(),
                 onClick = { content.onOpen(item) },
                 modifier = itemModifier.then(content.itemModifier(item)).jarnFocusGlideItem(glide).height(rowHeight),
                 focusStyle = JarnFocusStyle.Glide,
@@ -137,6 +143,7 @@ internal fun LibraryThemeListRow(
     align: ThemeAlign,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    titleStyle: TextStyle = JarnTheme.type.labelStrong,
     focusStyle: JarnFocusStyle = JarnFocusStyle.Ring,
     colors: LibraryListRowColors = LibraryListRowColors(JarnTheme.colors.textHigh, JarnTheme.colors.textMid),
 ) {
@@ -154,7 +161,7 @@ internal fun LibraryThemeListRow(
     ) {
         val titleColor = if (filled) colors.focusTitle else colors.title
         val secondaryColor = if (filled) colors.focusSecondary else colors.secondary
-        JarnText(title, JarnTheme.type.labelStrong, titleColor, maxLines = 1, textAlign = align.textAlign)
+        JarnText(title, titleStyle, titleColor, maxLines = 1, textAlign = align.textAlign)
         secondary?.let { JarnText(it, JarnTheme.type.caption, secondaryColor, maxLines = 1, textAlign = align.textAlign) }
     }
 }

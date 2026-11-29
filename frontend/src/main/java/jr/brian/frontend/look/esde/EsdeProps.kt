@@ -54,17 +54,22 @@ internal fun aspectOf(ratio: String?): Float {
 }
 
 /**
- * pos / size / origin as a [ThemeRect]. A zero or missing side is guessed so the box keeps
- * [fallbackSize]'s other side; [guessed] reports whether that happened.
+ * pos / size / origin as a [ThemeRect]. ES-DE takes a zero side from the picture's own shape, so
+ * with [shape] (the picture's width over height, in screen fractions) that side is worked out the
+ * same way. Otherwise a zero or missing side is guessed so the box keeps [fallbackSize]'s other
+ * side; [guessed] reports whether that happened.
  */
 internal data class EsdeRect(val rect: ThemeRect, val guessed: Boolean)
 
-internal fun EsdeElementAcrossSystems.rect(fallbackSize: Pair<Float, Float>): EsdeRect {
+internal fun EsdeElementAcrossSystems.rect(fallbackSize: Pair<Float, Float>, shape: Float? = null): EsdeRect {
     val (x, y) = pair("pos") ?: (0f to 0f)
     val (originX, originY) = (pair("origin") ?: (0f to 0f)).let { (ox, oy) -> ox.coerceIn(0f, 1f) to oy.coerceIn(0f, 1f) }
     val size = pair("size") ?: pair("maxSize") ?: pair("cropSize")
-    val width = size?.first?.takeIf { it > 0f }
-    val height = size?.second?.takeIf { it > 0f }
+    val givenWidth = size?.first?.takeIf { it > 0f }
+    val givenHeight = size?.second?.takeIf { it > 0f }
+    val knownShape = shape?.takeIf { it > 0f && it.isFinite() }
+    val width = givenWidth ?: givenHeight?.let { h -> knownShape?.let { h * it } }
+    val height = givenHeight ?: givenWidth?.let { w -> knownShape?.let { w / it } }
     return EsdeRect(
         rect = ThemeRect(
             x = x,

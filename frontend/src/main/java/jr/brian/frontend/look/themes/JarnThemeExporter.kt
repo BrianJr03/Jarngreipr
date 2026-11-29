@@ -89,7 +89,7 @@ internal fun themeFilePaths(spec: JarnThemeSpec): Set<String> {
         if (picture is ThemePicture.File) paths += picture.path
     }
     fun add(layer: ThemeLayer) = when (layer) {
-        is ThemeLayer.Picture -> (listOf(layer.source) + layer.fallbacks).forEach(::add)
+        is ThemeLayer.Picture -> (listOf(layer.source) + layer.fallbacks + layer.perSystem.values.map(ThemePicture::File)).forEach(::add)
         is ThemeLayer.Video -> (listOf(layer.fallback) + layer.fallbacks).forEach(::add)
         else -> Unit
     }

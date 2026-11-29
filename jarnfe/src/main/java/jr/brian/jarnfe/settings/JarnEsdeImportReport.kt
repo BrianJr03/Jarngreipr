@@ -69,6 +69,7 @@ internal fun EsdeImportOutcome.Imported.fallbackLines(): List<EsdeFallbackLine> 
     if (EsdeFallbackNote.LightThemeAccentOnly in fallbackNotes) add(EsdeFallbackLine.Text(R.string.jarnfe_esde_fallback_light_accent))
     if (EsdeFallbackNote.FillsMadeReadable in fallbackNotes) add(EsdeFallbackLine.Text(R.string.jarnfe_esde_fallback_fills_readable))
     if (systemsWithArt > 0) add(EsdeFallbackLine.Count(R.plurals.jarnfe_esde_fallback_systems_with_art, systemsWithArt, systemCount))
+    if (perSystemPictures > 0) add(EsdeFallbackLine.Count(R.plurals.jarnfe_esde_fallback_per_system_pictures, perSystemPictures))
     if (fontsUsed) add(EsdeFallbackLine.Text(R.string.jarnfe_esde_fallback_fonts_used))
     countOf<EsdeFallbackNote.UnknownSystem>(R.plurals.jarnfe_esde_fallback_unknown_systems)?.let(::add)
     val notCopied = fallbackNotes.count {

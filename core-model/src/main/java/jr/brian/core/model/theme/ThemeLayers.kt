@@ -40,7 +40,13 @@ sealed interface ThemeLayer {
         val tint: ThemeTint? = null,
         /** An icon or divider in a stack moves with the row it marks instead of making a row of its own. */
         override val stack: String? = null,
-    ) : ThemeLayer, ThemeStackable
+        /** The theme's own file for each system, by system id, drawn before [source] for the focused system. */
+        val perSystem: Map<String, String> = emptyMap(),
+    ) : ThemeLayer, ThemeStackable {
+        /** What to draw for [systemId], best first: its own file, then [source] and [fallbacks]. */
+        fun sourcesFor(systemId: String?): List<ThemePicture> =
+            listOfNotNull(systemId?.let(perSystem::get)?.let(ThemePicture::File)) + source + fallbacks
+    }
 
     @Serializable
     @SerialName("text")

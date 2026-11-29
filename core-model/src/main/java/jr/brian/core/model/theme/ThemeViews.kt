@@ -138,5 +138,7 @@ sealed interface ThemePrimary {
         val align: ThemeAlign = ThemeAlign.Start,
         val secondary: ThemeText? = null,
         val colors: ThemeListColors? = null,
+        /** The text role of each row's name; null keeps Jarn's own. */
+        val rowStyle: ThemeTextRole? = null,
     ) : ThemePrimary
 }

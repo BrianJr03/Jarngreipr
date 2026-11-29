@@ -217,6 +217,46 @@ class JarnThemeFormatCompatibilityTest {
         assertEquals(schema1ThemeArt, JarnThemeFormat.encode(spec))
     }
 
+    /** Added with #608: a list's row text role. */
+    private val schema1RowStyle = """
+        {"schema":1,"meta":{"name":"Rows"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"games":{"primary":{"type":"list","box":{"x":0.1,"y":0.1,"width":0.2,"height":0.8},"rowStyle":"captionStrong"}}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 list row style decodes and re-encodes byte for byte, and older lists keep Jarn's`() {
+        val spec = (JarnThemeFormat.decode(schema1RowStyle) as JarnThemeDecodeResult.Decoded).spec
+
+        assertEquals(ThemeTextRole.CaptionStrong, (spec.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+        assertEquals(schema1RowStyle, JarnThemeFormat.encode(spec))
+        val older = (JarnThemeFormat.decode(schema1Tints) as JarnThemeDecodeResult.Decoded).spec
+        assertEquals(null, (older.views[ThemeView.Games]!!.primary as ThemePrimary.List).rowStyle)
+    }
+
+    /** Added with #613: a picture's own file per system. */
+    private val schema1PerSystem = """
+        {"schema":1,"meta":{"name":"Per system"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",
+        "raised":"#222222","textHigh":"#FFFFFF","textMid":"#DDDDDD","textLow":"#BBBBBB",
+        "accent":"#FF8800","danger":"#FF4444","success":"#44FF44"}},
+        "views":{"systems":{"primary":{"type":"shelf","box":{"x":0.0,"y":0.3,"width":1.0,"height":0.4}},
+        "layers":[{"type":"picture","id":"cart","rect":{"x":0.7,"y":0.1,"width":0.2,"height":0.2},
+        "source":{"type":"file","path":"media/default.png"},"perSystem":{"n64":"esde/pictures/n64.png"}}]}}}
+    """.trimIndent().replace("\n", "")
+
+    @Test
+    fun `schema 1 per-system pictures decode and re-encode byte for byte, and older pictures have none`() {
+        val spec = (JarnThemeFormat.decode(schema1PerSystem) as JarnThemeDecodeResult.Decoded).spec
+        val cart = spec.views[ThemeView.Systems]!!.layers.single() as ThemeLayer.Picture
+
+        assertEquals(ThemePicture.File("esde/pictures/n64.png"), cart.sourcesFor("n64").first())
+        assertEquals(listOf(ThemePicture.File("media/default.png")), cart.sourcesFor("snes"))
+        assertEquals(listOf(ThemePicture.File("media/default.png")), cart.sourcesFor(null))
+        assertEquals(schema1PerSystem, JarnThemeFormat.encode(spec))
+        assertEquals(emptyMap<String, String>(), (decodeGolden().views[ThemeView.Systems]!!.layers.first() as ThemeLayer.Picture).perSystem)
+    }
+
     /** Added with #584: a shelf's centered item box. */
     private val schema1ItemSize = """
         {"schema":1,"meta":{"name":"Item box"},"tokens":{"colors":{"bg":"#000000","surface":"#111111",

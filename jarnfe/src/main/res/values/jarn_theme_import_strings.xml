@@ -132,6 +132,10 @@
         <item quantity="one">%1$d of your %2$d systems has theme art.</item>
         <item quantity="other">%1$d of your %2$d systems have theme art.</item>
     </plurals>
+    <plurals name="jarnfe_esde_fallback_per_system_pictures">
+        <item quantity="one">%1$d of the theme\'s own system pictures came over.</item>
+        <item quantity="other">%1$d of the theme\'s own system pictures came over.</item>
+    </plurals>
     <plurals name="jarnfe_esde_fallback_unknown_systems">
         <item quantity="one">%1$d system folder Jarn doesn\'t know was left out.</item>
         <item quantity="other">%1$d system folders Jarn doesn\'t know were left out.</item>

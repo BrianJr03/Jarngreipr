@@ -206,7 +206,7 @@ internal fun narrowPatch(wide: ViewSpec, narrow: ViewSpec, view: EsdeView, repor
     val primary = primaryPatch(wide.primary, narrow.primary)
     if (wide.primary::class != narrow.primary::class) report.adjusted(view, null, EsdeTranslationNote.NarrowListTypeKept)
     val wideById = wide.layers.associateBy { it.id }
-    val layers = narrow.layers.filter { wideById[it.id] != it }
+    val layers = narrow.layers.fittedToNarrow(wide.layers).filter { wideById[it.id] != it }
     val narrowIds = narrow.layers.mapTo(HashSet()) { it.id }
     val hide = wide.layers.map { it.id }.filter { it !in narrowIds }
     if (primary == null && layers.isEmpty() && hide.isEmpty()) return null
@@ -254,7 +254,7 @@ internal fun List<ThemeLayer>.overlayFrameIds(): Set<String> = filter { it is Th
     .filter { frame -> isOverlayFrame(frame, this, { it.z.toFloat() }) { part, over -> part.isFramedBy(over) } }
     .mapTo(HashSet()) { it.id }
 
-private fun ThemeLayer.isFramedBy(frame: ThemeLayer): Boolean {
+internal fun ThemeLayer.isFramedBy(frame: ThemeLayer): Boolean {
     if (isBackdrop() || isStackable() || this is ThemeLayer.Panel) return false
     val centerX = rect.left() + rect.width / 2f
     val centerY = rect.top() + rect.height / 2f

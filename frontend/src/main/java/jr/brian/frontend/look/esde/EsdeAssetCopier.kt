@@ -12,6 +12,8 @@ import java.io.IOException
 
 /** What the copy may spend in the theme folder, like a `.jarntheme` file's own cap. */
 const val ESDE_ASSET_CAP_BYTES = 64L * 1024 * 1024
+/** The share of [ESDE_ASSET_CAP_BYTES] the theme's own per-system pictures may take. */
+const val ESDE_PICTURE_CAP_BYTES = 24L * 1024 * 1024
 private const val MAX_FONT_BYTES = 8L * 1024 * 1024
 private const val HEADER_BYTES = 64 * 1024
 private const val JPEG_QUALITY = 88
@@ -95,6 +97,25 @@ class EsdeAssetCopier(
         if (background == null && system.background.isNotEmpty()) notes += EsdeFallbackNote.BackgroundNotCopied(system.jarnSystemId)
         system.jarnSystemId to EsdeSystemArtFiles(logo, background)
     }.filterValues { it.logo != null || it.background != null }
+
+    /**
+     * The theme's own per-system pictures (#613), by theme path to the copied path, with alpha kept
+     * since they are often frames. They share [capBytes] and spend at most [pictureCapBytes] of it,
+     * so they never crowd out the systems' logos and backgrounds copied before them.
+     */
+    fun copyPictures(paths: Collection<String>, pictureCapBytes: Long = ESDE_PICTURE_CAP_BYTES): Map<String, String> {
+        val start = spent
+        val copies = LinkedHashMap<String, String>()
+        for (path in paths.distinct()) {
+            if (spent - start >= pictureCapBytes) {
+                notes += EsdeFallbackNote.AssetsCapped
+                break
+            }
+            val base = "$ASSET_DIR/pictures/" + themeFilePath(path).substringBeforeLast('.')
+            copyImage(listOf(path), base, sizes.background, keepAlpha = true, path)?.let { copies[path] = it }
+        }
+        return copies
+    }
 
     /** The first font per role that is a real TrueType or OpenType file with Latin glyphs. */
     fun copyFonts(fonts: List<EsdeFontCandidate>): EsdeFontFiles {

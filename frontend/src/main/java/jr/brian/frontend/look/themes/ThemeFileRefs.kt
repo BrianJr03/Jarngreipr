@@ -37,7 +37,8 @@ internal fun checkFileRefs(spec: JarnThemeSpec, assets: Map<String, ThemeAssetKi
     fun ThemeLayer.checked(): ThemeLayer? = when (this) {
         is ThemeLayer.Picture -> {
             val pictures = (listOf(source) + fallbacks).checked()
-            pictures.firstOrNull()?.let { copy(source = it, fallbacks = pictures.drop(1)) }
+            val perSystem = perSystem.filterValues { ok(it, ThemeAssetKind.Image) }
+            pictures.firstOrNull()?.let { copy(source = it, fallbacks = pictures.drop(1), perSystem = perSystem) }
         }
         is ThemeLayer.Video -> copy(fallback = fallback.checked(), fallbacks = fallbacks.checked())
         else -> this

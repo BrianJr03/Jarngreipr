@@ -133,6 +133,8 @@ fun interface EsdePlainImageCheck {
 
     /** Whether Jarn can draw the file as a picture (an SVG must pass the safety check), or null when it can't tell. */
     fun isDrawable(path: String): Boolean? = null
+    /** The file's own width over height, or null when it can't tell. */
+    fun aspect(path: String): Float? = null
 
     companion object {
         val Unknown = EsdePlainImageCheck { null }
@@ -141,10 +143,11 @@ fun interface EsdePlainImageCheck {
         fun sampled(themeDir: File, sampler: EsdeColorSampler = AndroidEsdeColorSampler): EsdePlainImageCheck {
             val root = themeDir.canonicalFile
             val cache = HashMap<String, IntArray?>()
+            val aspects = HashMap<String, Float?>()
+            fun inTheme(path: String): File? = File(root, path).canonicalFile.takeIf { it.isFile && it.toPath().startsWith(root.toPath()) }
             fun pixels(path: String): IntArray? = cache.getOrPut(path) {
-                val file = File(root, path).canonicalFile
-                val readable = file.isFile && file.toPath().startsWith(root.toPath()) && !file.extension.equals("svg", ignoreCase = true)
-                if (!readable) null else runCatching { sampler.pixels(file) }.getOrNull()
+                val file = inTheme(path)?.takeUnless { it.extension.equals("svg", ignoreCase = true) }
+                if (file == null) null else runCatching { sampler.pixels(file) }.getOrNull()
             }
             return object : EsdePlainImageCheck {
                 override fun isPlain(path: String): Boolean? = pixels(path)?.let(::isNearUniform)
@@ -153,6 +156,9 @@ fun interface EsdePlainImageCheck {
                     val file = File(root, path).canonicalFile
                     if (!file.isFile || !file.toPath().startsWith(root.toPath())) return null
                     return !file.isSvg || isSafeThemeSvgFile(file)
+                }
+                override fun aspect(path: String): Float? = aspects.getOrPut(path) {
+                    inTheme(path)?.let { runCatching { sampler.aspect(it) }.getOrNull() }
                 }
             }
         }
@@ -195,6 +201,7 @@ internal class EsdeTintedFills(private val check: EsdePlainImageCheck, private v
     fun tone(path: String): Int? = check.tone(path)
 
     fun isDrawable(path: String): Boolean = check.isDrawable(path) != false
+    fun aspect(path: String): Float? = check.aspect(path)
 
     companion object {
         fun of(model: EsdeThemeModel, check: EsdePlainImageCheck): EsdeTintedFills {

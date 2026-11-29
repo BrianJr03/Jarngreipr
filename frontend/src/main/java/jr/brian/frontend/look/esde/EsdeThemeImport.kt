@@ -28,6 +28,8 @@ data class EsdeFallbackOutcome(
     val systemsWithArt: Int = 0,
     /** The theme's own fonts were copied and set on Jarn's type roles. */
     val fontsUsed: Boolean = false,
+    /** How many of the theme's own per-system pictures came over. */
+    val perSystemPictures: Int = 0,
 )
 
 /**
@@ -59,12 +61,16 @@ fun interface EsdeImportFallback {
          */
         fun readable(savedLook: JarnLook, catalog: SystemCatalog) =
             EsdeImportFallback { model, translation, themeDir, outDir, reparse ->
-                val result = EsdeThemeFallback.build(model, themeDir, savedLook, catalog, outDir, reparse)
+                val result = EsdeThemeFallback.build(
+                    model, themeDir, savedLook, catalog, outDir, reparse,
+                    pictures = translation.spec.perSystemPicturePaths(),
+                )
                 EsdeFallbackOutcome(
                     spec = result.applyTo(translation.spec).followingLook(followsLookFor(result.tier)),
                     notes = result.notes,
                     systemsWithArt = result.systemArt.size,
                     fontsUsed = result.fonts.display != null || result.fonts.body != null,
+                    perSystemPictures = result.pictures.size,
                 )
             }
     }
@@ -94,6 +100,7 @@ sealed interface EsdeImportOutcome {
         val systemCount: Int,
         val unusableFiles: Int,
         val fontsUsed: Boolean = false,
+        val perSystemPictures: Int = 0,
     ) : EsdeImportOutcome
 
     /** A theme in the format from before ES-DE, which Jarn doesn't read. */
@@ -213,6 +220,7 @@ class EsdeThemeImport(
             is ThemeImportResult.Installed -> EsdeImportOutcome.Imported(
                 result.id, result.folder, result.spec.meta.name, translation.report, fallbackOutcome.notes,
                 fallbackOutcome.systemsWithArt, refs.size, result.dropped, fallbackOutcome.fontsUsed,
+                fallbackOutcome.perSystemPictures,
             )
             is ThemeImportResult.Rejected -> EsdeImportOutcome.Failed(result.problem)
             is ThemeImportResult.TooNew -> EsdeImportOutcome.Failed(ThemeImportProblem.Damaged)

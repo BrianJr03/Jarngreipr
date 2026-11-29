@@ -53,6 +53,21 @@ class ThemeFileRefsTest {
     }
 
     @Test
+    fun `a picture's per-system files keep only those that passed`() {
+        val rect = ThemeRect(0f, 0f, 1f, 1f)
+        val layer = ThemeLayer.Picture(
+            id = "p", rect = rect, source = ThemePicture.File("art/bg.png"),
+            perSystem = mapOf("snes" to "art/snes.svg", "nes" to "art/missing.png"),
+        )
+        val view = ViewSpec(primary = ThemePrimary.Grid(rect), layers = listOf(layer))
+        val checked = checkFileRefs(testSpec().copy(views = ThemeViews(games = view)), assets)
+
+        assertEquals(mapOf("snes" to "art/snes.svg"), (checked.spec.views.games!!.layers.single() as ThemeLayer.Picture).perSystem)
+        assertEquals(1, checked.dropped)
+        assertEquals(setOf("art/bg.png", "art/snes.svg", "art/missing.png"), themeFilePaths(testSpec().copy(views = ThemeViews(games = view))))
+    }
+
+    @Test
     fun `narrow layers follow the same rules and hide when nothing is left`() {
         val rect = ThemeRect(0f, 0f, 1f, 1f)
         val good = ThemePicture.File("art/bg.png")
