@@ -89,9 +89,20 @@ internal fun JarnSettingsControls(section: SettingsSection, horizontalMargin: Dp
         return
     }
     var panelName by rememberSaveable { mutableStateOf<String?>(null) }
+    var leaveOnClose by rememberSaveable { mutableStateOf(false) }
+    ConsumeSettingsJump { jumped ->
+        panelName = jumped.name
+        leaveOnClose = true
+    }
     val panel = panelName?.let(JarnSettingsPanel::valueOf)
     if (panel != null) {
-        JarnSettingsPanelHost(panel, onClose = { panelName = null })
+        JarnSettingsPanelHost(panel, onClose = {
+            panelName = null
+            if (leaveOnClose) {
+                leaveOnClose = false
+                JarnSession.update { back() }
+            }
+        })
         return
     }
     var overlay by remember { mutableStateOf<JarnSettingsOverlay?>(null) }

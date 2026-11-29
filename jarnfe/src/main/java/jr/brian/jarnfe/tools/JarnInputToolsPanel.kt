@@ -39,6 +39,18 @@ internal fun JarnInputToolsPanel(onClose: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+/** The back button shortcut editor on its own, as Settings > General and the first root Back open it. */
+@Composable
+internal fun JarnBackShortcutsEntry(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val tools = remember(context) { context.jarnInputToolsOrNull() }
+    if (tools == null) {
+        ToolsUnavailable(onClose, modifier)
+    } else {
+        JarnBackShortcutsPanel(tools, onClose, modifier)
+    }
+}
+
 @Composable
 private fun ToolsMenu(
     onOpen: (JarnToolPage) -> Unit,

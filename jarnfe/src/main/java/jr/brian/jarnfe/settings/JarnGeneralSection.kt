@@ -43,6 +43,9 @@ private fun ExperienceGroup() {
 private fun SoundAndToolsGroup(actions: JarnSettingsActions) {
     SettingsGroup(R.string.jarnfe_launcher_sound_tools_title) {
         JarnAudioSettingsRow(onOpen = { actions.openPanel(JarnSettingsPanel.Audio) })
+        PanelRow(R.string.jarnfe_tools_back_shortcuts, R.string.jarnfe_back_shortcut_settings_hint) {
+            actions.openPanel(JarnSettingsPanel.BackShortcuts)
+        }
         PanelRow(R.string.jarnfe_tools_title, R.string.jarnfe_tools_settings_hint) {
             actions.openPanel(JarnSettingsPanel.Tools)
         }
