@@ -55,7 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val SHELF_SETTLED_PX = 0.5f
-private const val SHELF_SETTLED_FRACTION = 0.001f
+internal const val SHELF_SETTLED_FRACTION = 0.001f
 
 /**
  * What the shelf hands a card: its slot shape, focus and click wiring, how dim its art is, how the

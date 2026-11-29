@@ -46,7 +46,6 @@ import jr.brian.core.ui.focus.jarnFocusGlideHost
 import jr.brian.core.ui.focus.LocalJarnTabsFocus
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.splash.jarnSplashTile
-import jr.brian.jarnfe.themekit.ThemeArtFocus
 import kotlinx.coroutines.flow.first
 
 private const val HEADER_KEY = "library_header"
@@ -90,6 +89,7 @@ internal data class LibraryGridGeometry(
  * or Down jumps by letter (see [gridLetterJumpKeys]) and shows the letter badge. Each change of
  * [takeFocusSignal] focuses [focusedKey] even when the tab strip holds focus. [geometry] sizes and
  * spaces the cells. Items that hand their ring to [focusGlide] share one ring that slides between them.
+ * With [dimNeighbors] the tiles around the focused one dim as a shelf's neighbors do.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -109,6 +109,7 @@ internal fun <T : Any> LibraryFocusGrid(
     letterJumpEnabled: Boolean = true,
     titleKey: (String) -> String = { it },
     focusGlide: JarnFocusGlide? = null,
+    dimNeighbors: Boolean = false,
     itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
@@ -187,10 +188,10 @@ internal fun <T : Any> LibraryFocusGrid(
                     val id = itemKey(item)
                     val restore = if (id == target) Modifier.focusRequester(requester) else Modifier
                     val jumpLanding = if (id == letterJump.targetKey) Modifier.focusRequester(letterJump.requester) else Modifier
-                    ThemeArtFocus(selected = id == (lastFocused ?: focusedKey)) {
+                    LibraryGridTileFocus(selected = id == (lastFocused ?: focusedKey), dimNeighbors = dimNeighbors) { tile ->
                         itemContent(
                             item,
-                            Modifier.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
+                            tile.padding(horizontal = geometry.tileInset).jarnSplashTile(index + 1).then(restore).then(jumpLanding).onFocusChanged { focus ->
                                 if (focus.isFocused) {
                                     lastFocused = id
                                     onFocused(id)

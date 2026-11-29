@@ -1,13 +1,11 @@
 package jr.brian.jarnfe.themekit
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -21,7 +19,6 @@ import androidx.compose.ui.graphics.lerp
 import jr.brian.core.model.theme.ThemeAxis
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeTint
-import jr.brian.core.ui.theme.JarnTheme
 
 private const val LUMA_RED = 0.213f
 private const val LUMA_GREEN = 0.715f
@@ -124,34 +121,37 @@ internal fun Modifier.themeArtLook(systemId: String?): Modifier =
 internal fun Modifier.themeArtLook(look: ThemeArtLook?, systemId: String?, focus: (() -> Float)?): Modifier {
     if (look == null) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithCache {
-            val paint = Paint()
-            onDrawWithContent {
-                val progress = focus?.invoke()
-                val (saturation, dimming) = look.levelsAt(progress)
-                if (saturation < 1f || dimming < 1f) {
-                    paint.colorFilter = ColorFilter.colorMatrix(ColorMatrix(artLevelsMatrix(saturation, dimming)))
-                    drawContext.canvas.saveLayer(size.toRect(), paint)
-                    drawContent()
-                    drawContext.canvas.restore()
-                } else {
-                    drawContent()
-                }
-                look.brushAt(systemId, progress)?.let { drawRect(it, blendMode = BlendMode.Modulate) }
-            }
+        .drawWithContent {
+            drawContent()
+            look.brushAt(systemId, focus?.invoke())?.let { drawRect(it, blendMode = BlendMode.Modulate) }
         }
+        .themeLevels { look.levelsAt(focus?.invoke()) }
 }
 
-/** Gives [content]'s art the focus look, easing in and out with Jarn's focus motion while [selected] changes. */
-@Composable
-internal fun ThemeArtFocus(selected: Boolean, content: @Composable () -> Unit) {
-    if (LocalThemeArtLook.current == null) {
-        content()
-        return
+/**
+ * Draws everything inside with the saturation and dimming [levels] gives, read while drawing. With
+ * [overflow] the layer reaches that many sizes past each edge, so a focus border drawn outside stays.
+ */
+internal fun Modifier.themeLevels(overflow: Float = 0f, levels: () -> Pair<Float, Float>): Modifier =
+    drawWithCache {
+        val paint = Paint()
+        val reach = 1f + overflow
+        val bounds = Rect(-size.width * overflow, -size.height * overflow, size.width * reach, size.height * reach)
+        onDrawWithContent {
+            val (saturation, dimming) = levels()
+            if (saturation >= 1f && dimming >= 1f) {
+                drawContent()
+                return@onDrawWithContent
+            }
+            paint.colorFilter = ColorFilter.colorMatrix(ColorMatrix(artLevelsMatrix(saturation, dimming)))
+            drawContext.canvas.saveLayer(bounds, paint)
+            drawContent()
+            drawContext.canvas.restore()
+        }
     }
-    val motion = JarnTheme.motion
-    val token = if (selected) motion.focusIn else motion.focusOut
-    val progress = animateFloatAsState(if (selected) 1f else 0f, token.spec(), label = "themeArtFocus")
-    val focus = remember(progress) { { progress.value } }
-    CompositionLocalProvider(LocalThemeArtFocus provides focus, content = content)
-}
+
+/** The look with no saturation or dimming, for art whose whole tile takes those already. */
+internal fun ThemeArtLook.tintOnly(): ThemeArtLook = copy(unfocusedSaturation = 1f, unfocusedDimming = 1f)
+
+/** Whether the look greys or dims the items around the focused one. */
+internal val ThemeArtLook.hasLevels: Boolean get() = unfocusedSaturation < 1f || unfocusedDimming < 1f
