@@ -50,6 +50,7 @@ import jr.brian.jarnfe.library.LibrarySystemArt
 import jr.brian.jarnfe.library.SystemCellMinSize
 import jr.brian.jarnfe.library.gameCountText
 import jr.brian.jarnfe.look.rememberJarnDisplay
+import jr.brian.jarnfe.themes.JarnEsdePreviewFit
 import jr.brian.jarnfe.themes.JarnEsdePreviewLoading
 import jr.brian.jarnfe.themes.JarnThemeEntry
 import jr.brian.jarnfe.themes.JarnThemeCopyScriptView
@@ -98,7 +99,7 @@ private fun JarnSettingsPreviewContent(availableHeight: Dp) {
             .padding(horizontal = JarnTheme.space.stageMargin, vertical = JarnTheme.space.focusEdge),
         verticalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
     ) {
-        PreviewHeading()
+        JarnSettingsPreviewHeading()
         if (JarnSession.state.settingsSection == SettingsSection.Apps) {
             PreviewAppRow()
         } else {
@@ -172,9 +173,22 @@ private fun PreviewAppTile(app: JarnDockApp, labelSize: Int, nameVisible: Boolea
     }
 }
 
+/** The title and hint, with the previewed ES-DE theme's fit on the right while there is one. */
 @Composable
-private fun PreviewHeading() {
-    Column {
+internal fun JarnSettingsPreviewHeading() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PreviewHeadingText(Modifier.weight(1f))
+        JarnEsdePreviewFit.fit?.let { EsdeThemeFitSummary(it) }
+    }
+}
+
+@Composable
+private fun PreviewHeadingText(modifier: Modifier) {
+    Column(modifier) {
         JarnText(
             text = stringResource(R.string.jarnfe_settings_preview_title),
             style = JarnTheme.type.labelStrong,

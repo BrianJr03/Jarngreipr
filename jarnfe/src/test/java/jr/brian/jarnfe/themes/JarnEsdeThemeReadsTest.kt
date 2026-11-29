@@ -156,4 +156,59 @@ class JarnEsdeThemeReadsTest {
         assertNull(reads.fits[horizon.folder])
         assertEquals(emptyList<String>(), readThemes)
     }
+
+    @Test
+    fun `the preview's fit is the focused theme's, the same one its row shows`() = runTest {
+        val reads = reads()
+        reads.fitAll(listOf(elegance, horizon))
+        val preview = JarnEsdeFocusPreview(reads, this)
+        assertNull(preview.shownFit(reads.fits))
+
+        preview.focus(elegance)
+        runCurrent()
+        assertEquals(elegance, preview.loading)
+        assertNull(preview.shownFit(reads.fits))
+
+        advanceTimeBy(ESDE_PREVIEW_DEBOUNCE_MS + 1)
+        runCurrent()
+        assertEquals(elegance, preview.shownTheme)
+        assertEquals(reads.fits[elegance.folder], preview.shownFit(reads.fits))
+        assertEquals(EsdeThemeFit(26, 37), preview.shownFit(reads.fits))
+    }
+
+    @Test
+    fun `the preview shows no fit while the next theme loads, or once the list is left`() = runTest {
+        val reads = reads()
+        reads.fitAll(listOf(elegance, horizon))
+        val preview = JarnEsdeFocusPreview(reads, this)
+        preview.focus(elegance)
+        advanceTimeBy(ESDE_PREVIEW_DEBOUNCE_MS + 1)
+        runCurrent()
+
+        preview.focus(horizon)
+        runCurrent()
+        assertEquals(elegance.folder, preview.shown?.themeDir)
+        assertNull(preview.shownFit(reads.fits))
+
+        advanceTimeBy(ESDE_PREVIEW_DEBOUNCE_MS + 1)
+        runCurrent()
+        assertEquals(horizon, preview.shownTheme)
+        assertEquals(reads.fits[horizon.folder], preview.shownFit(reads.fits))
+
+        preview.blur(horizon)
+        runCurrent()
+        assertNull(preview.shownTheme)
+        assertNull(preview.shownFit(reads.fits))
+    }
+
+    @Test
+    fun `a theme whose fit is still being read shows none`() = runTest {
+        val reads = reads()
+        val preview = JarnEsdeFocusPreview(reads, this)
+        preview.focus(elegance)
+        advanceTimeBy(ESDE_PREVIEW_DEBOUNCE_MS + 1)
+        runCurrent()
+        assertEquals(elegance, preview.shownTheme)
+        assertNull(preview.shownFit(emptyMap()))
+    }
 }
