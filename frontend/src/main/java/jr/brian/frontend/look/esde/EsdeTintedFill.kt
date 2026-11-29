@@ -106,8 +106,30 @@ private fun tintKey(prefix: String, name: String) = if (prefix.isEmpty()) name e
  * The element's tint as Jarn's, with each system's own colors where they differ. A system the
  * theme doesn't tint keeps its picture white. Null when no system tints it.
  */
-internal fun EsdeElementAcrossSystems.themeTint(prefix: String = ""): ThemeTint? {
-    val perSystem = bySystem.map { (system, props) -> system.name to EsdeImageTint.of(props, prefix)?.toThemeTint() }
+internal fun EsdeElementAcrossSystems.themeTint(prefix: String = ""): ThemeTint? =
+    bySystem.map { (system, props) -> system.name to EsdeImageTint.of(props, prefix)?.toThemeTint() }.joined()
+
+/**
+ * The selected item's tint in place of [unselectedPrefix]'s, as a carousel's or grid's
+ * `imageSelectedColor`: white when the theme leaves it untinted, null when no system states one
+ * or it matches the other items' tint anyway. A system that states none keeps its other tint.
+ */
+internal fun EsdeElementAcrossSystems.selectedThemeTint(unselectedPrefix: String): ThemeTint? {
+    val selectedPrefix = unselectedPrefix + SELECTED_TINT
+    val stated = listOf("color", "colorEnd").map { tintKey(selectedPrefix, it) }
+    fun Map<String, String>.statesSelected() = stated.any(::containsKey)
+    if (bySystem.none { it.second.statesSelected() }) return null
+    val selected = bySystem.map { (system, props) ->
+        val prefix = if (props.statesSelected()) selectedPrefix else unselectedPrefix
+        system.name to EsdeImageTint.of(props, prefix)?.toThemeTint()
+    }.joined() ?: ThemeTint(WHITE_COLOR)
+    return selected.takeUnless { it == themeTint(unselectedPrefix) }
+}
+
+private const val SELECTED_TINT = "Selected"
+
+private fun List<Pair<String, ThemeTint?>>.joined(): ThemeTint? {
+    val perSystem = this
     val shared = perSystem.firstNotNullOfOrNull { it.second } ?: return null
     val sharedColors = ThemeTintColors(shared.color, shared.end)
     val own = perSystem

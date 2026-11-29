@@ -214,6 +214,10 @@ internal fun shelfSlotVisibility(slotAlpha: Float): Float = (slotAlpha / SHELF_N
 
 internal fun shelfArtAlpha(slotAlpha: Float): Float = maxOf(slotAlpha, SHELF_NEIGHBOR_ALPHA)
 
+/** How centered a slot is, 0 for a neighbor or beyond to 1 for the centered card, from the same value. */
+internal fun shelfArtFocus(slotAlpha: Float): Float =
+    ((slotAlpha - SHELF_NEIGHBOR_ALPHA) / (1f - SHELF_NEIGHBOR_ALPHA)).coerceIn(0f, 1f)
+
 /**
  * The gap a centered card [cardWidth] by [cardHeight] needs so its focus border clears a neighbor,
  * beside it or, on a [vertical] shelf, above and below it.

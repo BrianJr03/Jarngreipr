@@ -45,12 +45,12 @@ internal fun JarnThemeSpec.withReadableFills(): Pair<JarnThemeSpec, Boolean> {
 private fun ThemeColors.readable(view: ViewSpec): ViewSpec {
     val narrowBox = view.narrow?.primary?.box ?: view.primary.box
     val unreadable = unreadableIds(view.layers, view.primary.box) + unreadableIds(view.narrow?.layers.orEmpty(), narrowBox)
-    val tint = view.logoTint()
-    if (tint == null) return view.withSurface(unreadable)
+    val tints = view.logoTints()
+    if (tints.isEmpty()) return view.withSurface(unreadable)
     val tries = if (view.showsText()) listOf(unreadable) else listOf(emptySet(), unreadable)
     return tries.asSequence()
         .map(view::withSurface)
-        .firstOrNull { tintReadsBehind(tint, it) }
+        .firstOrNull { tintReadsBehind(tints, it) }
         ?: view.withSurface(unreadable).withoutArtTint()
 }
 
@@ -64,12 +64,15 @@ private fun ViewSpec.withSurface(ids: Set<String>): ViewSpec {
     return copy(layers = layers.fixed(), narrow = narrow?.let { it.copy(layers = it.layers.fixed()) })
 }
 
-/** The tint on the list's logos; art and covers are pictures, which a dark tint shades on purpose. */
-private fun ViewSpec.logoTint(): ThemeTint? = when (val primary = primary) {
-    is ThemePrimary.Shelf -> primary.artTint.takeIf { primary.art.isLogo() }
-    is ThemePrimary.Grid -> primary.artTint.takeIf { primary.art.isLogo() }
+/**
+ * The tints on the list's logos, the focused item's included; art and covers are pictures, which a
+ * dark tint shades on purpose.
+ */
+private fun ViewSpec.logoTints(): List<ThemeTint> = when (val primary = primary) {
+    is ThemePrimary.Shelf -> listOfNotNull(primary.artTint, primary.focusedArtTint).takeIf { primary.art.isLogo() }
+    is ThemePrimary.Grid -> listOfNotNull(primary.artTint, primary.focusedArtTint).takeIf { primary.art.isLogo() }
     is ThemePrimary.List -> null
-}
+}.orEmpty()
 
 private fun ThemePicture?.isLogo() = this is ThemePicture.SystemArt && kind == SystemArtKind.Logo
 
@@ -81,16 +84,16 @@ private fun ViewSpec.showsText(): Boolean = when (val primary = primary) {
 
 private fun ViewSpec.withoutArtTint(): ViewSpec = copy(
     primary = when (val primary = primary) {
-        is ThemePrimary.Shelf -> primary.copy(artTint = null)
-        is ThemePrimary.Grid -> primary.copy(artTint = null)
+        is ThemePrimary.Shelf -> primary.copy(artTint = null, focusedArtTint = null)
+        is ThemePrimary.Grid -> primary.copy(artTint = null, focusedArtTint = null)
         is ThemePrimary.List -> primary
     },
 )
 
-private fun ThemeColors.tintReadsBehind(tint: ThemeTint, view: ViewSpec): Boolean {
+private fun ThemeColors.tintReadsBehind(tints: List<ThemeTint>, view: ViewSpec): Boolean {
     val layouts = listOfNotNull(view, view.narrow?.let { view.forArea(NARROW_WIDTH, NARROW_HEIGHT) })
     val backdrops = layouts.flatMap { layout -> layout.itemRect().samples().map { backdropAt(layout, it) } }
-    return tint.colors().all { color -> backdrops.all { tintReads(color, it) } }
+    return tints.flatMap { it.colors() }.all { color -> backdrops.all { tintReads(color, it) } }
 }
 
 /** Every color the tint multiplies logos by, leaving out white, which leaves a logo as it is. */

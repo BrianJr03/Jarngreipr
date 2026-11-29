@@ -183,6 +183,7 @@ private fun LibrarySystemGrid(
         onFocused = onFocused,
         geometry = geometry,
         header = librarySystemsHeader(library),
+        dimNeighbors = !focusBorder,
     ) { system, modifier ->
         val tileModifier = modifier.librarySystemAnchor(system.id).fillMaxWidth()
         if (namesVisible) {
@@ -389,6 +390,7 @@ internal fun LibraryGames(
                     itemTitle = JarnLibraryGame::title,
                     letterJumpEnabled = letterJumpEnabled,
                     titleKey = letterJumpKey,
+                    dimNeighbors = !rememberGameFocusBorder(),
                 ) { game, modifier ->
                     LibraryGameTile(
                         game = game,

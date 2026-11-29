@@ -1,6 +1,5 @@
 package jr.brian.jarnfe.themekit
 
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -40,5 +39,3 @@ internal fun Modifier.themeTint(brush: Brush?): Modifier {
         }
 }
 
-/** The tint the theme's list puts on each item's logo, provided around the list. */
-internal val LocalThemeArtTint = staticCompositionLocalOf<ThemeTint?> { null }
