@@ -18,6 +18,7 @@ internal fun LibrarySystemRows(
         items = state.systems.items,
         content = systemListContent(onOpenSystem),
         geometry = geometry,
+        focusBorder = rememberSystemFocusBorder(),
         focusedKey = state.focusedSystem?.id,
         onFocused = onFocused,
         header = librarySystemsHeader(library),

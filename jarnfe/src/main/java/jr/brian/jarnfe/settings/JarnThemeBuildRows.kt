@@ -44,7 +44,10 @@ internal fun JarnThemeCardOptionsInput(focused: JarnThemeEntry?, onOptions: (Jar
     )
 }
 
-/** Edit (themes on this device), Duplicate and edit (any layout), Share, and Delete (on this device). */
+/**
+ * Edit (themes on this device), Duplicate and edit (any layout), Share, the layout's focus border
+ * options, and Delete (on this device).
+ */
 @Composable
 internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit, onDelete: (JarnThemeEntry) -> Unit) {
     val launch = rememberEditorLauncher()
@@ -71,6 +74,7 @@ internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit,
             supporting = stringResource(R.string.jarnfe_editor_duplicate_edit_hint).takeUnless { shown.editableInPlace },
         )
         JarnThemeShareRow(shown.id, onDone = onDismiss)
+        JarnThemeFocusBorderSettings(shown.id)
         if (shown.deletable) {
             JarnThemeDeleteRow {
                 onDismiss()

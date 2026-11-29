@@ -24,6 +24,10 @@ internal data class LibraryListRowColors(
     val focusSecondary: Color = secondary,
 )
 
+/** The theme's bar, or Jarn's accent behind the focused row when the theme has none. */
+internal fun LibraryListRowColors.withFocusFill(jarn: JarnColors): LibraryListRowColors =
+    if (focusFill != null) this else copy(focusFill = jarn.accent, focusTitle = jarn.onAccent, focusSecondary = jarn.onAccent)
+
 /**
  * Jarn's text, unless the theme's [ThemeListColors.surface] behind the rows would swallow it: then
  * the first of Jarn's text and the theme's own that reads there, or the theme's own moved toward

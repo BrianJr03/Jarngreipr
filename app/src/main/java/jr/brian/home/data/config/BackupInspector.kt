@@ -261,6 +261,8 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             stickMute = it.stickMute ?: shown?.stickMute,
             coverGlow = it.coverGlow?.takeIf { id -> JarnCoverGlow.fromId(id) != null } ?: shown?.coverGlow,
             continuePlaying = it.continuePlaying?.takeIf { id -> JarnContinuePlaying.fromId(id) != null } ?: shown?.continuePlaying,
+            systemFocusBorderOff = it.systemFocusBorderOff?.sorted() ?: shown?.systemFocusBorderOff,
+            gameFocusBorderOff = it.gameFocusBorderOff?.sorted() ?: shown?.gameFocusBorderOff,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&

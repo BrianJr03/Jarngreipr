@@ -77,7 +77,7 @@ class LibraryFolderConfigImportTest {
 
     @Test
     fun `schema version includes library folders`() {
-        assertEquals(81, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(82, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

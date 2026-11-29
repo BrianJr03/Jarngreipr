@@ -45,6 +45,8 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     stickMute = stickMute,
     coverGlow = coverGlow.id,
     continuePlaying = continuePlaying.id,
+    systemFocusBorderOff = systemFocusBorderOff.sorted(),
+    gameFocusBorderOff = gameFocusBorderOff.sorted(),
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -80,4 +82,6 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     stickMute = stickMute ?: current.stickMute,
     coverGlow = JarnCoverGlow.fromId(coverGlow) ?: current.coverGlow,
     continuePlaying = JarnContinuePlaying.fromId(continuePlaying) ?: current.continuePlaying,
+    systemFocusBorderOff = systemFocusBorderOff?.toSet() ?: current.systemFocusBorderOff,
+    gameFocusBorderOff = gameFocusBorderOff?.toSet() ?: current.gameFocusBorderOff,
 )

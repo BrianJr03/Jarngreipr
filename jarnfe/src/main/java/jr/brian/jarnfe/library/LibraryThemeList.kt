@@ -79,7 +79,9 @@ internal class LibraryListContent<T>(
 
 /**
  * A theme's text list: one item per row, on [LibraryFocusGrid] with a single column, so D-pad
- * movement, focus restore, jumps and the letter jump work exactly as they do in the grid.
+ * movement, focus restore, jumps and the letter jump work exactly as they do in the grid. With
+ * [focusBorder] off no ring glides between rows and the focused row fills with the theme's bar, or
+ * Jarn's accent when the theme has none.
  */
 @Composable
 internal fun <T : Any> LibraryThemeList(
@@ -95,11 +97,14 @@ internal fun <T : Any> LibraryThemeList(
     onLanded: (String) -> Unit = {},
     letterJumpEnabled: Boolean = true,
     titleKey: (String) -> String = { it },
+    focusBorder: Boolean = true,
 ) {
     val spacing = JarnTheme.space.xs
-    val glide = rememberJarnFocusGlide(JarnTheme.radius.smShape)
+    val glide = rememberJarnFocusGlide(JarnTheme.radius.smShape).takeIf { focusBorder }
     val jarnColors = JarnTheme.colors
-    val rowColors = remember(geometry.colors, jarnColors) { libraryListRowColors(geometry.colors, jarnColors) }
+    val rowColors = remember(geometry.colors, jarnColors, focusBorder) {
+        libraryListRowColors(geometry.colors, jarnColors).let { if (focusBorder) it else it.withFocusFill(jarnColors) }
+    }
     BoxWithConstraints(modifier) {
         val rowHeight = libraryListRowHeight(maxHeight, JarnTheme.space.focusEdge, spacing, geometry)
         LibraryFocusGrid(

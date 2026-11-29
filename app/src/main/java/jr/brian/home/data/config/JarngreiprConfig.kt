@@ -268,6 +268,10 @@ data class JarngreiprConfig(
         // v81: added FeatureConfig.jarnEsdeThemeNoticeShown, whether Jarn FE's one-time "ES-DE themes may
         //      not come over exactly" notice in Import from ES-DE was dismissed. Null on older blobs keeps
         //      it. Import only sets it.
-        const val CONFIG_VERSION = 81
+        // v82: added JarnDisplayConfig.systemFocusBorderOff and gameFocusBorderOff, the Jarn FE layout ids
+        //      whose system cards (or game covers and rows) draw no focus border. Null on older blobs keeps
+        //      the current set (empty on a fresh install, so every layout keeps both borders). An id for a
+        //      layout not on this device is harmless.
+        const val CONFIG_VERSION = 82
     }
 }
