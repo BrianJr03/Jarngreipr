@@ -110,7 +110,8 @@ object EsdeThemeTranslator {
                 ?.fittedAbove(options.safeBottom, 0f, EsdeView.Gamelist, report)
                 ?.withRowRoom(EsdeView.Gamelist, report)
                 ?.withReadableText(EsdeView.Gamelist, report, options.safeBottom)
-                ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report),
+                ?.clearOfFocusedTile(0f, options.safeBottom, EsdeView.Gamelist, report)
+                ?.withLastRowsReachingDown(options.safeBottom),
         )
     }
 
@@ -187,10 +188,16 @@ object EsdeThemeTranslator {
             elements.filter { it.key.type !in PRIMARY_TYPES && it.key !in shadows }.mapNotNull(translator::translate)
         }
         val leftOut = report.notUsedIn(view).toSet()
-        val leftOutInfo = elements.filter { it.key in leftOut && it.key !in shadows && it.key.type in ESDE_INFO_TYPES }.map { it.rect(LEFT_OUT_SIZE).rect }
+        val leftOutInfo = elements.filter { it.key in leftOut && it.key !in shadows && it.key.type in ESDE_INFO_TYPES }
         val arranged = layers.withoutOrphanLabels(view, report.notUsedIn(view), report)
             .withDecorPartners(view, report.notUsedIn(view), report)
-            .withoutEmptyFrames(view, leftOutInfo, report)
+            .withoutEmptyFrames(
+                view,
+                leftOutInfo.map { it.rect(LEFT_OUT_SIZE).rect },
+                report,
+                chrome = leftOutInfo.filter { it.key.type in ESDE_CHROME_TYPES }.map { it.rect(LEFT_OUT_SIZE).rect },
+            )
+            .withTextInSlots(elements)
             .withIconsAtTheirSpot(aspect)
             .withLabelsBesideValues(view, report)
             .logoOrName(view, report)

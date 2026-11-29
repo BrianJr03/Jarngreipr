@@ -21,6 +21,12 @@ private const val ICON_WIDE = 1.5f
 /** Frames bigger than this are art or panels, not the plate around one value. */
 private const val FRAME_MAX_AREA = 0.06f
 
+/** A clock or status bar's slider may be this big; its size is often left to the picture and guessed. */
+private const val CHROME_FRAME_MAX_AREA = 0.1f
+
+/** ES-DE elements showing the time or the device's state, which Jarn's own top bar shows instead. */
+internal val ESDE_CHROME_TYPES = setOf("clock", "systemstatus")
+
 /** Text fainter than this, drawn big, is decoration (a large faded year) rather than a detail. */
 private const val DECOR_TEXT_OPACITY = 0.8f
 
@@ -39,9 +45,9 @@ internal val ESDE_INFO_TYPES = setOf("text", "datetime", "rating", "clock", "sys
 internal fun List<ThemeLayer>.withLabelsBesideValues(view: EsdeView, report: EsdeReportBuilder): List<ThemeLayer> {
     val out = toMutableList()
     val dropped = HashSet<String>()
-    filterIsInstance<ThemeLayer.Text>().filter { it.content is ThemeText.Static }.forEach { label ->
+    filterIsInstance<ThemeLayer.Text>().filter { it.content is ThemeText.Static && !it.inSlot }.forEach { label ->
         val text = (label.content as ThemeText.Static).text.trim()
-        val value = out.filter { it.isValue() && it !is ThemeLayer.Rating && it.rect.sharesRowWith(label.rect) }
+        val value = out.filter { it.isValue() && it !is ThemeLayer.Rating && !it.inSlot && it.rect.sharesRowWith(label.rect) }
             .filter { gapBetween(it.rect, label.rect) <= LABEL_GAP && label.rect.left() <= it.rect.left() }
             .minByOrNull { abs(it.rect.left() - label.rect.left()) } ?: return@forEach
         val words = wordsWidth(text.length, label.style)
@@ -83,16 +89,33 @@ internal fun List<ThemeLayer>.withIconsAtTheirSpot(aspect: Float): List<ThemeLay
 
 /**
  * Icons whose value is in a stack ride in it, so they stay beside their value when the rows move
- * and hide with it. Partners are found in [unstacked], the layers as placed before stacking.
+ * and hide with it. Partners are found in [unstacked], the layers as placed before stacking: the
+ * value the icon shows with (its `visibleWhen` field) first, else its partner by name or row. The
+ * icon lines up with its value's first line, so it rides with that row and not a neighbor's.
  */
 internal fun List<ThemeLayer>.withRidersInStacks(unstacked: List<ThemeLayer>): List<ThemeLayer> {
     val byId = associateBy { it.id }
     return map { layer ->
         if (layer !is ThemeLayer.Picture || layer.stack != null || !layer.isDecor()) return@map layer
-        val partner = layer.decorPartnerIn(unstacked)?.let { byId[it.id] } ?: return@map layer
+        val partner = (layer.shownWithIn(unstacked) ?: layer.decorPartnerIn(unstacked))?.let { byId[it.id] } ?: return@map layer
         val stack = partner.stack ?: return@map layer
-        layer.copy(stack = stack, z = partner.z)
+        val line = min(partner.rect.height, MIN_TEXT_ROOM)
+        val top = partner.rect.top() + (line - layer.rect.height) / 2f
+        layer.copy(stack = stack, z = partner.z, rect = layer.rect.placed(layer.rect.left(), top, layer.rect.width, layer.rect.height))
     }
+}
+
+/** The value this icon's `visibleWhen` waits for, nearest on its own row first. */
+private fun ThemeLayer.shownWithIn(layers: List<ThemeLayer>): ThemeLayer? {
+    val rule = visibleWhen ?: return null
+    val matching = layers.filter { value ->
+        when (value) {
+            is ThemeLayer.Text -> rule.hasText != null && (value.content as? ThemeText.Game)?.field == rule.hasText
+            is ThemeLayer.Date -> rule.hasDate != null && value.field == rule.hasDate
+            else -> false
+        }
+    }
+    return matching.minByOrNull { abs(it.rect.top() + it.rect.height / 2f - (rect.top() + rect.height / 2f)) + gapBetween(it.rect, rect).coerceAtLeast(0f) }
 }
 
 /** Divider lines laid between a stack's rows would cross them once the rows move, so they go. */
@@ -116,12 +139,20 @@ private fun ThemeLayer.isDividerName(): Boolean =
 /**
  * A plate or picture framing info Jarn leaves out (a clock, a status bar, play time) would draw
  * empty, so it goes, with the icons and labels inside it. One that still frames a shown value stays.
+ * A clock or status bar's frame may be bigger ([chrome]), as those often sit in a wide slider.
  */
-internal fun List<ThemeLayer>.withoutEmptyFrames(view: EsdeView, leftOut: List<ThemeRect>, report: EsdeReportBuilder): List<ThemeLayer> {
+internal fun List<ThemeLayer>.withoutEmptyFrames(
+    view: EsdeView,
+    leftOut: List<ThemeRect>,
+    report: EsdeReportBuilder,
+    chrome: List<ThemeRect> = emptyList(),
+): List<ThemeLayer> {
     if (leftOut.isEmpty()) return this
     val values = filter { it.isValue() }
     val frames = filter { frame ->
-        frame.isFrame() && leftOut.any { frame.rect.holdsMiddleOf(it) } && values.none { frame.rect.holdsMiddleOf(it.rect) }
+        val framesLeftOut = (frame.isFrame() && leftOut.any { frame.rect.holdsMiddleOf(it) }) ||
+            (frame.isFrame(CHROME_FRAME_MAX_AREA) && chrome.any { frame.rect.holdsMiddleOf(it) })
+        framesLeftOut && values.none { frame.rect.holdsMiddleOf(it.rect) }
     }
     if (frames.isEmpty()) return this
     val inside = filter { layer ->
@@ -133,8 +164,8 @@ internal fun List<ThemeLayer>.withoutEmptyFrames(view: EsdeView, leftOut: List<T
     return filterNot { it.id in ids }
 }
 
-private fun ThemeLayer.isFrame(): Boolean =
-    !isBackdrop() && rect.area() <= FRAME_MAX_AREA &&
+private fun ThemeLayer.isFrame(maxArea: Float = FRAME_MAX_AREA): Boolean =
+    !isBackdrop() && rect.area() <= maxArea &&
         (this is ThemeLayer.Panel || (this is ThemeLayer.Picture && source is ThemePicture.File))
 
 private fun ThemeRect.holdsMiddleOf(other: ThemeRect): Boolean {

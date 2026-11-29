@@ -34,35 +34,79 @@ private const val ICON_GAP = 0.03f
  * ES-DE places labels for its own focused item; Jarn's focused card is bigger (it floats and has a
  * ring), so a label laid just above, below or beside it ends up on the card. Text that would sit
  * on the focused card moves just off it, away from its middle, with its icons and the rest of its
- * stack, pushing details beyond it along. Text that can't move without leaving [top] to [bottom]
- * stays.
+ * stack, pushing details beyond it along. Text that can't move without leaving [top] to [bottom],
+ * or without going under a picture drawn over it (a marquee), stays; a fixed label that has to
+ * stay on the card goes instead, as the card would cover it.
  */
 internal fun ViewSpec.clearOfFocusedTile(top: Float, bottom: Float, view: EsdeView, report: EsdeReportBuilder): ViewSpec {
     val shelf = primary as? ThemePrimary.Shelf ?: return this
     val focused = shelf.focusedRect() ?: return this
     val vertical = shelf.axis == ThemeAxis.Vertical
-    val groups = detailGroups()
+    val groupOf = layers.associate { it.id to it.groupKey(layers) }
+    val groups = detailGroups(groupOf)
     if (groups.isEmpty()) return this
-    val push = ClearancePush(groups, vertical, if (vertical) EDGE_LIMIT else top, if (vertical) 1f - EDGE_LIMIT else bottom)
+    val lowestZ = layers.filter { groupOf[it.id] != null }.groupBy { groupOf.getValue(it.id)!! }.mapValues { (_, members) -> members.minOf { it.z } }
+    val obstacles = layers.filter { groupOf[it.id] == null && it.coversText() }
+    val push = ClearancePush(groups, vertical, if (vertical) EDGE_LIMIT else top, if (vertical) 1f - EDGE_LIMIT else bottom) { key, rect ->
+        obstacles.any { it.z > lowestZ.getValue(key) && it.rect.overlapsBox(rect) && !it.rect.overlapsBox(groups.getValue(key)) }
+    }
     groups.filter { (_, rect) -> rect.overlapsBox(focused) }.entries
         .sortedBy { (_, rect) -> if (vertical) abs(rect.middleX() - focused.middleX()) else abs(rect.middleY() - focused.middleY()) }
         .forEach { (key, _) -> push.offFocus(key, focused) }
     val shifts = push.shifts
-    if (shifts.isEmpty()) return this
-    val groupOf = layers.associate { it.id to it.groupKey(layers) }
+    val covered = groups.filter { (key, rect) -> key !in shifts && rect.overlapsBox(focused) }.keys
+        .filter { key -> layers.filter { groupOf[it.id] == key }.all { it is ThemeLayer.Picture || (it is ThemeLayer.Text && it.content is ThemeText.Static) } }
+        .toSet()
+    if (shifts.isEmpty() && covered.isEmpty()) return this
     shifts.keys.forEach { key ->
         val members = layers.filter { groupOf[it.id] == key }
         (members.firstOrNull { it !is ThemeLayer.Picture } ?: members.firstOrNull())
             ?.let { report.adjusted(view, it.elementKey(), EsdeTranslationNote.KeptClearOfFocus) }
     }
+    layers.filter { groupOf[it.id] in covered && it !is ThemeLayer.Picture }
+        .forEach { report.dropped(view, it.elementKey(), EsdeTranslationNote.LabelUnderFocus) }
     return copy(
-        layers = layers.map { layer ->
+        layers = layers.filterNot { groupOf[it.id] in covered }.map { layer ->
             val by = groupOf[layer.id]?.let { shifts[it] } ?: return@map layer
             val moved = if (vertical) layer.rect.copy(x = layer.rect.x + by) else layer.rect.copy(y = layer.rect.y + by)
             layer.withRect(moved)
         },
     )
 }
+
+/**
+ * A stack's rows grow taller than the theme's small font needs, so its last row (often the
+ * description) is left less room than the theme gave it. That row reaches down to whatever is
+ * next below it (other details, art, the focused card or the list), or to [bottom].
+ */
+internal fun ViewSpec.withLastRowsReachingDown(bottom: Float): ViewSpec {
+    val primaryTop = ((primary as? ThemePrimary.Shelf)?.focusedRect() ?: primary.box)
+    val stacks = layers.filter { it.stack != null && it !is ThemeLayer.Picture }.groupBy { it.stack!! }
+    var out = layers
+    stacks.forEach { (name, members) ->
+        val lastTop = members.maxOf { it.rect.top() }
+        val last = members.filter { it.rect.top() >= lastTop - LAST_ROW_SLACK }.singleOrNull() as? ThemeLayer.Text ?: return@forEach
+        if (last.maxLines < 2) return@forEach
+        val lastBottom = last.rect.top() + last.rect.height
+        val below = out.filter { it.stack != name && !it.isBackdrop() && it.rect.top() >= lastBottom - LAST_ROW_SLACK && it.sharesColumnWith(last.rect) }
+            .map { it.rect.top() } + listOf(primaryTop).filter { it.top() >= last.rect.top() && it.sharesColumnWith(last.rect) }.map { it.top() }
+        val reach = min(below.minOrNull() ?: bottom, bottom) - CLEAR_GAP
+        if (reach <= lastBottom) return@forEach
+        out = out.map { if (it.id == last.id) last.copy(rect = last.rect.placed(last.rect.left(), last.rect.top(), last.rect.width, reach - last.rect.top())) else it }
+    }
+    return if (out === layers) this else copy(layers = out)
+}
+
+private const val LAST_ROW_SLACK = 0.005f
+
+private fun ThemeLayer.sharesColumnWith(other: ThemeRect): Boolean = rect.sharesColumnWith(other)
+
+private fun ThemeRect.sharesColumnWith(other: ThemeRect): Boolean =
+    left() < other.left() + other.width && other.left() < left() + width
+
+/** Art drawn as its own picture or video, which hides text moved under it. */
+private fun ThemeLayer.coversText(): Boolean =
+    (this is ThemeLayer.Picture && !isDecor() || this is ThemeLayer.Video) && !isBackdrop()
 
 private const val EDGE_LIMIT = 0.01f
 
@@ -79,13 +123,14 @@ private fun ThemePrimary.Shelf.focusedRect(): ThemeRect? {
     val height = min(item.height, room.coerceAtLeast(0f))
     if (height <= 0f) return null
     val width = item.width * height / item.height
+    val themeY = focusY?.let { box.top() + it * box.height }
     val centerY = if (vertical) {
-        box.top() + box.height / 2f
+        themeY ?: (box.top() + box.height / 2f)
     } else {
         val highest = box.top() + FOCUS_MARGIN + height / 2f
-        (box.top() + box.height * CARD_CENTER_Y).coerceIn(highest, max(highest, highest + room - height))
+        (themeY ?: (box.top() + box.height * CARD_CENTER_Y)).coerceIn(highest, max(highest, highest + room - height))
     }
-    val centerX = box.left() + box.width / 2f
+    val centerX = focusX?.let { box.left() + it * box.width } ?: (box.left() + box.width / 2f)
     return ThemeRect(
         x = centerX - width / 2f - FOCUS_SIDE,
         y = centerY - height / 2f - FOCUS_RISE,
@@ -94,16 +139,26 @@ private fun ThemePrimary.Shelf.focusedRect(): ThemeRect? {
     )
 }
 
-/** Details that move as one: a stack with its icons, or one value with its icons and labels. Keyed by group, with their rows' bounds. */
-private fun ViewSpec.detailGroups(): Map<String, ThemeRect> =
-    layers.mapNotNull { layer -> layer.groupKey(layers)?.let { it to layer } }
+/**
+ * Details that move as one: a stack with its icons, one value with its icons and labels, or a
+ * fixed label on its own. Keyed by group, with their rows' bounds.
+ */
+private fun ViewSpec.detailGroups(groupOf: Map<String, String?>): Map<String, ThemeRect> =
+    layers.mapNotNull { layer -> groupOf[layer.id]?.let { it to layer } }
         .groupBy({ it.first }, { it.second })
         .filterValues { members -> members.any { it.isDetail() || it is ThemeLayer.Rating } }
         .mapValues { (_, members) -> members.filterNot { it is ThemeLayer.Picture }.ifEmpty { members }.map { it.rect }.reduce { a, b -> a.union(b) } }
 
 private fun ThemeLayer.groupKey(layers: List<ThemeLayer>): String? = stack ?: when {
+    inSlot -> null
     this is ThemeLayer.Picture && isDecor() -> (decorPartnerIn(layers) ?: labelBeside(layers))?.let { it.stack ?: it.groupKey(layers) }
-    isDecor() -> decorPartnerIn(layers)?.let { it.stack ?: it.id }
+    isDecor() -> decorPartnerIn(layers).let { partner ->
+        when {
+            partner == null -> id
+            partner.inSlot -> null
+            else -> partner.stack ?: partner.id
+        }
+    }
     isDetail() || this is ThemeLayer.Rating -> id
     else -> null
 }
@@ -124,6 +179,7 @@ private class ClearancePush(
     private val vertical: Boolean,
     private val min: Float,
     private val max: Float,
+    private val blocked: (key: String, moved: ThemeRect) -> Boolean,
 ) {
     private val current = groups.toMutableMap()
     val shifts = HashMap<String, Float>()
@@ -147,7 +203,7 @@ private class ClearancePush(
         val by = if (before) min(0f, edge - rect.end()) else max(0f, edge - rect.start())
         if (by == 0f) return true
         val moved = rect.shiftedBy(by)
-        if (moved.start() < min || moved.end() > max) return false
+        if (moved.start() < min || moved.end() > max || blocked(key, moved)) return false
         current[key] = moved
         shifts[key] = (shifts[key] ?: 0f) + by
         val next = if (before) moved.start() - CLEAR_GAP else moved.end() + CLEAR_GAP

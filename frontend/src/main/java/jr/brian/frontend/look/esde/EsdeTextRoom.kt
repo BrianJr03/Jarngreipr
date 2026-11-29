@@ -63,7 +63,7 @@ internal fun ViewSpec.withReadableText(view: EsdeView, report: EsdeReportBuilder
     val out = layers.toMutableList()
     val area = TextArea(primary.box, bottom)
     var changed = false
-    layers.filter { it.isDetail() || it is ThemeLayer.Rating }.forEach { layer ->
+    layers.filter { (it.isDetail() || it is ThemeLayer.Rating) && !it.inSlot }.forEach { layer ->
         val index = out.indexOfFirst { it.id == layer.id }
         val original = out[index]
         val others = out.filterIndexed { i, _ -> i != index }

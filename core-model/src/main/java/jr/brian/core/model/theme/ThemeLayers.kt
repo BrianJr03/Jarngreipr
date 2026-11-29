@@ -58,6 +58,8 @@ sealed interface ThemeLayer {
         /** Where the text sits in its rect: start is the top, end the bottom. */
         val verticalAlign: ThemeAlign = ThemeAlign.Center,
         override val stack: String? = null,
+        /** The theme's own color for text set into a slot of its picture; with one, the text draws there bare, with no plate. */
+        val slotColor: ThemeColor? = null,
     ) : ThemeLayer, ThemeStackable
 
     /** The focused game's rating as stars. */
@@ -88,6 +90,8 @@ sealed interface ThemeLayer {
         val align: ThemeAlign = ThemeAlign.Start,
         val verticalAlign: ThemeAlign = ThemeAlign.Center,
         override val stack: String? = null,
+        /** As [Text.slotColor]. */
+        val slotColor: ThemeColor? = null,
     ) : ThemeLayer, ThemeStackable
 
     /** A plain filled plate, for backing text or framing art. */
