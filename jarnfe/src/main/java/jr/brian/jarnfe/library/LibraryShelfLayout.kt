@@ -269,7 +269,7 @@ internal fun shelfFit(
 }
 
 /** The centered card's middle across a [width] wide row: at [focusX] of it, or its middle. */
-private fun shelfCenterX(width: Float, cardWidth: Float, cardHeight: Float, focusX: Float?): Float {
+internal fun shelfCenterX(width: Float, cardWidth: Float, cardHeight: Float, focusX: Float?): Float {
     val wanted = focusX ?: return width / 2
     val half = cardWidth / 2 + jarnFocusBorderReach(cardWidth, cardHeight).sides
     return (width * wanted).coerceIn(half, maxOf(half, width - half))

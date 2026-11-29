@@ -3,6 +3,8 @@ package jr.brian.jarnfe.settings
 import jr.brian.core.model.theme.ThemeView
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.JarnLibrarySystem
+import jr.brian.jarnfe.library.PreviewShelfSlot
+import jr.brian.jarnfe.library.previewOffCenterRow
 import jr.brian.jarnfe.library.previewShelfAroundFirst
 import jr.brian.jarnfe.themekit.FocusedItem
 import org.junit.Assert.assertEquals
@@ -43,6 +45,15 @@ class JarnTemplatePreviewItemsTest {
         assertEquals(listOf(3, 1, 2), previewShelfAroundFirst(listOf(1, 2, 3)))
         assertEquals(listOf(1), previewShelfAroundFirst(listOf(1)))
         assertEquals(emptyList<Int>(), previewShelfAroundFirst(emptyList<Int>()))
+    }
+
+    @Test
+    fun `an off-center preview row keeps the first item focused with the rest on the shelf's sides`() {
+        val row = previewOffCenterRow(listOf(1, 2, 3, 4, 5, 6, 7), before = 1, after = 4)
+        assertEquals(PreviewShelfSlot(1, 0), row.first())
+        assertEquals(listOf(7 to -1, 1 to 0, 2 to 1, 3 to 2, 4 to 3, 5 to 4), row.sortedBy { it.distance }.map { it.item to it.distance })
+        assertEquals(listOf(0, 1, 2), previewOffCenterRow(listOf(1, 2, 3), before = 1, after = 4).map { it.distance })
+        assertEquals((-1..2).toList(), previewOffCenterRow(emptyList<Int>(), before = 1, after = 2).map { it.distance })
     }
 
     @Test

@@ -76,4 +76,22 @@ class JarnEsdeThemeThumbnailTest {
         val art = theme("t", "gba" to EsdeThumbnailArt("a.png", "c.png"), "n64" to EsdeThumbnailArt("b.png", null))
         assertEquals(mapOf("gba" to EsdeThumbnailArt(null, "c.png")), art.withoutFiles(generic).systems)
     }
+
+    @Test
+    fun `a tile background is drawn alone so the card shows one logo`() {
+        val ps5 = theme("ps5-menu", "gba" to full("gba"))
+        assertEquals(EsdeThumbnailArt("gba-bg.jpg", null), esdeCardArt(ps5, "gba", "/lib/gba.png") { it == "gba-bg.jpg" })
+        assertEquals(full("gba"), esdeCardArt(ps5, "gba", "/lib/gba.png") { false })
+        val logoOnly = theme("escape", "gba" to logo("gba"), defaultArt = "dawn.webp")
+        assertEquals(EsdeThumbnailArt("dawn.webp", "gba-logo.png"), esdeCardArt(logoOnly, "gba", null) { true })
+    }
+
+    @Test
+    fun `only a square picture is a tile`() {
+        assertTrue(isTileShape(800, 800))
+        assertTrue(isTileShape(520, 510))
+        assertFalse(isTileShape(711, 1077))
+        assertFalse(isTileShape(1920, 1080))
+        assertFalse(isTileShape(-1, -1))
+    }
 }

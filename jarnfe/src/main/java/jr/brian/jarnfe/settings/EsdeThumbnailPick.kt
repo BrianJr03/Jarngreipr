@@ -7,6 +7,7 @@ import jr.brian.jarnfe.library.JarnLibrarySystem
 import jr.brian.jarnfe.themekit.themeFile
 import jr.brian.jarnfe.themes.JarnThemeEntry
 import java.io.File
+import kotlin.math.abs
 
 /** One system as an imported theme draws it: its background and its logo, from the theme's own files. */
 internal data class EsdeThumbnailArt(val background: String?, val logo: String?)
@@ -85,19 +86,41 @@ internal fun esdeCardSystem(themes: List<EsdeThemeArt>, library: List<String>): 
     return if (drawn) best else library.firstOrNull(::isConsoleSystem)
 }
 
+private const val TILE_ASPECT_SLACK = 0.05f
+
+/** A square picture is a carousel tile, which carries the system's name itself. [width] over [height]. */
+internal fun isTileShape(width: Int, height: Int): Boolean =
+    width > 0 && height > 0 && abs(width.toFloat() / height - 1f) <= TILE_ASPECT_SLACK
+
 /**
  * A card's picture for [system]: the theme's own background and logo for it, with the theme's own
- * full-screen art and then the player's logo for whatever it doesn't style. Null leaves just the sketch.
+ * full-screen art and then the player's logo for whatever it doesn't style. A background that is a
+ * tile ([isTile]) already shows the system's name, so it's drawn alone to keep one logo on the card.
+ * Null leaves just the sketch.
  */
-internal fun esdeCardArt(theme: EsdeThemeArt, system: String?, libraryLogo: String?): EsdeThumbnailArt? {
+internal fun esdeCardArt(
+    theme: EsdeThemeArt,
+    system: String?,
+    libraryLogo: String?,
+    isTile: (String) -> Boolean = { false },
+): EsdeThumbnailArt? {
     val own = system?.let(theme.systems::get)
-    val art = EsdeThumbnailArt(own?.background ?: theme.defaultArt, own?.logo ?: libraryLogo)
+    val tile = own?.background?.takeIf(isTile)
+    val art = if (tile != null) {
+        EsdeThumbnailArt(tile, null)
+    } else {
+        EsdeThumbnailArt(own?.background ?: theme.defaultArt, own?.logo ?: libraryLogo)
+    }
     return art.takeIf { it.background != null || it.logo != null }
 }
 
-/** Every card's picture by theme id, all showing the same system. */
-internal fun esdeCardArts(themes: List<EsdeThemeArt>, library: List<JarnLibrarySystem>): Map<String, EsdeThumbnailArt> {
+/** Every card's picture by theme id, all showing the same system. [isTile] says whether a file is a tile. */
+internal fun esdeCardArts(
+    themes: List<EsdeThemeArt>,
+    library: List<JarnLibrarySystem>,
+    isTile: (String) -> Boolean = { false },
+): Map<String, EsdeThumbnailArt> {
     val system = esdeCardSystem(themes, library.map { it.id })
     val libraryLogo = library.firstOrNull { it.id == system }?.logoPath
-    return themes.mapNotNull { theme -> esdeCardArt(theme, system, libraryLogo)?.let { theme.id to it } }.toMap()
+    return themes.mapNotNull { theme -> esdeCardArt(theme, system, libraryLogo, isTile)?.let { theme.id to it } }.toMap()
 }
