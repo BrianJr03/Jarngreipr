@@ -68,6 +68,15 @@ class JarnEsdeThemeNoticeTest {
     private val gotIt get() = rule.onNodeWithText(string(R.string.jarnfe_esde_theme_notice_ok))
     private val firstRow get() = rule.onNodeWithText(string(R.string.jarnfe_esde_import_check_again))
 
+    /**
+     * The list scans for themes off the main thread and the notice fades out before focus moves,
+     * so the first row is waited for rather than expected on the next idle.
+     */
+    private fun awaitFirstRowFocused() {
+        rule.waitUntil(FOCUS_TIMEOUT_MS) { runCatching { firstRow.assertIsFocused() }.isSuccess }
+        firstRow.assertIsFocused()
+    }
+
     @Test
     fun `the first open shows the notice with Got it focused, then the list takes focus`() {
         show()
@@ -81,7 +90,7 @@ class JarnEsdeThemeNoticeTest {
 
         notice.assertDoesNotExist()
         assertTrue(store.esdeThemeNoticeShown)
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
     }
 
     @Test
@@ -104,7 +113,7 @@ class JarnEsdeThemeNoticeTest {
 
         notice.assertDoesNotExist()
         assertTrue(store.esdeThemeNoticeShown)
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
     }
 
     @Test
@@ -113,7 +122,7 @@ class JarnEsdeThemeNoticeTest {
         show()
         openImport()
         notice.assertDoesNotExist()
-        firstRow.assertIsFocused()
+        awaitFirstRowFocused()
     }
 
     @Test
@@ -125,5 +134,6 @@ class JarnEsdeThemeNoticeTest {
 
     private companion object {
         val CenterSlack = 48.dp
+        const val FOCUS_TIMEOUT_MS = 5_000L
     }
 }
