@@ -36,5 +36,7 @@ Jarn Updates
 - The Canvas art tile no longer shows the last system's logo behind a game's marquee
 - Coming back from Settings no longer flashes a different layout first
 - The back button runs your back button shortcut in Jarn, and pressing it with nothing set lets you pick one
+- PS3 games show up with RPCS3, which opens to its game list
+- Refresh library now finds systems you add to a folder Jarn already knows
 
 4.4.0
