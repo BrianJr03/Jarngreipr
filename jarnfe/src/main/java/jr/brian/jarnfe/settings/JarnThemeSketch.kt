@@ -33,13 +33,18 @@ private const val SIDE_PANEL_WEIGHT = 0.8f
 private const val LIST_WEIGHT = 1.2f
 private const val RAIL_LINE_WIDTH = 0.7f
 
+/** The colors a layout's sketch uses: its own when it has them, else the player's. */
+@Composable
+internal fun JarnThemeEntry.sketchColors(): JarnColors =
+    theme.spec.tokens.colors.takeIf { ownColors }?.toReadableJarnColors() ?: JarnTheme.colors
+
 /**
  * A small picture of [entry]'s own layout, ignoring any per-view override. It uses the colors the
  * layout would show, so one that follows the Look recolors with it.
  */
 @Composable
 internal fun JarnThemeSketch(entry: JarnThemeEntry, modifier: Modifier = Modifier) {
-    val colors = entry.theme.spec.tokens.colors.takeIf { entry.ownColors }?.toReadableJarnColors() ?: JarnTheme.colors
+    val colors = entry.sketchColors()
     Box(
         modifier = modifier
             .fillMaxSize()
