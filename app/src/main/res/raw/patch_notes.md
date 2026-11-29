@@ -26,6 +26,7 @@ Jarn Updates
 - Grids dim the games around the one you're on when the focus border is off
 - Scrolling is smoother in lists, grids and shelves, in both directions
 - Analog sticks now move around Jarn
+- Canvas tiles show a border instead of growing when focused, and the border hides when you touch the screen
 
 **Fixes**
 - Big shelf covers are bigger and keep their own shape
