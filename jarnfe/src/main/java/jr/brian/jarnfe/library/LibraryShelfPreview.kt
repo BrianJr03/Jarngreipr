@@ -27,7 +27,8 @@ private const val PREVIEW_SHELF_ITEMS = SHELF_NEIGHBORS * 2 + 1
  * input. [items] may be empty, in which case [art] draws placeholders for null. The centered card
  * shrinks to stay within [maxCardHeight] when one is given, and a theme passes its own [geometry],
  * whose item box is sized against [maxCardHeight] as the shelf height. [card] draws one item; without
- * it [art] sits on a card.
+ * it [art] sits on a card. With [focusFirst] the first item is the centered one and the rest wrap
+ * round it, as the shelf shows a list focused on its first item.
  */
 @Composable
 internal fun <T : Any> LibraryShelfPreview(
@@ -36,10 +37,12 @@ internal fun <T : Any> LibraryShelfPreview(
     description: (T?) -> String,
     maxCardHeight: Dp = Dp.Unspecified,
     geometry: LibraryShelfGeometry = kind.geometry,
+    focusFirst: Boolean = false,
     card: (@Composable (T?, LibraryShelfSlotCard) -> Unit)? = null,
     art: @Composable BoxScope.(T?) -> Unit,
 ) {
-    val shown: List<T?> = items.take(PREVIEW_SHELF_ITEMS).ifEmpty { List(PREVIEW_SHELF_ITEMS) { null } }
+    val window = if (focusFirst) previewShelfAroundFirst(items) else items.take(PREVIEW_SHELF_ITEMS)
+    val shown: List<T?> = window.ifEmpty { List(PREVIEW_SHELF_ITEMS) { null } }
     val center = (shown.size - 1) / 2
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullWidth = maxWidth * geometry.widthFraction
@@ -79,4 +82,11 @@ internal fun <T : Any> LibraryShelfPreview(
             }
         }
     }
+}
+
+/** Up to [PREVIEW_SHELF_ITEMS] of [items], the first one in the middle and the rest wrapping round it. */
+internal fun <T> previewShelfAroundFirst(items: List<T>): List<T> {
+    val count = minOf(items.size, PREVIEW_SHELF_ITEMS)
+    val before = (count - 1) / 2
+    return (0 until count).map { items[Math.floorMod(it - before, items.size)] }
 }

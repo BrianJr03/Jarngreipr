@@ -47,8 +47,13 @@ import jr.brian.jarnfe.themes.JarnThemeEntry
 private val StageTopBar = 80.dp
 private const val PREVIEW_GRID_ROWS = 3
 
-/** What a template preview draws: the first system, or the first games with their systems. */
-internal class JarnTemplatePreviewItems(val systems: List<JarnLibrarySystem>, val games: List<JarnLibraryGame>) {
+/**
+ * What a template preview draws: the first games with their systems, and the systems starting from
+ * the first game's one, so the systems view focuses the same system the games view shows.
+ */
+internal class JarnTemplatePreviewItems(systems: List<JarnLibrarySystem>, val games: List<JarnLibraryGame>) {
+    val systems: List<JarnLibrarySystem> = systems.startingAt(systems.indexOfFirst { it.id == games.firstOrNull()?.systemId })
+
     fun focused(view: ThemeView): FocusedItem = when (view) {
         ThemeView.Systems -> systems.firstOrNull()?.let(FocusedItem::System) ?: FocusedItem.None
         ThemeView.Games -> games.firstOrNull()
@@ -56,6 +61,8 @@ internal class JarnTemplatePreviewItems(val systems: List<JarnLibrarySystem>, va
             ?: FocusedItem.None
     }
 }
+
+private fun <T> List<T>.startingAt(index: Int): List<T> = if (index <= 0) this else drop(index) + take(index)
 
 /**
  * [entry]'s [view] drawn as the browse stage would, scaled down into a frame at most
@@ -117,7 +124,7 @@ private fun PreviewTemplateShelf(primary: ThemePrimary.Shelf, entry: JarnThemeEn
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (view == ThemeView.Systems) {
             val placeholder = stringResource(R.string.jarnfe_settings_preview_system)
-            LibraryShelfPreview(items.systems, kind, { it?.title ?: placeholder }, maxHeight, geometry) { system ->
+            LibraryShelfPreview(items.systems, kind, { it?.title ?: placeholder }, maxHeight, geometry, focusFirst = true) { system ->
                 system?.let { LibrarySystemArt(it) }
             }
         } else {
@@ -128,7 +135,8 @@ private fun PreviewTemplateShelf(primary: ThemePrimary.Shelf, entry: JarnThemeEn
                 description = { it?.title ?: placeholder },
                 maxCardHeight = maxHeight,
                 geometry = geometry,
-                art = { game -> game?.let { LibraryCoverArt(it) } },
+                focusFirst = true,
+                art ={ game -> game?.let { LibraryCoverArt(it) } },
                 card = { game, slot -> PreviewShelfGame(game, slot) },
             )
         }
