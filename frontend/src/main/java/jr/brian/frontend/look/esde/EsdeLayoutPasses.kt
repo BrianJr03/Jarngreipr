@@ -76,7 +76,7 @@ internal fun List<ThemeLayer>.stacked(view: EsdeView, report: EsdeReportBuilder)
 }
 
 private fun ThemeLayer.isStackable(): Boolean =
-    this is ThemeLayer.Text || this is ThemeLayer.Date || this is ThemeLayer.Rating
+    (this is ThemeLayer.Text || this is ThemeLayer.Date || this is ThemeLayer.Rating) && !inSlot
 
 private fun List<ThemeLayer>.canTake(layer: ThemeLayer): Boolean {
     val lastTop = maxOf { it.rect.top() }

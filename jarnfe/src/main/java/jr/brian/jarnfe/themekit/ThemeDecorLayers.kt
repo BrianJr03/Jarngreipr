@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import jr.brian.core.model.theme.ThemeAlign
+import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColorRole
 import jr.brian.core.model.theme.ThemeCorner
 import jr.brian.core.model.theme.ThemeDateFormat
@@ -43,13 +45,15 @@ private val PanelOutlineWidth = 1.dp
 @Composable
 internal fun ThemeTextLayer(layer: ThemeLayer.Text, focus: FocusedItem) {
     val value = resolveThemeText(layer.content, focus) ?: return
-    ThemePlatedText(layer.id, value.asString(), layer.style, layer.color, layer.align, layer.verticalAlign, layer.maxLines)
+    val look = ThemeTextLook(layer.style, layer.color, layer.slotColor)
+    ThemePlatedText(layer.id, value.asString(), look, layer.align, layer.verticalAlign, layer.maxLines)
 }
 
 @Composable
 internal fun ThemeDateLayer(layer: ThemeLayer.Date, focus: FocusedItem) {
     val value = resolveThemeDate(layer.field, focus) ?: return
-    ThemePlatedText(layer.id, themeDateText(value, layer.format), layer.style, layer.color, layer.align, layer.verticalAlign, maxLines = 1)
+    val look = ThemeTextLook(layer.style, layer.color, layer.slotColor)
+    ThemePlatedText(layer.id, themeDateText(value, layer.format), look, layer.align, layer.verticalAlign, maxLines = 1)
 }
 
 @Composable
@@ -102,26 +106,36 @@ internal fun ThemePictureLayer(
     )
 }
 
+/** A text layer's role, its color role and, for text set into a theme picture's slot, the theme's own color. */
+private class ThemeTextLook(val style: ThemeTextRole, val color: ThemeColorRole, val slotColor: ThemeColor?)
+
 @Composable
 private fun ThemePlatedText(
     id: String,
     text: String,
-    style: ThemeTextRole,
-    color: ThemeColorRole,
+    look: ThemeTextLook,
     align: ThemeAlign,
     verticalAlign: ThemeAlign,
     maxLines: Int,
 ) {
-    ThemeReadablePlate(align, verticalAlign) {
+    val content = @Composable {
         JarnText(
             text = text,
-            style = style.style(),
-            color = color.textColor(JarnTheme.colors),
+            style = look.style.style(),
+            color = look.slotColor?.let { Color(it.argb) } ?: look.color.textColor(JarnTheme.colors),
             modifier = Modifier.testTag(THEME_TEXT_TAG + id),
             maxLines = maxLines.coerceAtLeast(1),
             textAlign = align.textAlign,
         )
     }
+    if (look.slotColor != null) ThemeSlotText(align, verticalAlign, content) else ThemeReadablePlate(align, verticalAlign, content)
+}
+
+/** Text in a slot the theme's picture draws for it: bare, where the theme put it, since the slot keeps it readable. */
+@Composable
+private fun ThemeSlotText(align: ThemeAlign, verticalAlign: ThemeAlign, content: @Composable () -> Unit) {
+    val area = if (LocalThemeStacked.current) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+    Box(area, contentAlignment = plateAlignment(align, verticalAlign)) { content() }
 }
 
 /**

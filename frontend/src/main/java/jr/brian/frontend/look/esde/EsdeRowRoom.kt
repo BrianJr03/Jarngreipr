@@ -54,7 +54,7 @@ internal fun ViewSpec.withRowRoom(view: EsdeView, report: EsdeReportBuilder): Vi
 }
 
 private fun ThemeLayer.growsAlongRow(): Boolean =
-    ((this is ThemeLayer.Text && content !is ThemeText.Static && maxLines == 1) || this is ThemeLayer.Date) && !isDecorText()
+    ((this is ThemeLayer.Text && content !is ThemeText.Static && maxLines == 1) || this is ThemeLayer.Date) && !isDecorText() && !inSlot
 
 /** A value's room on its row, and the next value when it had to move along to make that room. */
 private class RowRoom(val rect: ThemeRect, val pushed: ThemeLayer? = null)

@@ -150,10 +150,12 @@ private fun ViewSpec.detailGroups(groupOf: Map<String, String?>): Map<String, Th
         .mapValues { (_, members) -> members.filterNot { it is ThemeLayer.Picture }.ifEmpty { members }.map { it.rect }.reduce { a, b -> a.union(b) } }
 
 private fun ThemeLayer.groupKey(layers: List<ThemeLayer>): String? = stack ?: when {
+    inSlot -> null
     this is ThemeLayer.Picture && isDecor() -> (decorPartnerIn(layers) ?: labelBeside(layers))?.let { it.stack ?: it.groupKey(layers) }
     isDecor() -> decorPartnerIn(layers).let { partner ->
         when {
             partner == null -> id
+            partner.inSlot -> null
             else -> partner.stack ?: partner.id
         }
     }
