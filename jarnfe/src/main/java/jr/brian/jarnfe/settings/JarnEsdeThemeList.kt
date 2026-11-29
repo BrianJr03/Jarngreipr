@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.look.jarnLookStoreOrNull
 import jr.brian.jarnfe.themes.EsdeImportStep
+import jr.brian.jarnfe.themes.EsdeImportedState
 import jr.brian.jarnfe.themes.EsdeThemeFit
 import jr.brian.jarnfe.themes.JarnEsdeFocusPreview
 import jr.brian.jarnfe.themes.JarnEsdePreviewFit
@@ -41,10 +43,12 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     val preview = remember(reads) { JarnEsdeFocusPreview(reads, scope) }
     EsdeFocusedThemePreview(preview, reads)
     LaunchedEffect(reads, step.themes) { reads.fitAll(step.themes) }
+    val imported by rememberEsdeImportedStates()
     step.themes.forEachIndexed { index, theme ->
         EsdeThemeRow(
             theme = theme,
             fit = reads.fits[theme.folder],
+            imported = imported[theme.folder.path],
             onClick = { onPick(theme, step.settings) },
             onFocus = { focused -> if (focused) preview.focus(theme) else preview.blur(theme) },
             modifier = if (index == 0) focus else Modifier.fillMaxWidth(),
@@ -52,11 +56,15 @@ internal fun EsdeThemeList(step: EsdeImportStep.Choosing, focus: Modifier, onPic
     }
 }
 
-/** A theme, with how well it fits (#601) once it has been read: words in the supporting line and an icon with a word by the arrow. */
+/**
+ * A theme, with how well it fits (#601) once it has been read: words in the supporting line and an
+ * icon with a word by the arrow. Under that badge, whether it's already imported or changed since.
+ */
 @Composable
 private fun EsdeThemeRow(
     theme: EsdeThemeFolder,
     fit: EsdeThemeFit?,
+    imported: EsdeImportedState?,
     onClick: () -> Unit,
     onFocus: (Boolean) -> Unit,
     modifier: Modifier,
@@ -68,7 +76,7 @@ private fun EsdeThemeRow(
         onClick = onClick,
         modifier = modifier.onFocusChanged { onFocus(it.isFocused) },
         supporting = fit?.supportingText(),
-        statusIcon = level?.let { { EsdeThemeFitBadge(it) } },
+        statusIcon = { EsdeThemeRowBadges(level, imported) },
     )
 }
 

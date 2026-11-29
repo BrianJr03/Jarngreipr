@@ -35,6 +35,14 @@ object EsdeThemeFreshness {
         readStamp: (File) -> EsdeThemeStamp? = ::readEsdeThemeStamp,
     ): EsdeThemeFreshnessResult {
         if (locator.scan() == EsdeThemeScan.NoAccess) return EsdeThemeFreshnessResult.SourceMissing
+        return compare(record, readStamp)
+    }
+
+    /** [check] for a folder already known to be readable, such as one ES-DE's theme list just found. */
+    fun compare(
+        record: EsdeImportRecord,
+        readStamp: (File) -> EsdeThemeStamp? = ::readEsdeThemeStamp,
+    ): EsdeThemeFreshnessResult {
         val source = File(record.sourceFolder)
         val current = readStamp(source)?.takeIf { it.capabilitiesModifiedMs != null }
             ?: return EsdeThemeFreshnessResult.SourceMissing

@@ -66,6 +66,10 @@
     <string name="jarnfe_esde_fit_good_description">Comes over well</string>
     <string name="jarnfe_esde_fit_partial_description">Comes over with some fixes</string>
     <string name="jarnfe_esde_fit_poor_description">Many parts need a fix</string>
+    <string name="jarnfe_esde_imported_word">Imported</string>
+    <string name="jarnfe_esde_imported_description">Already in your layouts</string>
+    <string name="jarnfe_esde_update_word">Update available</string>
+    <string name="jarnfe_esde_update_description">Changed in ES-DE since you imported it</string>
     <string name="jarnfe_esde_import_note_count">%1$s (%2$d)</string>
     <plurals name="jarnfe_esde_import_unusable_files">
         <item quantity="one">%1$d file couldn\'t be used.</item>
