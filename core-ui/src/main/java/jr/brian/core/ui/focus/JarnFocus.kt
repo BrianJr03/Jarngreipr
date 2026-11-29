@@ -53,6 +53,7 @@ import jr.brian.core.ui.theme.LocalJarnFocusFloatAllowed
 import jr.brian.core.ui.theme.LocalJarnMotion
 import jr.brian.core.ui.theme.LocalJarnScreenActivation
 import jr.brian.core.ui.theme.LocalJarnSwitchPulse
+import jr.brian.core.ui.theme.LocalJarnTouchMode
 import jr.brian.core.ui.theme.jarnPulseAdmitsFocus
 import kotlin.math.abs
 import kotlinx.coroutines.Job
@@ -70,19 +71,25 @@ internal fun jarnPressScale(pressScale: Float, pressProgress: Float): Float =
 
 /**
  * [ScaleBorder] and [FloatBorder] act like [Scale] and [Float] and add a thin border outside the
- * item, past a small gap, so focus never relies on a color change. [Glide] items leave their ring
- * to an enclosing [jarnFocusGlideHost], which slides one ring between them.
+ * item, past a small gap, so focus never relies on a color change. [Border] keeps that border
+ * without moving the item, and hides it while [LocalJarnTouchMode] says touch is driving the
+ * screen. [Glide] items leave their ring to an enclosing [jarnFocusGlideHost], which slides one
+ * ring between them.
  */
-enum class JarnFocusStyle { Ring, Scale, Float, ScaleBorder, FloatBorder, Glide }
+enum class JarnFocusStyle { Ring, Scale, Float, ScaleBorder, FloatBorder, Border, Glide }
 
 private val JarnFocusStyle.holdsSize: Boolean
-    get() = this == JarnFocusStyle.Ring || this == JarnFocusStyle.Glide
+    get() = this == JarnFocusStyle.Ring || this == JarnFocusStyle.Glide || this == JarnFocusStyle.Border
 
 private val JarnFocusStyle.floats: Boolean
     get() = this == JarnFocusStyle.Float || this == JarnFocusStyle.FloatBorder
 
 private val JarnFocusStyle.bordered: Boolean
-    get() = this == JarnFocusStyle.ScaleBorder || this == JarnFocusStyle.FloatBorder
+    get() = this == JarnFocusStyle.ScaleBorder || this == JarnFocusStyle.FloatBorder || this == JarnFocusStyle.Border
+
+/** Only [JarnFocusStyle.Border] gives way to touch; the other styles look the same either way. */
+internal fun jarnFocusBorderShown(style: JarnFocusStyle, touchMode: Boolean): Boolean =
+    style.bordered && !(touchMode && style == JarnFocusStyle.Border)
 
 private const val JarnFocusScale = 1.08f
 
@@ -133,7 +140,7 @@ fun jarnFocusBorderReach(
     val floats = style.floats
     val maxGrowth = if (floats) JarnFocusFloatMaxGrowth.value else JarnFocusMaxGrowth.value
     val maxSide = maxOf(widthDp, heightDp)
-    val scale = if (maxSide > 0f) minOf(JarnFocusScale, 1f + 2f * maxGrowth / maxSide) else 1f
+    val scale = if (maxSide > 0f && !style.holdsSize) minOf(JarnFocusScale, 1f + 2f * maxGrowth / maxSide) else 1f
     val growth = (scale - 1f) * maxSide / 2f
     val border = (JarnFocusBorderGap.value + JarnFocusBorderWidth.value) * scale
     val highest = if (floats) JarnFocusLift.value + JarnFocusFloatAmplitude.value else 0f
@@ -399,7 +406,9 @@ private class JarnFocusNode(
         drawContent()
         val progress = focusProgress.value
         if (style == JarnFocusStyle.Ring && (isFocused || progress > 0f)) drawIndicator(progress)
-        if (style.bordered && (isFocused || progress > 0f)) drawBorder(progress)
+        if (isFocused || progress > 0f) {
+            if (jarnFocusBorderShown(style, currentValueOf(LocalJarnTouchMode).value)) drawBorder(progress)
+        }
     }
 
     /** Outside the item past a gap, so it never covers the art, and only on the active screen. */

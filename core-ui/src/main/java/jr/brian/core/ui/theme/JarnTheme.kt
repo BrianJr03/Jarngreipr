@@ -46,6 +46,9 @@ val LocalJarnScreenActivation = staticCompositionLocalOf<State<Float>> { mutable
 /** True while a focused game or system may keep floating. Off behind a game and on battery saver. */
 val LocalJarnFocusFloatAllowed = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 
+/** True once this screen is touched, until the next controller or key input. Per screen. */
+val LocalJarnTouchMode = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+
 private const val JARN_SCREEN_SWITCH_MILLIS = 300
 
 object JarnTheme {

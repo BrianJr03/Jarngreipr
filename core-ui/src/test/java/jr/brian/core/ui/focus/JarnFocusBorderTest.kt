@@ -2,6 +2,7 @@ package jr.brian.core.ui.focus
 
 import jr.brian.core.ui.library.jarnFitSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,6 +27,30 @@ class JarnFocusBorderTest {
         val reach = jarnFocusBorderReach(800f, 160f, JarnFocusStyle.ScaleBorder)
         assertEquals(reach.sides, reach.top, 0f)
         assertEquals(reach.sides, reach.bottom, 0f)
+    }
+
+    @Test
+    fun `a plain border never scales or lifts the item`() {
+        assertEquals(1f, jarnFocusScale(JarnFocusStyle.Border, 1f, 1f, 400, 40f), 0f)
+        assertEquals(0f, jarnFocusFloatOffset(JarnFocusStyle.Border, 1f, 1f, 1f, 18f, 9f), 0f)
+        val reach = jarnFocusBorderReach(120f, 160f, JarnFocusStyle.Border)
+        assertEquals(reach.sides, reach.top, 0f)
+        assertEquals(reach.sides, reach.bottom, 0f)
+        assertEquals(4f, reach.sides, 0.001f)
+    }
+
+    @Test
+    fun `a plain border hides while touch drives the screen and returns after`() {
+        assertTrue(jarnFocusBorderShown(JarnFocusStyle.Border, touchMode = false))
+        assertFalse(jarnFocusBorderShown(JarnFocusStyle.Border, touchMode = true))
+    }
+
+    @Test
+    fun `scaling and floating borders ignore touch, and other styles draw no border`() {
+        assertTrue(jarnFocusBorderShown(JarnFocusStyle.ScaleBorder, touchMode = true))
+        assertTrue(jarnFocusBorderShown(JarnFocusStyle.FloatBorder, touchMode = true))
+        assertFalse(jarnFocusBorderShown(JarnFocusStyle.Ring, touchMode = false))
+        assertFalse(jarnFocusBorderShown(JarnFocusStyle.Scale, touchMode = false))
     }
 
     @Test

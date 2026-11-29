@@ -205,7 +205,7 @@ private fun FolderColorSwatch(
         modifier = modifier
             .aspectRatio(1f)
             .semantics { contentDescription = description }
-            .jarnInteractive(shape, source, onClick = onClick)
+            .jarnInteractive(shape, source, focusStyle = CanvasFocusStyle, onClick = onClick)
             .background(color, shape)
             .then(outline),
     )

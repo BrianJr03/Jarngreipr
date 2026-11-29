@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import jr.brian.core.ui.motion.JarnTilePress
-import jr.brian.core.ui.focus.JarnFocusStyle
 import jr.brian.core.ui.focus.jarnInteractive
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.home.canvas.grid.PushDirection
@@ -215,11 +214,6 @@ internal fun CanvasGrid(
                             editing = editing,
                             grabbed = outlined,
                             showCard = item.showsCard(page),
-                            focusStyle = if (item is CanvasItem.RomItem && !editing) {
-                                JarnFocusStyle.Float
-                            } else {
-                                JarnFocusStyle.Scale
-                            },
                             folderDrop = driver.folderDropState(item.id),
                             growsAsDrop = item.id != grabbedId,
                             onFocused = {
@@ -297,7 +291,6 @@ private fun CanvasTileFrame(
     editing: Boolean,
     grabbed: Boolean,
     showCard: Boolean = true,
-    focusStyle: JarnFocusStyle = JarnFocusStyle.Scale,
     folderDrop: CanvasFolderDropState? = null,
     growsAsDrop: Boolean = false,
     onFocused: () -> Unit,
@@ -320,7 +313,7 @@ private fun CanvasTileFrame(
                 .canvasFolderDropTarget(folderDrop, growsAsDrop)
                 .focusRequester(requester)
                 .onFocusChanged { if (it.isFocused) onFocused() }
-                .jarnInteractive(shape, source, focusStyle = focusStyle, onClick = onClick)
+                .jarnInteractive(shape, source, focusStyle = CanvasFocusStyle, onClick = onClick)
                 .clip(shape)
                 .then(if (showCard) Modifier.background(colors.raised) else Modifier)
                 .then(outline),
