@@ -13,6 +13,7 @@ data class BackedUpCollection(
     val name: String,
     val position: Int,
     val members: List<BackedUpCollectionMember>,
+    val imagePath: String? = null,
 )
 
 /**
@@ -20,7 +21,7 @@ data class BackedUpCollection(
  * ignoring case, gets the backup's members, and the rest are made in the backup's order after
  * this device's own. Nothing here is renamed, reordered or removed. Members need no pending step,
  * since they are keyed by system and path with no tie to a scanned game, and show once a scan
- * finds the ROM.
+ * finds the ROM. A card image is only named, never exported, so it comes back on the same device.
  */
 @Singleton
 class CollectionsBackup @Inject constructor(private val repository: CollectionsRepository) {
@@ -34,6 +35,7 @@ class CollectionsBackup @Inject constructor(private val repository: CollectionsR
                 members = snapshot.members
                     .sortedBy { it.addedAt }
                     .map { BackedUpCollectionMember(it.systemId, it.relativePath) },
+                imagePath = snapshot.collection.imagePath,
             )
         }
     }
@@ -49,6 +51,7 @@ class CollectionsBackup @Inject constructor(private val repository: CollectionsR
                 backup.members
                     .filter { it.systemId.isNotBlank() && it.relativePath.isNotBlank() }
                     .forEach { repository.addGame(id, it.systemId, it.relativePath) }
+                repository.restoreImage(id, backup.imagePath)
             }
         }
     }

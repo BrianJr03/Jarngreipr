@@ -36,4 +36,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-val LIBRARY_MIGRATIONS = arrayOf(MIGRATION_1_2)
+/** Adds a collection card's own image. Null keeps the cover mosaic. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `collections` ADD COLUMN `imagePath` TEXT")
+    }
+}
+
+val LIBRARY_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

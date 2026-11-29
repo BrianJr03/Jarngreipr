@@ -48,6 +48,17 @@ class LibraryMigrationsTest {
     }
 
     @Test
+    fun `v2 collections survive the move to v3 with no image`() {
+        helper.createDatabase(TEST_DB, 2).use { db ->
+            db.execSQL("INSERT INTO collections (name, createdAt, position) VALUES ('Party', 1, 0)")
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB, 3, true, MIGRATION_2_3).use { db ->
+            assertEquals(1L, db.count("collections WHERE name = 'Party' AND imagePath IS NULL"))
+        }
+    }
+
+    @Test
     fun `migrated collection names are unique ignoring case`() {
         helper.createDatabase(TEST_DB, 1).close()
         helper.runMigrationsAndValidate(TEST_DB, 2, true, MIGRATION_1_2).use { db ->
@@ -61,7 +72,7 @@ class LibraryMigrationsTest {
     @Test
     fun `the migrated database opens through Room and takes collections`() = runBlocking {
         helper.createDatabase(TEST_DB, 1).use { it.insertV1Library() }
-        helper.runMigrationsAndValidate(TEST_DB, 2, true, MIGRATION_1_2).close()
+        helper.runMigrationsAndValidate(TEST_DB, 3, true, *LIBRARY_MIGRATIONS).close()
 
         val db = Room.databaseBuilder(RuntimeEnvironment.getApplication(), LibraryDatabase::class.java, TEST_DB)
             .addMigrations(*LIBRARY_MIGRATIONS)

@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** [gameCount] counts only games that are in the library and not hidden. */
-data class LibraryCollection(val id: Long, val name: String, val gameCount: Int)
+/** [gameCount] counts only games that are in the library and not hidden. [imagePath] is the card's own image. */
+data class LibraryCollection(val id: Long, val name: String, val gameCount: Int, val imagePath: String? = null)
 
 /**
  * Collections for `:jarnfe`, with the user's hide rules applied. Games are
@@ -37,7 +37,7 @@ class JarnCollectionsData @Inject constructor(
             .distinctBy { Triple(it.collectionId, it.systemId, it.relativePath) }
             .groupingBy { it.collectionId }
             .eachCount()
-        collections.map { LibraryCollection(it.id, it.name, counts[it.id] ?: 0) }
+        collections.map { LibraryCollection(it.id, it.name, counts[it.id] ?: 0, it.imagePath) }
     }.distinctUntilChanged()
 
     /** A to Z. [VisibleList.hiddenCount] is how many the hide rules removed. */
@@ -61,6 +61,11 @@ class JarnCollectionsData @Inject constructor(
     suspend fun delete(collectionId: Long): Boolean = repository.delete(collectionId)
 
     suspend fun move(collectionId: Long, delta: Int): Boolean = repository.move(collectionId, delta)
+
+    /** [uri] is a picked image, copied in. False when it can't be read or the collection is gone. */
+    suspend fun setImage(collectionId: Long, uri: String): Boolean = repository.setImage(collectionId, uri)
+
+    suspend fun clearImage(collectionId: Long): Boolean = repository.clearImage(collectionId)
 
     /** False when the key can't be read or the collection is gone. */
     suspend fun add(collectionId: Long, gameKey: String): Boolean {

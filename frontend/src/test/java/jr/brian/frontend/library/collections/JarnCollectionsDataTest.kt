@@ -38,7 +38,7 @@ class JarnCollectionsDataTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        collections = JarnCollectionsData(CollectionsRepository(db.collectionDao())) { visibility }
+        collections = JarnCollectionsData(CollectionsRepository(db.collectionDao(), CollectionArtStore(RuntimeEnvironment.getApplication()))) { visibility }
         db.systemDao().upsert(SystemEntity(id = "snes", displayName = "SNES"))
         db.systemDao().upsert(SystemEntity(id = "gba", displayName = "GBA"))
         sourceId = addSource("/roms")
@@ -187,7 +187,7 @@ class JarnCollectionsDataTest {
         create("Racing")
         val party = create("Party")
         collections.move(party, -1)
-        val snapshot = CollectionsRepository(db.collectionDao()).snapshot()
+        val snapshot = CollectionsRepository(db.collectionDao(), CollectionArtStore(RuntimeEnvironment.getApplication())).snapshot()
         assertEquals(listOf("Party" to 0, "Racing" to 1), snapshot.map { it.collection.name to it.collection.position })
     }
 

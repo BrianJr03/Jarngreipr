@@ -272,6 +272,9 @@ data class JarngreiprConfig(
         //      whose system cards (or game covers and rows) draw no focus border. Null on older blobs keeps
         //      the current set (empty on a fresh install, so every layout keeps both borders). An id for a
         //      layout not on this device is harmless.
-        const val CONFIG_VERSION = 82
+        // v83: added JarnCollectionConfig.imagePath, a Jarn FE collection card's own image. The file is
+        //      never exported, so it only comes back on the same device while the file is still there,
+        //      and never replaces an image the collection already has. Null on older blobs keeps it.
+        const val CONFIG_VERSION = 83
     }
 }

@@ -5,9 +5,9 @@ import jr.brian.frontend.library.collections.CollectionNameResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-/** [gameCount] counts only games that are in the library and not hidden. */
+/** [gameCount] counts only games that are in the library and not hidden. [imagePath] replaces the mosaic. */
 @Immutable
-data class JarnCollection(val id: Long, val name: String, val gameCount: Int)
+data class JarnCollection(val id: Long, val name: String, val gameCount: Int, val imagePath: String? = null)
 
 /**
  * The user's collections. Games are named by [JarnLibraryGame.id]. Names are
@@ -33,6 +33,12 @@ interface JarnCollectionSource {
     /** Moves it [delta] places in the user's order. False when nothing moved. */
     suspend fun moveCollection(collectionId: Long, delta: Int): Boolean
 
+    /** [uri] is a picked image. False when it can't be read or the collection is gone. */
+    suspend fun setCollectionImage(collectionId: Long, uri: String): Boolean
+
+    /** Back to the cover mosaic. */
+    suspend fun clearCollectionImage(collectionId: Long): Boolean
+
     /** True when the game is in the collection afterwards. */
     suspend fun addToCollection(collectionId: Long, gameId: String): Boolean
 
@@ -50,6 +56,8 @@ object EmptyJarnCollectionSource : JarnCollectionSource {
     override suspend fun renameCollection(collectionId: Long, name: String) = CollectionNameResult.NotFound
     override suspend fun deleteCollection(collectionId: Long) = false
     override suspend fun moveCollection(collectionId: Long, delta: Int) = false
+    override suspend fun setCollectionImage(collectionId: Long, uri: String) = false
+    override suspend fun clearCollectionImage(collectionId: Long) = false
     override suspend fun addToCollection(collectionId: Long, gameId: String) = false
     override suspend fun removeFromCollection(collectionId: Long, gameId: String) = false
 }

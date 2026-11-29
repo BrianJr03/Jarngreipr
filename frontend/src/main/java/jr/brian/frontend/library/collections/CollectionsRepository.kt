@@ -23,7 +23,10 @@ data class CollectionSnapshot(val collection: CollectionEntity, val members: Lis
  * the user's hide rules are applied by the caller.
  */
 @Singleton
-class CollectionsRepository @Inject constructor(private val dao: CollectionDao) {
+class CollectionsRepository @Inject constructor(
+    private val dao: CollectionDao,
+    private val art: CollectionArtStore,
+) {
     private val writes = Mutex()
 
     /** In the user's order. */
@@ -54,8 +57,38 @@ class CollectionsRepository @Inject constructor(private val dao: CollectionDao) 
         savedOrDuplicate { dao.rename(collectionId, trimmed).let { collectionId } }
     }
 
-    /** Its members go with it. False when it was already gone. */
-    suspend fun delete(collectionId: Long): Boolean = writes.withLock { dao.delete(collectionId) > 0 }
+    /** Its members and image go with it. False when it was already gone. */
+    suspend fun delete(collectionId: Long): Boolean = writes.withLock {
+        val image = dao.getAll().firstOrNull { it.id == collectionId }?.imagePath
+        (dao.delete(collectionId) > 0).also { deleted -> if (deleted) art.delete(image) }
+    }
+
+    /** Copies [uri] in as the card's image, replacing any before. False when it can't be read. */
+    suspend fun setImage(collectionId: Long, uri: String): Boolean {
+        val copy = art.import(collectionId, uri) ?: return false
+        return replaceImage(collectionId, copy).also { saved -> if (!saved) art.delete(copy) }
+    }
+
+    /** Back to the cover mosaic. */
+    suspend fun clearImage(collectionId: Long): Boolean = replaceImage(collectionId, null)
+
+    /**
+     * A backup's image, kept only when this device still has that file and the collection has no
+     * image of its own. Image files are never exported, so this only matters on the same device.
+     */
+    suspend fun restoreImage(collectionId: Long, path: String?) {
+        if (!art.holds(path)) return
+        writes.withLock {
+            if (dao.getAll().firstOrNull { it.id == collectionId }?.imagePath == null) dao.setImagePath(collectionId, path)
+        }
+    }
+
+    private suspend fun replaceImage(collectionId: Long, path: String?): Boolean = writes.withLock {
+        val previous = dao.getAll().firstOrNull { it.id == collectionId } ?: return false
+        dao.setImagePath(collectionId, path)
+        if (previous.imagePath != path) art.delete(previous.imagePath)
+        true
+    }
 
     /** Moves it [delta] places in the user's order. False when it is gone or already at that end. */
     suspend fun move(collectionId: Long, delta: Int): Boolean = writes.withLock {

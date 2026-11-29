@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 internal const val COLLECTION_MOSAIC_SIZE = 4
 internal const val COLLECTION_MOSAIC_TAG = "collection_mosaic"
 internal const val COLLECTION_ICON_TAG = "collection_icon"
+internal const val COLLECTION_IMAGE_TAG = "collection_image"
 private const val COLLECTION_SKELETON_RATIO = 16f / 10f
 private const val MOSAIC_COLUMNS = 2
 private val CollectionIconSize = 40.dp
@@ -58,14 +59,21 @@ internal fun rememberCollectionGames(
     return games
 }
 
-/** Four covers as a 2 by 2 mosaic, or the collection icon when there are fewer. */
+/** The collection's own image, else four covers as a 2 by 2 mosaic, else the collection icon. */
 @Composable
-internal fun BoxScope.LibraryCollectionArt(covers: List<JarnLibraryGame>?) {
-    if (covers != null && covers.size >= COLLECTION_MOSAIC_SIZE) {
+internal fun BoxScope.LibraryCollectionArt(collection: JarnCollection, covers: List<JarnLibraryGame>?) {
+    if (collection.imagePath != null) {
+        LibraryCollectionImage(collection)
+    } else if (covers != null && covers.size >= COLLECTION_MOSAIC_SIZE) {
         LibraryCollectionMosaic(covers)
     } else {
         LibraryCollectionIcon()
     }
+}
+
+@Composable
+private fun BoxScope.LibraryCollectionImage(collection: JarnCollection) {
+    Box(Modifier.matchParentSize().testTag(COLLECTION_IMAGE_TAG)) { LibraryArt(collection.imagePath, collection.name) }
 }
 
 @Composable
@@ -164,7 +172,7 @@ private fun LibraryCollectionTile(
         onClick = onClick,
         modifier = modifier.jarnDepthAnchor(collectionAnchorKey(collection.id).orEmpty()).fillMaxWidth(),
         focusBorder = true,
-    ) { LibraryCollectionArt(covers) }
+    ) { LibraryCollectionArt(collection, covers) }
 }
 
 /** One collection's games, laid out like a system's. L1 and R1 step to the next collection. */

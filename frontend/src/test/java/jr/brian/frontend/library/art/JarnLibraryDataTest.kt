@@ -10,6 +10,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import jr.brian.core.model.ArtSource
+import jr.brian.frontend.library.collections.CollectionArtStore
 import jr.brian.frontend.library.collections.CollectionsRepository
 import jr.brian.frontend.library.collections.JarnCollectionsData
 import jr.brian.frontend.library.db.GameEntity
@@ -99,7 +100,7 @@ class JarnLibraryDataTest {
             recentLaunches = { launches },
             visibilitySource = { visibility },
             artChoiceStore = GameArtChoiceStore(app),
-            collections = JarnCollectionsData(CollectionsRepository(db.collectionDao())) { visibility },
+            collections = JarnCollectionsData(CollectionsRepository(db.collectionDao(), CollectionArtStore(app))) { visibility },
         )
     }
 

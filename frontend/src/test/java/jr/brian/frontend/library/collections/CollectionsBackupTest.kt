@@ -30,7 +30,7 @@ class CollectionsBackupTest {
         db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = CollectionsRepository(db.collectionDao())
+        repository = CollectionsRepository(db.collectionDao(), CollectionArtStore(RuntimeEnvironment.getApplication()))
         backup = CollectionsBackup(repository)
         db.systemDao().upsert(SystemEntity(id = "snes", displayName = "SNES"))
     }
