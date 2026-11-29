@@ -132,7 +132,7 @@ private fun ViewOverrideRow(view: ThemeView, override: JarnBrowseView?, onClick:
 
 @Composable
 private fun LiveThemePreview(focused: JarnThemeChoice?) {
-    ThemePreviewEffect(focused.takeIf { LocalJarnScreenActive.current })
+    ThemePreviewEffect(focused.takeIf { LocalJarnScreenActive.current }, ::settingsOpen)
 }
 
 @Composable

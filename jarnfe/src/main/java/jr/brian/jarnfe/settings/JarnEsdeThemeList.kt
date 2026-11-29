@@ -78,7 +78,7 @@ private fun EsdeFocusedThemePreview(preview: JarnEsdeFocusPreview, reads: JarnEs
     val shown = preview.shown
     val choice = remember(shown) { shown?.let { JarnThemeChoice(it) } }
     val active = LocalJarnScreenActive.current
-    ThemePreviewEffect(choice.takeIf { active })
+    ThemePreviewEffect(choice.takeIf { active }, ::settingsOpen)
     EsdePreviewFitEffect(preview.shownFit(reads.fits).takeIf { active && choice != null })
     val loading = preview.loading?.name
     DisposableEffect(loading) {

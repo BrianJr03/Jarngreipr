@@ -37,6 +37,7 @@ import jr.brian.jarnfe.apps.jarnAppsDataOrNull
 import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.session.JarnSession
 import jr.brian.jarnfe.session.SettingsSection
+import jr.brian.jarnfe.session.StageRoute
 import jr.brian.jarnfe.library.GameCellMinSize
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.JarnLibraryGame
@@ -66,6 +67,9 @@ private const val SHELF_CARD_HEIGHT_FRACTION = 0.3f
 private const val FRAME_HEIGHT_FRACTION = 0.36f
 private val PreviewAppTileWidth = 88.dp
 private val PreviewAppIconSize = 48.dp
+
+/** True while Settings is open. Its layout previews stop showing the moment it closes. */
+internal fun settingsOpen(): Boolean = JarnSession.state.stageRoute == StageRoute.Settings
 
 /**
  * Real tiles at the saved sizes. They can't take focus, so the preview never traps the controller.

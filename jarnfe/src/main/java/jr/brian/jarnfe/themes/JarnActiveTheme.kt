@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.model.theme.ThemeView
@@ -99,32 +101,37 @@ internal fun JarnLookStore.applyThemeChoice(choice: JarnThemeChoice) {
 /**
  * An unsaved layout shown on both screens: a focused card, the editor's canvas or Try it. Each
  * caller shows its own and clears only its own, so one leaving (the canvas as Try it starts)
- * never wipes out the one that just took over. The newest still showing wins.
+ * never wipes out the one that just took over. The newest still showing wins. A preview tied to
+ * a screen ([showsWhile]) stops counting the moment that screen closes, before its own
+ * composition goes away, so the screen returned to draws the saved layout from its first frame.
  */
 internal object JarnThemePreview {
-    private val shown = mutableStateListOf<Pair<Any, JarnThemeChoice>>()
+    private class Shown(val owner: Any, val choice: JarnThemeChoice, val showsWhile: () -> Boolean)
 
-    val choice: JarnThemeChoice? get() = shown.lastOrNull()?.second
+    private val shown = mutableStateListOf<Shown>()
+
+    val choice: JarnThemeChoice? get() = shown.lastOrNull { it.showsWhile() }?.choice
 
     /** Shows [choice] for [owner], replacing what [owner] showed before; null clears it. */
-    fun show(owner: Any, choice: JarnThemeChoice?) {
-        val index = shown.indexOfFirst { it.first === owner }
+    fun show(owner: Any, choice: JarnThemeChoice?, showsWhile: () -> Boolean = { true }) {
+        val index = shown.indexOfFirst { it.owner === owner }
         when {
             choice == null -> if (index >= 0) shown.removeAt(index)
-            index >= 0 -> shown[index] = owner to choice
-            else -> shown.add(owner to choice)
+            index >= 0 -> shown[index] = Shown(owner, choice, showsWhile)
+            else -> shown.add(Shown(owner, choice, showsWhile))
         }
     }
 
     fun clear(owner: Any) = show(owner, null)
 }
 
-/** Shows [choice] on both screens while this is in composition, or until [choice] is null. */
+/** Shows [choice] on both screens while this is in composition and [showsWhile] holds, or until [choice] is null. */
 @Composable
-internal fun ThemePreviewEffect(choice: JarnThemeChoice?) {
+internal fun ThemePreviewEffect(choice: JarnThemeChoice?, showsWhile: () -> Boolean = { true }) {
     val owner = remember { Any() }
+    val latestShowsWhile by rememberUpdatedState(showsWhile)
     DisposableEffect(owner, choice) {
-        JarnThemePreview.show(owner, choice)
+        JarnThemePreview.show(owner, choice) { latestShowsWhile() }
         onDispose { JarnThemePreview.clear(owner) }
     }
 }
