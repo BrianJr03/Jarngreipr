@@ -121,6 +121,20 @@ class NowSceneVideoTest {
     }
 
     @Test
+    fun `a game change drops the old clip at once instead of fading it over the next game`() {
+        var path by mutableStateOf<String?>(CLIP_A)
+        var id by mutableStateOf("a")
+        showVideo(path = { path }, gameId = { id })
+        waitForStart()
+        change {
+            id = "b"
+            path = null
+        }
+        assertTrue(videos.created.single().released)
+        rule.onNodeWithTag(NOW_VIDEO_TAG).assertDoesNotExist()
+    }
+
+    @Test
     fun `switching to crop recreates the player once`() {
         var crop by mutableStateOf(false)
         showVideo(path = { CLIP_A }, crop = { crop })

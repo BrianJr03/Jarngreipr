@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import jr.brian.core.model.theme.ThemeAlign
 import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColorRole
@@ -35,6 +34,7 @@ import jr.brian.core.model.theme.ThemeTextRole
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.library.LibraryFreshImage
 import jr.brian.jarnfe.library.nowDateText
 import jr.brian.jarnfe.library.nowPlaytimeText
 import jr.brian.jarnfe.library.stillImageBuilder
@@ -81,6 +81,7 @@ internal fun ThemePanelLayer(layer: ThemeLayer.Panel) {
 /**
  * The first of [paths] that loads, decoded at most at [decodeCap] and multiplied by [tint]. A file
  * that fails moves on to the next, and when none load the layer hides rather than showing a broken image.
+ * Each file fades in once loaded, so the picture shown before it never lingers.
  */
 @Composable
 internal fun ThemePictureLayer(
@@ -98,12 +99,12 @@ internal fun ThemePictureLayer(
             .apply { decodeCap?.let { size(it.width, it.height) } }
             .build()
     }
-    AsyncImage(
+    LibraryFreshImage(
+        path = path,
         model = request,
-        contentDescription = null,
         modifier = Modifier.fillMaxSize().clip(corner.shape()).themeTint(tint),
         contentScale = fit.contentScale,
-        onError = { index++ },
+        onFailed = { index++ },
     )
 }
 
