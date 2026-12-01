@@ -125,11 +125,14 @@ class FastWalkScanner @Inject constructor(
                 } else if (ScanRules.matchesExtension(name, extensions)) {
                     // ES-DE's "directories interpreted as files" — a dir
                     // whose own name ends in a ROM extension is one game.
-                    out += toScan(child, systemDir, systemId, isDirectoryAsFile = true)
+                    // An update or DLC dir is skipped whole, never descended.
+                    if (!ScanRules.isUpdateOrDlc(name, def)) {
+                        out += toScan(child, systemDir, systemId, isDirectoryAsFile = true)
+                    }
                 } else {
                     walk(child, systemDir, def, out, unreadable, depthRemaining - 1)
                 }
-            } else if (child.isFile && ScanRules.matchesExtension(name, extensions)) {
+            } else if (child.isFile && ScanRules.isRom(name, def)) {
                 out += toScan(child, systemDir, systemId, isDirectoryAsFile = false)
             }
         }

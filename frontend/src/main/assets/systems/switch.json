@@ -4,5 +4,9 @@
   "folderAliases": ["nswitch", "nintendo-switch", "peanutsnative"],
   "extensions": ["nsp", "xci", "nsz", "xcz", "nca", "nso", "nup", "titleid"],
   "screenScraperSystemId": 225,
-  "retroArchSystemId": null
+  "retroArchSystemId": null,
+  "skipNamePatterns": [
+    "\\[[0-9a-f]{13}(?!000)[0-9a-f]{3}\\]",
+    "^(?!.*\\[[0-9a-f]{16}\\]).*\\[v0*[1-9][0-9]*\\]"
+  ]
 }

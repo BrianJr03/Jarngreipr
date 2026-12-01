@@ -1,5 +1,8 @@
 package jr.brian.frontend.library.scan
 
+import jr.brian.frontend.library.systems.SystemDef
+import java.util.concurrent.ConcurrentHashMap
+
 /**
  * Shared scan filters. Both [FastWalkScanner] (file-system) and the SAF
  * tree scanner apply the same rules so switching between storage
@@ -56,4 +59,35 @@ internal object ScanRules {
         if (ext in ALWAYS_SKIPPED_EXTENSIONS) return false
         return ext in extensions
     }
+
+    /** Is [name] a game of [def]: a matching extension and not an update or DLC? */
+    fun isRom(name: String, def: SystemDef): Boolean =
+        matchesExtension(name, def.extensions) && !isUpdateOrDlc(name, def)
+
+    /**
+     * Does [name] carry an update/DLC tag (any system) or match one of
+     * [SystemDef.skipNamePatterns]? An untagged name is always a game.
+     */
+    fun isUpdateOrDlc(name: String, def: SystemDef): Boolean =
+        UPDATE_DLC_TAG.containsMatchIn(name) ||
+            def.skipNamePatterns.any { compiled(it)?.containsMatchIn(name) == true }
+
+    /**
+     * A bracketed tag that is only the keyword, or the keyword and a
+     * version: `(Update)`, `(Update v1.2)`, `[UPD]`, `[DLC]`, `(Patch 1.01)`.
+     * Never a bare word ("Patch Quest") or a longer tag ("(DLC Pack)",
+     * "(Patch by X)"), so a renamed or hacked game is never hidden.
+     */
+    val UPDATE_DLC_TAG: Regex = Regex(
+        """[(\[]\s*(?:update|upd|dlc|patch)(?:\s+v?\d[\w.]*)?\s*[)\]]""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val patternCache = ConcurrentHashMap<String, Result<Regex>>()
+
+    /** A catalog pattern that fails to compile matches nothing rather than failing the scan. */
+    private fun compiled(pattern: String): Regex? =
+        patternCache.getOrPut(pattern) {
+            runCatching { Regex(pattern, RegexOption.IGNORE_CASE) }
+        }.getOrNull()
 }

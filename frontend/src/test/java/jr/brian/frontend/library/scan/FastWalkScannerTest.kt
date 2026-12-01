@@ -51,7 +51,26 @@ class FastWalkScannerTest {
             extensions = setOf("nup", "titleid"),
             folderGameMarkers = listOf("base/exefs/main.npdm", "exefs/main.npdm"),
         ),
+        SystemDef(
+            id = "switch",
+            displayName = "Nintendo Switch",
+            extensions = setOf("nsp", "nca"),
+            skipNamePatterns = listOf("""\[[0-9a-f]{13}(?!000)[0-9a-f]{3}\]"""),
+        ),
     )
+
+    @Test
+    fun `scan skips update and dlc files and dirs but keeps the base game`() = runBlocking {
+        val root = tempFolder.newFolder("Roms")
+        writeRom(root, "switch/Zelda [0100000000010000][v0].nsp")
+        writeRom(root, "switch/Zelda [0100000000010800][v65536].nsp")
+        writeRom(root, "switch/Zelda [0100000000011001][v0].nsp")
+        writeRom(root, "switch/Zelda (DLC).nsp")
+        writeRom(root, "switch/Zelda (Update).nsp/inner.nca")
+
+        val results = FastWalkScanner(catalog).scan(root.absolutePath)
+        assertEquals("Zelda [0100000000010000][v0].nsp", results.single().relativePath)
+    }
 
     @Test
     fun `scan treats a folder holding a marker file as one game whatever its name`() = runBlocking {
