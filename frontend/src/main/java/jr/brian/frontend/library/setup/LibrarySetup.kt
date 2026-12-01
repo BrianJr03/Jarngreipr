@@ -23,6 +23,7 @@ import jr.brian.frontend.library.migrate.LibraryMigration
 import jr.brian.frontend.library.systems.SystemCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,6 +56,21 @@ sealed interface FolderSaveResult {
 }
 
 /**
+ * Clears a removed folder from `:app`'s shared ES-DE settings, so Classic
+ * forgets it too and its sync never adds it back. Matches [treeUris] and
+ * any entry at [location], the folder's storage path.
+ */
+fun interface LibraryFolderForgetter {
+    fun forget(treeUris: Set<String>, location: String?)
+}
+
+sealed interface FolderRemoveResult {
+    data object Removed : FolderRemoveResult
+    data object ScanRunning : FolderRemoveResult
+    data object NotFound : FolderRemoveResult
+}
+
+/**
  * Connects game folders and scans the ones that have no games yet on its own.
  * Every connected folder is rescanned only on [refresh], which the user asks
  * for. Reads folders only. The
@@ -72,6 +88,7 @@ class LibrarySetup @Inject constructor(
     private val esdeDetector: EsdeDetector,
     private val esdeHistory: EsdeImportHistory,
     private val esdeEmulators: EsdeAltEmulatorImport,
+    private val forgetter: LibraryFolderForgetter,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow<LibrarySetupState>(LibrarySetupState.Checking)
@@ -188,6 +205,41 @@ class LibrarySetup @Inject constructor(
         attempted.update { it - treeUri }
         recheck()
         FolderSaveResult.Found(match.systemIds.size)
+    }
+
+    /**
+     * Removes a folder and any other source for the same location, deleting
+     * their games, art and play history. Collections keep their entries.
+     * Refused while a scan runs, since it would write games for a deleted source.
+     * Never cancelled halfway, so the shared settings and the library stay in step.
+     */
+    suspend fun removeFolder(treeUri: String): FolderRemoveResult =
+        withContext(Dispatchers.IO + NonCancellable) { removeSources(treeUri) }
+
+    private suspend fun removeSources(treeUri: String): FolderRemoveResult {
+        if (repository.state.value is LibraryState.Scanning) return FolderRemoveResult.ScanRunning
+        val sources = sourceDao.getAll()
+        if (sources.none { it.treeUri == treeUri }) return FolderRemoveResult.NotFound
+        val location = sourceLocation(treeUri)
+        val removed = sources.filter {
+            it.treeUri == treeUri || (location != null && sourceLocation(it.treeUri) == location)
+        }
+        val uris = removed.mapTo(HashSet()) { it.treeUri }
+        forgetter.forget(uris, location)
+        removed.forEach { repository.removeSource(it.id) }
+        uris.filter { it.startsWith("content://") }.forEach(::releaseGrant)
+        attempted.update { it - uris }
+        recheck()
+        return FolderRemoveResult.Removed
+    }
+
+    private fun releaseGrant(treeUri: String) {
+        runCatching {
+            context.contentResolver.releasePersistableUriPermission(
+                treeUri.toUri(),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
     }
 
     private suspend fun isAlreadyConnected(treeUri: String): Boolean {
