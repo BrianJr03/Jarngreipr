@@ -94,4 +94,12 @@ class ShippedCatalogTest {
             assertEquals(def, roundTripped)
         }
     }
+
+    @Test
+    fun `switch scans compressed dumps and Peanuts Native packs`() {
+        // Peanuts Native builds from .nsz/.xcz and runs .nup, so a refresh must keep them listed.
+        val switch = catalog.findById("switch")!!
+        assertTrue(switch.extensions.containsAll(listOf("nsp", "xci", "nsz", "xcz", "nup", "titleid")))
+        assertEquals(switch, catalog.findByFolderAlias("peanutsnative"))
+    }
 }

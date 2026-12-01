@@ -108,6 +108,9 @@ internal object EsdeBuiltinCommands {
             "dev.bananative.android/dev.bananative.android.Launch",
             "dev.nxnative.android/dev.nxnative.android.Launch"
         ),
+        "PEANUTS-NATIVE" to listOf(
+            "dev.nxnative.android.peanuts/dev.nxnative.android.peanuts.Launch"
+        ),
         "GAMENATIVE" to listOf(
             "app.gamenative/app.gamenative.MainActivity"
         ),
@@ -166,6 +169,14 @@ internal object EsdeBuiltinCommands {
                 "%EMULATOR_ARMSX2R% %ACTION%=android.intent.action.VIEW %DATA%=%ROMSAF%",
             "EmuCoreX" to
                 "%EMULATOR_EMUCOREX% %ACTION%=android.intent.action.VIEW %DATA%=%ROMSAF%"
+        ),
+        "switch" to listOf(
+            "Peanuts Native" to
+                "%EMULATOR_PEANUTS-NATIVE% %EXTRA_game%=%ROM%",
+            "Peanuts Native (URI)" to
+                "%EMULATOR_PEANUTS-NATIVE% %ACTION%=android.intent.action.VIEW %DATA%=%ROMSAF%",
+            "Peanuts Native (Title ID)" to
+                "%EMULATOR_PEANUTS-NATIVE% %EXTRA_title_id%=%INJECT%=%ROM%"
         ),
         "switch2" to listOf(
             "Banana Native" to

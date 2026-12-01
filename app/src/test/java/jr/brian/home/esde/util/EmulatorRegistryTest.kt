@@ -391,6 +391,7 @@ class EmulatorRegistryTest {
             "org.yuzu.yuzu_emu.ea",
             "org.stratoemu.strato",
             "skyline.emu",
+            "dev.nxnative.android.peanuts",
             // explusalpha .emu family
             "com.explusalpha.A2600Emu",
             "com.explusalpha.C64Emu",

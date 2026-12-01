@@ -290,8 +290,12 @@ object EsdeCommandLauncher {
         return result
     }
 
-    fun getCompatibleEmulators(context: Context, romExtension: String): List<EmulatorOption> =
-        EmulatorRegistry.candidatesForExtension(context, romExtension)
+    fun getCompatibleEmulators(
+        context: Context,
+        romExtension: String,
+        systemName: String? = null,
+    ): List<EmulatorOption> =
+        EmulatorRegistry.candidatesForExtension(context, romExtension, systemName)
             .map { EmulatorOption(it.packageName, it.displayName) }
 
     fun parseCustomRules(findRulesFile: File): Map<String, List<String>> {

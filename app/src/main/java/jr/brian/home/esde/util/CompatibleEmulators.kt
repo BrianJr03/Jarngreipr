@@ -22,7 +22,7 @@ fun compatibleEmulators(
     val fromSystem = EsdeCommandLauncher.getCompatibleEmulatorsFromSystem(
         context, systemName, customSystemsFile(context, "es_systems.xml"), customRules
     )
-    val fromExtension = EsdeCommandLauncher.getCompatibleEmulators(context, romExtension)
+    val fromExtension = EsdeCommandLauncher.getCompatibleEmulators(context, romExtension, systemName)
     val seenPackages = fromSystem.map { it.packageName }.toHashSet()
     return fromSystem + fromExtension.filter { it.packageName !in seenPackages }
 }

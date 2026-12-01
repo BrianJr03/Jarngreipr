@@ -181,7 +181,7 @@ class RomLaunchEngine @Inject constructor(
             ?: esdePrefs.getSystemEmulator(game.systemName)
             ?: game.emulatorPackage
             ?: EmulatorRegistry
-                .candidatesForExtension(context, File(romPath).extension)
+                .candidatesForExtension(context, File(romPath).extension, game.systemName)
                 .firstOrNull()
                 ?.packageName
             ?: EsdeCommandLauncher.builtinSystemEmulator(context, game.systemName)

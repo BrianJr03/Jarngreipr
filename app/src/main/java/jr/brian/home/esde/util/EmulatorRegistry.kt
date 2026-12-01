@@ -60,6 +60,10 @@ sealed interface RomLaunchContract {
  * @param extensions file extensions this emulator can open, for the picker.
  * @param isFrontEnd many cores behind one app (RetroArch). Offered last on an
  *   automatic pick, because it needs a core downloaded and assigned first.
+ * @param systems the only ES-DE systems this emulator is offered for by
+ *   extension. Empty means any system. Needed when two emulators for different
+ *   consoles share an extension (`.nup` is Switch on Peanuts Native and
+ *   Switch 2 on Banana Native).
  */
 data class EmulatorSpec(
     val packageName: String,
@@ -75,6 +79,7 @@ data class EmulatorSpec(
      * grant so multi-file ROMs (.cue+.bin, .m3u+chunks) can resolve siblings.
      */
     val needsExternalStorageUri: Boolean = false,
+    val systems: Set<String> = emptySet(),
 )
 
 object EmulatorRegistry {
@@ -279,6 +284,12 @@ object EmulatorRegistry {
             extensions = listOf("nsp", "xci", "nca", "nso")),
         EmulatorSpec("skyline.emu", "Skyline",
             extensions = listOf("nsp", "xci", "nca", "nso")),
+        // Peanuts Native is Banana Native's Switch build: same `Launch` alias,
+        // `game` path extra and `title_id` command, under its own application id.
+        EmulatorSpec("dev.nxnative.android.peanuts", "Peanuts Native",
+            "dev.nxnative.android.peanuts.Launch",
+            RomLaunchContract.PathExtra("game"),
+            listOf("nup", "titleid"), systems = setOf("switch")),
 
         // ---- Switch 2 ----------------------------------------------------------
         // Banana Native's frontend entry point is the `Launch` alias, which has no
@@ -291,15 +302,15 @@ object EmulatorRegistry {
         EmulatorSpec("dev.bananative.android.plus", "Banana Native",
             "dev.bananative.android.plus.Launch",
             RomLaunchContract.PathExtra("game"),
-            listOf("nup", "titleid")),
+            listOf("nup", "titleid"), systems = setOf("switch2")),
         EmulatorSpec("dev.bananative.android", "Banana Native",
             "dev.bananative.android.Launch",
             RomLaunchContract.PathExtra("game"),
-            listOf("nup", "titleid")),
+            listOf("nup", "titleid"), systems = setOf("switch2")),
         EmulatorSpec("dev.nxnative.android", "Banana Native (Test)",
             "dev.nxnative.android.Launch",
             RomLaunchContract.PathExtra("game"),
-            listOf("nup", "titleid")),
+            listOf("nup", "titleid"), systems = setOf("switch2")),
 
         // ---- Handhelds ---------------------------------------------------------
         EmulatorSpec("com.fastemulator.gba", "My Boy!",
@@ -500,13 +511,22 @@ object EmulatorRegistry {
      * Front-ends last on purpose: RetroArch claims almost every extension but
      * needs a core downloaded and assigned before it runs anything, so someone
      * with both RetroArch and melonDS installed should get melonDS for a DS game.
+     * A [systemName] drops emulators whose [EmulatorSpec.systems] exclude it.
      */
-    fun candidatesForExtension(context: Context, extension: String): List<EmulatorSpec> {
+    fun candidatesForExtension(
+        context: Context,
+        extension: String,
+        systemName: String? = null,
+    ): List<EmulatorSpec> {
         val ext = extension.lowercase()
         return KNOWN
-            .filter { ext in it.extensions && isInstalled(context, it.packageName) }
+            .filter { ext in it.extensions && it.runsSystem(systemName) }
+            .filter { isInstalled(context, it.packageName) }
             .sortedBy { it.isFrontEnd }
     }
+
+    private fun EmulatorSpec.runsSystem(systemName: String?): Boolean =
+        systemName == null || systems.isEmpty() || systemName.lowercase() in systems
 
     fun isInstalled(context: Context, packageName: String): Boolean = try {
         context.packageManager.getPackageInfo(packageName, 0)

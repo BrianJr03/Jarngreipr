@@ -1,8 +1,8 @@
 {
   "id": "switch",
   "displayName": "Nintendo Switch",
-  "folderAliases": ["nswitch", "nintendo-switch"],
-  "extensions": ["nsp", "xci", "nca", "nso"],
+  "folderAliases": ["nswitch", "nintendo-switch", "peanutsnative"],
+  "extensions": ["nsp", "xci", "nsz", "xcz", "nca", "nso", "nup", "titleid"],
   "screenScraperSystemId": 225,
   "retroArchSystemId": null
 }
