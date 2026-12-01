@@ -48,6 +48,12 @@ class SafTreeScannerTest {
             extensions = setOf("nup", "titleid"),
             folderGameMarkers = listOf("base/exefs/main.npdm", "exefs/main.npdm"),
         ),
+        SystemDef(
+            id = "switch",
+            displayName = "Nintendo Switch",
+            extensions = setOf("nsp", "nca"),
+            skipNamePatterns = listOf("""\[[0-9a-f]{13}(?!000)[0-9a-f]{3}\]"""),
+        ),
     )
 
     private lateinit var context: Context
@@ -121,6 +127,20 @@ class SafTreeScannerTest {
         val results = SafTreeScanner(context, catalog).scan(treeUri.toString())
         assertEquals(1, results.size)
         assertEquals("Game.chd", results.single().relativePath)
+    }
+
+    @Test
+    fun `scan skips update and dlc entries but keeps the base game`() = runBlocking {
+        provider.addDir("primary:Roms", "primary:Roms/switch")
+        provider.addFile("primary:Roms/switch", "Zelda [0100000000010000][v0].nsp", mime = "application/octet-stream")
+        provider.addFile("primary:Roms/switch", "Zelda [0100000000010800][v65536].nsp", mime = "application/octet-stream")
+        provider.addFile("primary:Roms/switch", "Zelda [0100000000011001][v0].nsp", mime = "application/octet-stream")
+        provider.addFile("primary:Roms/switch", "Zelda (DLC).nsp", mime = "application/octet-stream")
+        provider.addDir("primary:Roms/switch", "primary:Roms/switch/Zelda [UPD].nsp")
+        provider.addFile("primary:Roms/switch/Zelda [UPD].nsp", "inner.nca", mime = "application/octet-stream")
+
+        val results = SafTreeScanner(context, catalog).scan(treeUri.toString())
+        assertEquals("Zelda [0100000000010000][v0].nsp", results.single().relativePath)
     }
 
     @Test

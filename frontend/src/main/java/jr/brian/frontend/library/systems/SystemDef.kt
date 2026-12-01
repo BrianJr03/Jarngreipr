@@ -42,6 +42,12 @@ import kotlinx.serialization.Serializable
  *   folder with `base/exefs/main.npdm`). The scanner does not descend
  *   into a matched folder. Empty for every system that names its games
  *   by extension only.
+ * @property skipNamePatterns regular expressions, matched case-insensitively
+ *   anywhere in an entry's name, that mark it as an update or DLC rather
+ *   than a game (a Switch title ID not ending in `000`, a 3DS title ID
+ *   starting `0004000E`). The scanner leaves a matching entry out of the
+ *   library. Applied on top of the update/DLC tags every system skips
+ *   (see `ScanRules.UPDATE_DLC_TAG`). Empty for most systems.
  */
 @Serializable
 data class SystemDef(
@@ -52,4 +58,5 @@ data class SystemDef(
     val screenScraperSystemId: Int? = null,
     val retroArchSystemId: String? = null,
     val folderGameMarkers: List<String> = emptyList(),
+    val skipNamePatterns: List<String> = emptyList(),
 )

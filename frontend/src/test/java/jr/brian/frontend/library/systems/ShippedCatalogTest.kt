@@ -87,6 +87,25 @@ class ShippedCatalogTest {
     }
 
     @Test
+    fun `switch and 3ds ship update and dlc skip patterns`() {
+        for (id in listOf("switch", "n3ds")) {
+            val def = catalog.findById(id)
+            assertNotNull("System $id is missing", def)
+            assertFalse("System $id ships no skipNamePatterns", def!!.skipNamePatterns.isEmpty())
+        }
+    }
+
+    @Test
+    fun `every shipped skip pattern compiles`() {
+        for (def in catalog.all()) {
+            for (pattern in def.skipNamePatterns) {
+                val compiles = runCatching { Regex(pattern) }.isSuccess
+                assertTrue("System ${def.id} has an invalid skip pattern: $pattern", compiles)
+            }
+        }
+    }
+
+    @Test
     fun `every shipped file loads via findById under its canonical id`() {
         for (def in catalog.all()) {
             val roundTripped = catalog.findById(def.id)

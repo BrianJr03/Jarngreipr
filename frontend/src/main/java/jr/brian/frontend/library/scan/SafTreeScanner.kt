@@ -142,7 +142,9 @@ class SafTreeScanner @Inject constructor(
                 } else if (isMarkedGame) {
                     out += toScanned(treeUri, child, systemId, childSegments, isDirectoryAsFile = true)
                 } else if (ScanRules.matchesExtension(name, extensions)) {
-                    out += toScanned(treeUri, child, systemId, childSegments, isDirectoryAsFile = true)
+                    if (!ScanRules.isUpdateOrDlc(name, def)) {
+                        out += toScanned(treeUri, child, systemId, childSegments, isDirectoryAsFile = true)
+                    }
                 } else {
                     walk(
                         treeUri = treeUri,
@@ -154,7 +156,7 @@ class SafTreeScanner @Inject constructor(
                         depthRemaining = depthRemaining - 1,
                     )
                 }
-            } else if (ScanRules.matchesExtension(name, extensions)) {
+            } else if (ScanRules.isRom(name, def)) {
                 out += toScanned(treeUri, child, systemId, childSegments, isDirectoryAsFile = false)
             }
         }
