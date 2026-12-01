@@ -117,6 +117,18 @@ class LibraryFolderBackupTest {
     }
 
     @Test
+    fun `a removed folder stays out of a later backup and its restore`() = runBlocking {
+        db.sourceDao().insert(SourceEntity(treeUri = ROMS, displayPath = "Roms"))
+        val removedId = db.sourceDao().insert(SourceEntity(treeUri = SD, displayPath = "SD"))
+        db.sourceDao().deleteById(removedId)
+        val saved = backup.export()!!
+        db.sourceDao().getAll().forEach { db.sourceDao().deleteById(it.id) }
+
+        assertEquals(1, backup.restore(saved))
+        assertEquals(listOf(ROMS), db.sourceDao().getAll().map { it.treeUri })
+    }
+
+    @Test
     fun `export carries folder identity only`() = runBlocking {
         db.sourceDao().insert(
             SourceEntity(treeUri = ROMS, displayPath = "Roms", volumeId = "primary", lastScannedAt = 9L),

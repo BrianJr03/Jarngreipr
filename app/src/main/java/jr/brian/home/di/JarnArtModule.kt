@@ -10,10 +10,12 @@ import jr.brian.frontend.library.art.LibraryVisibility
 import jr.brian.frontend.library.art.LibraryVisibilitySource
 import jr.brian.frontend.library.art.RecentLaunch
 import jr.brian.frontend.library.art.RecentLaunchSource
+import jr.brian.frontend.library.setup.LibraryFolderForgetter
 import jr.brian.frontend.library.setup.LibraryScanPreparer
 import jr.brian.frontend.scrape.ScrapeChoices
 import jr.brian.frontend.scrape.ScrapeChoicesSource
 import jr.brian.frontend.scrape.ScraperMediaKind
+import jr.brian.home.data.LibraryFolderPrefsCleanup
 import jr.brian.home.data.LibraryStoreSync
 import jr.brian.home.data.RecentlyPlayedManager
 import jr.brian.home.data.readUserOverrideArt
@@ -59,6 +61,9 @@ object JarnArtModule {
     @Provides
     fun provideScanPreparer(sync: Provider<LibraryStoreSync>): LibraryScanPreparer =
         LibraryScanPreparer { sync.get().prepareForScan() }
+
+    @Provides
+    fun provideFolderForgetter(cleanup: LibraryFolderPrefsCleanup): LibraryFolderForgetter = cleanup
 
     /** Classic's saved source toggles and art types, so both experiences scrape the same. */
     @Provides

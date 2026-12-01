@@ -48,6 +48,10 @@
         <item quantity="one">Connected, %1$d game</item>
         <item quantity="other">Connected, %1$d games</item>
     </plurals>
+    <string name="jarnfe_folders_remove_message">%1$s will leave your library in both experiences. Favorites, play time and art for its games are deleted. Collections keep their games, and the files on disk aren\'t touched.</string>
+    <string name="jarnfe_folders_removed">Folder removed.</string>
+    <string name="jarnfe_folders_remove_busy">A scan is running. Try again when it\'s done.</string>
+    <string name="jarnfe_folders_remove_failed">Couldn\'t remove that folder.</string>
     <string name="jarnfe_setup_folder_failed">Couldn\'t connect that folder.</string>
 
     <string name="jarnfe_launch_needs_emulator">Choose an emulator, then press A to play.</string>
