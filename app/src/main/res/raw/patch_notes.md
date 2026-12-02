@@ -13,4 +13,12 @@ Jarn Updates
 - Files marked (Update), (DLC), (Patch), [UPD] or [DLC] are skipped on every system
 - Switch and 3DS updates and DLC are also spotted by their title IDs
 
+**Collections**
+- Add Android apps and native ports to a collection: press Select on an app, then Add to collection
+- Open an app from a collection with A, or press Select on it to remove it
+
+**What's New**
+- Jarn now shows What's New by itself the first time you open a new version
+- Test builds now show their own notes in What's New
+
 4.5.0-rc
