@@ -46,7 +46,3 @@ internal fun spotlightItemFor(item: CanvasItem?, page: JarnCanvasPage?): Spotlig
     is CanvasItem.RomItem -> page?.roms?.get(item.romKey)?.toSpotlightItem()
     else -> null
 } ?: SpotlightItem.None
-
-/** Hidden apps are never previewed, wherever they were focused. */
-internal fun SpotlightItem.withoutHidden(isHidden: (String) -> Boolean): SpotlightItem =
-    if (this is SpotlightItem.App && isHidden(packageName)) SpotlightItem.None else this

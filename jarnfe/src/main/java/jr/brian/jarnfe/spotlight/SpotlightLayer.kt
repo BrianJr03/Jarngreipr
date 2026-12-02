@@ -18,9 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import jr.brian.core.ui.theme.JarnTheme
-import jr.brian.jarnfe.apps.jarnAppsDataOrNull
 import jr.brian.jarnfe.canvas.CanvasStageBoard
 import jr.brian.jarnfe.canvas.tour.JarnCanvasTour
 import jr.brian.jarnfe.deck.JarnNowPlaying
@@ -71,16 +69,10 @@ internal fun SpotlightLayer(state: JarnSessionState) {
 /** The Deck's focus as it is now ([raw]) and as Spotlight follows it once it rests ([settled]). */
 private data class SpotlightFocus(val raw: SpotlightItem, val settled: SpotlightItem)
 
+/** The Apps tab never publishes its Hidden section; a hidden app pinned to Canvas still previews. */
 @Composable
 private fun rememberSpotlightFocus(): SpotlightFocus {
-    val context = LocalContext.current
-    val apps = remember(context) { context.jarnAppsDataOrNull() }
-    val raw = remember(apps) {
-        derivedStateOf {
-            val item = DeckFocusBoard.focus?.item ?: SpotlightItem.None
-            item.withoutHidden { apps?.appOptions(it)?.hidden == true }
-        }
-    }
+    val raw = remember { derivedStateOf { DeckFocusBoard.focus?.item ?: SpotlightItem.None } }
     val settled = remember(raw) { snapshotFlow { raw.value }.settledSpotlight() }
     return SpotlightFocus(raw.value, settled.collectAsState(SpotlightItem.None).value)
 }

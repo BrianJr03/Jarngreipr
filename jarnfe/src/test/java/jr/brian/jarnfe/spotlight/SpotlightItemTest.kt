@@ -53,15 +53,6 @@ class SpotlightItemTest {
     }
 
     @Test
-    fun `hidden apps are never previewed`() {
-        val app = SpotlightItem.App("com.secret", "Secret")
-        assertEquals(SpotlightItem.None, app.withoutHidden { it == "com.secret" })
-        assertEquals(app, app.withoutHidden { false })
-        val game = SpotlightItem.Game("k", "t", "s", "p")
-        assertEquals(game, game.withoutHidden { true })
-    }
-
-    @Test
     fun `a tab only clears its own focus`() {
         val app = SpotlightItem.App("com.tube", "Tube")
         DeckFocusBoard.publish(DeckFocusSource.Apps, app)
