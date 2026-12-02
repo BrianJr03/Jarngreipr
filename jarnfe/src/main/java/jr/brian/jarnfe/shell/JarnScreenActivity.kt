@@ -164,6 +164,7 @@ abstract class JarnScreenActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val handled = routeKeyEvent(event)
         if (jarnKeyEndsTouchMode(event.keyCode, event.action)) endTouchModeOnActiveWindow()
