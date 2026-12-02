@@ -28,4 +28,5 @@
     <string name="jarnfe_empty_now_message">Details and actions for your selection will appear here.</string>
     <string name="jarnfe_empty_canvas_title">Canvas is on the way</string>
     <string name="jarnfe_empty_canvas_message">Your saved pages will appear here.</string>
+    <string name="jarnfe_close">Close</string>
 </resources>

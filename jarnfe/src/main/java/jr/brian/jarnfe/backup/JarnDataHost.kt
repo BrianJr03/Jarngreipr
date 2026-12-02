@@ -119,7 +119,7 @@ private fun MessageSheet(sheet: JarnDataSheet.Message) {
         }
         JarnDataActions {
             JarnButton(
-                label = stringResource(R.string.jarnfe_data_close),
+                label = stringResource(R.string.jarnfe_close),
                 onClick = JarnDataFlow::dismiss,
                 modifier = Modifier.weight(1f).focusRequester(close),
             )
