@@ -46,7 +46,6 @@ import jr.brian.core.ui.components.JarnChip
 import jr.brian.core.ui.components.JarnDialog
 import jr.brian.core.ui.components.JarnIconButton
 import jr.brian.core.ui.components.JarnText
-import jr.brian.core.ui.focus.jarnFocus
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.core.ui.theme.solidSurface
 import jr.brian.jarnfe.R
@@ -215,16 +214,14 @@ private fun ReaderBody(
     val source = remember { MutableInteractionSource() }
     val scope = rememberCoroutineScope()
     val linePx = with(LocalDensity.current) { ReaderLineStep.toPx() }
-    val shape = JarnTheme.radius.smShape
     Box(
         modifier = modifier
             .focusRequester(focus)
-            .jarnFocus(shape, source)
             .onKeyEvent { event -> event.scrollReader(scroll, scope, linePx) }
             .focusable(interactionSource = source),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(JarnTheme.space.xs),
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(JarnTheme.space.sm),
             verticalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
         ) {
             ReaderText(body, monospace)
