@@ -54,6 +54,17 @@ class JarngreiprConfigRoundTripTest {
     }
 
     @Test
+    fun `idle motion survives an encode-decode round trip`() {
+        val original = JarngreiprConfig(
+            feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(idleMotion = false)),
+        )
+
+        val decoded = json.decodeFromString<JarngreiprConfig>(json.encodeToString(original))
+
+        assertEquals(false, decoded.feature.jarnDisplay?.idleMotion)
+    }
+
+    @Test
     fun `legacy config without the new frontend fields decodes to defaults`() {
         // Simulates a pre-frontend backup: RomSearchConfig only carries hintsKbVisible.
         // ignoreUnknownKeys + data-class defaults are what keep older exports importable
