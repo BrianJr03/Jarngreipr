@@ -49,6 +49,10 @@ private fun PlacementRows(rect: ThemeRect, onChange: (ThemeRect) -> Unit) {
 
 @Composable
 private fun NavigatorRows(primary: ThemePrimary) {
+    if (!primary.editable) {
+        PickOnlyRows(primary)
+        return
+    }
     InspectStepRow(R.string.jarnfe_editor_list_type, primary.typeRes) { JarnThemeEditor.edit { withPrimary { it.nextType() } } }
     when (primary) {
         is ThemePrimary.Shelf -> ShelfRows(primary)
@@ -56,8 +60,16 @@ private fun NavigatorRows(primary: ThemePrimary) {
         is ThemePrimary.List -> InspectCountRow(R.string.jarnfe_editor_rows, primary.rows, RowsRange) { rows ->
             JarnThemeEditor.edit { withPrimary { (it as? ThemePrimary.List)?.copy(rows = rows) ?: it } }
         }
+        is ThemePrimary.Lanes, is ThemePrimary.Drum -> Unit
     }
     if (!(JarnThemeEditor.state?.narrow ?: false)) NarrowRows()
+}
+
+/** A list the editor can't change yet: its type, and why there is nothing else to set. */
+@Composable
+private fun PickOnlyRows(primary: ThemePrimary) {
+    InspectStepRow(R.string.jarnfe_editor_list_type, primary.typeRes) {}
+    JarnText(stringResource(R.string.jarnfe_editor_layout_pick_only), JarnTheme.type.caption, JarnTheme.colors.textMid)
 }
 
 /** While the narrow canvas is on: whether this piece differs there, and putting it back to wide. */
@@ -118,6 +130,7 @@ private fun NarrowRows() {
             InspectCountRow(R.string.jarnfe_editor_columns, primary.columns ?: main.columns, ColumnsRange) { n -> edit { it.copy(columns = n) } }
         is ThemePrimary.List ->
             InspectCountRow(R.string.jarnfe_editor_rows, primary.rows ?: main.rows, RowsRange) { n -> edit { it.copy(rows = n) } }
+        is ThemePrimary.Lanes, is ThemePrimary.Drum -> Unit
     }
 }
 

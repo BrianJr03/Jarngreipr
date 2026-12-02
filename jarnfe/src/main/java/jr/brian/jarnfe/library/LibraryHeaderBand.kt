@@ -1,10 +1,10 @@
 package jr.brian.jarnfe.library
 
 import jr.brian.core.model.theme.JarnThemeSpec
-import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeViews
 import jr.brian.core.model.theme.ViewSpec
+import jr.brian.core.model.theme.withBox
 
 /** Where a list starts when it moves out of the header band, with the small gap templates keep. */
 internal const val LIBRARY_BELOW_HEADER = LIBRARY_HEADER_BAND + 0.01f
@@ -37,13 +37,6 @@ internal fun ViewSpec.clearingHeaderBand(): ViewSpec {
  */
 internal fun JarnThemeSpec.withSystemsBelowHeader(): JarnThemeSpec =
     copy(views = ThemeViews(systems = views.systems?.clearingHeaderBand(), games = views.games))
-
-/** The same list in a different box. */
-internal fun ThemePrimary.withBox(box: ThemeRect): ThemePrimary = when (this) {
-    is ThemePrimary.Shelf -> copy(box = box)
-    is ThemePrimary.Grid -> copy(box = box)
-    is ThemePrimary.List -> copy(box = box)
-}
 
 /** The shortest a list gets when it moves out of the band. */
 private const val MIN_LIST_HEIGHT = 0.2f

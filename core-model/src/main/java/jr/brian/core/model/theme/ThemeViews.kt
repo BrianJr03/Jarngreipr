@@ -114,6 +114,8 @@ sealed interface ThemePrimary {
         val itemFit: ThemeFit? = null,
         val itemPlate: Boolean = true,
         val maxItemCount: Float? = null,
+        /** Draws the items as box spines that turn to face you on focus (Stacks); null keeps flat cards. */
+        val spine: ThemeShelfSpine? = null,
     ) : ThemePrimary
 
     @Serializable
@@ -153,4 +155,75 @@ sealed interface ThemePrimary {
         /** The text role of each row's name; null keeps Jarn's own. */
         val rowStyle: ThemeTextRole? = null,
     ) : ThemePrimary
+
+    /**
+     * Every system as a lane stacked down [box]: the focused system's lane opens to [openHeight] of
+     * the box and browses its games, the others close to [closedHeight]. [itemAspect] is a game
+     * tile's width over height. [showStrip] keeps a thin row of covers on closed lanes, and
+     * [showLeftOff] marks the game each closed lane was left on. Needs schema 2.
+     */
+    @Serializable
+    @SerialName("lanes")
+    data class Lanes(
+        override val box: ThemeRect,
+        override val art: ThemePicture? = null,
+        val openHeight: Float = 0.42f,
+        val closedHeight: Float = 0.1f,
+        val itemAspect: Float = 0.75f,
+        val showStrip: Boolean = true,
+        val showLeftOff: Boolean = true,
+    ) : ThemePrimary
+
+    /**
+     * A card file: the focused item is the front card, with [behindCount] cards fanned behind it.
+     * [letterTabs] puts a tab on the first card of each letter, and [itemAspect] is the card art's
+     * width over height. Needs schema 2.
+     */
+    @Serializable
+    @SerialName("drum")
+    data class Drum(
+        override val box: ThemeRect,
+        override val art: ThemePicture? = null,
+        val behindCount: Int = 7,
+        val letterTabs: Boolean = true,
+        val itemAspect: Float = 0.75f,
+    ) : ThemePrimary
 }
+
+/**
+ * How a [ThemePrimary.Shelf] draws as box spines. [restWidth] is a resting spine's width over the
+ * focused item's, [lean] is how far the focused item's neighbors tilt in degrees, and
+ * [letterTabs] marks the first spine of each letter. An older build skips it and draws a plain
+ * shelf, so it keeps schema 1.
+ */
+@Serializable
+data class ThemeShelfSpine(
+    val restWidth: Float = 0.15f,
+    val lean: Float = 2.4f,
+    val letterTabs: Boolean = true,
+)
+
+/** The same list in a different box. */
+fun ThemePrimary.withBox(box: ThemeRect): ThemePrimary = when (this) {
+    is ThemePrimary.Shelf -> copy(box = box)
+    is ThemePrimary.Grid -> copy(box = box)
+    is ThemePrimary.List -> copy(box = box)
+    is ThemePrimary.Lanes -> copy(box = box)
+    is ThemePrimary.Drum -> copy(box = box)
+}
+
+/** The same list showing [art]. */
+fun ThemePrimary.withArt(art: ThemePicture?): ThemePrimary = when (this) {
+    is ThemePrimary.Shelf -> copy(art = art)
+    is ThemePrimary.Grid -> copy(art = art)
+    is ThemePrimary.List -> copy(art = art)
+    is ThemePrimary.Lanes -> copy(art = art)
+    is ThemePrimary.Drum -> copy(art = art)
+}
+
+/** The lowest schema that can read this list: schema 1 builds know only shelves, grids and lists. */
+val ThemePrimary.minSchema: Int
+    get() = when (this) {
+        is ThemePrimary.Shelf, is ThemePrimary.Grid, is ThemePrimary.List -> 1
+        is ThemePrimary.Lanes, is ThemePrimary.Drum -> 2
+    }

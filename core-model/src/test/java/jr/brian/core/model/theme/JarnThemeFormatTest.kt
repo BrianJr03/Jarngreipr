@@ -81,14 +81,14 @@ class JarnThemeFormatTest {
     fun `newer schema is refused with the versions`() {
         val newer = JarnThemeFormat.encode(full).replaceFirst(""""schema":1""", """"schema":7""")
 
-        assertEquals(JarnThemeDecodeResult.TooNew(schema = 7, supported = 1), JarnThemeFormat.decode(newer))
+        assertEquals(JarnThemeDecodeResult.TooNew(schema = 7, supported = 2), JarnThemeFormat.decode(newer))
     }
 
     @Test
     fun `newer schema is refused before its body is read`() {
         assertEquals(
-            JarnThemeDecodeResult.TooNew(schema = 2, supported = 1),
-            JarnThemeFormat.decode("""{"schema":2,"layout":"something else entirely"}"""),
+            JarnThemeDecodeResult.TooNew(schema = 3, supported = 2),
+            JarnThemeFormat.decode("""{"schema":3,"layout":"something else entirely"}"""),
         )
     }
 

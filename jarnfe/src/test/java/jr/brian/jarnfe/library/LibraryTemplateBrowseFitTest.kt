@@ -11,6 +11,7 @@ import jr.brian.jarnfe.themekit.ThemePxRect
 import jr.brian.jarnfe.themekit.ThemeScreen
 import jr.brian.jarnfe.themekit.resolveThemeView
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -117,7 +118,7 @@ class LibraryTemplateBrowseFitTest {
 
     private fun checkUsable(name: String, view: ViewSpec, width: Int, height: Int, kind: LibraryShelfKind) {
         val box = resolveThemeView(view, ThemeScreen(width, height)).primary.toDp()
-        when (val primary = view.forArea(width, height).primary) {
+        when (val primary = view.forArea(width, height).primary.drawnAs()) {
             is ThemePrimary.Shelf -> {
                 val geometry = libraryShelfGeometry(primary, kind)
                 val fit = shelfFit(box.w, box.h, geometry, box.w < SHELF_NARROW_WIDTH.value, space.focusEdge.value, SHELF_NO_CAPTION)
@@ -135,6 +136,7 @@ class LibraryTemplateBrowseFitTest {
                 val shown = row * geometry.rows + space.xs * (geometry.rows - 1) + space.focusEdge * 2
                 assertTrue("$name: ${geometry.rows} rows need $shown of ${box.h}dp", shown.value <= box.h + 0.01f)
             }
+            is ThemePrimary.Lanes, is ThemePrimary.Drum -> fail("$name: no fallback list for ${primary::class.simpleName}")
         }
     }
 

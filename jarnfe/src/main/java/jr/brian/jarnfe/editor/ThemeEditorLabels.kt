@@ -174,6 +174,8 @@ internal val ThemePrimary.typeRes: Int
         is ThemePrimary.Shelf -> R.string.jarnfe_editor_list_shelf
         is ThemePrimary.Grid -> R.string.jarnfe_browse_view_grid
         is ThemePrimary.List -> R.string.jarnfe_editor_list_list
+        is ThemePrimary.Lanes -> R.string.jarnfe_theme_template_lanes
+        is ThemePrimary.Drum -> R.string.jarnfe_theme_template_card_file
     }
 
 /** The next item after [current] in this list, wrapping, or the first when [current] isn't in it. */

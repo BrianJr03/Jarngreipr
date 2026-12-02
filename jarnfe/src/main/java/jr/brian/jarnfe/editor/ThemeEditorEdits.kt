@@ -8,10 +8,10 @@ import jr.brian.core.model.theme.ThemeView
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.model.theme.narrowChanges
 import jr.brian.core.model.theme.narrowView
+import jr.brian.core.model.theme.withBox
 import jr.brian.core.model.theme.withNarrowEdit
 import jr.brian.core.model.theme.withoutNarrowLayer
 import jr.brian.core.model.theme.withoutNarrowPrimary
-import jr.brian.jarnfe.library.withBox
 import kotlin.math.abs
 
 private const val LATERAL_WEIGHT = 2f
