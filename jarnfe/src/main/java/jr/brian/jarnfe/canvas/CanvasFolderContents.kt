@@ -61,6 +61,7 @@ internal fun CanvasFolderContentsSheet(
     val appFocus = remember { FocusRequester() }
     val focusPackage = folder.apps.firstOrNull { it.packageName == restoreFocusTo }?.packageName
         ?: folder.apps.firstOrNull()?.packageName
+    PublishFolderSpotlight(focusedApp)
     CanvasModalSheet(
         title = folder.name,
         initialFocus = if (focusPackage != null) appFocus else actionFocus,

@@ -177,6 +177,7 @@ private fun JarnAppsContent(
         }
     }
 
+    PublishAppsSpotlight(sections, focus.current.takeIf { !sheetOpen })
     JarnAppsInput(
         focused = focus.current.takeIf { !sheetOpen },
         expanded = expanded,
