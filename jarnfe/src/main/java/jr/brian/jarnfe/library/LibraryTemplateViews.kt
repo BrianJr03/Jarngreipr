@@ -16,6 +16,7 @@ import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemePrimaryPatch
 import jr.brian.core.model.theme.ThemeRect
+import jr.brian.core.model.theme.ThemeShelfSpine
 import jr.brian.core.model.theme.ThemeSize
 import jr.brian.core.model.theme.ThemeText
 import jr.brian.core.model.theme.ThemeTextRole
@@ -24,7 +25,7 @@ import jr.brian.core.model.theme.ThemeVisibleWhen
 import jr.brian.core.model.theme.ViewSpec
 
 /*
- * The three layout templates from Talanah's #558 spec. Text rects are sized so one line of their
+ * The layout templates: three from Talanah's #558 spec, then Stacks, Lanes and Card file. Text rects are sized so one line of their
  * role, on its readable plate, fits the Thor's Library stage (805px tall at 369 dpi), and
  * everything stays above y = 0.90 so a full screen layout clears the hint bar too. Systems views
  * keep the top LIBRARY_HEADER_BAND clear for the Continue playing strip, so nothing below starts
@@ -302,6 +303,110 @@ internal val ListArtSystems = ViewSpec(
             systemText(SystemTextField.Playtime),
             ThemeTextRole.Label,
             ThemeColorRole.TextLow,
+            stack = INFO_STACK,
+        ),
+    ),
+)
+
+private val StacksSystemsBox = ThemeRect(0.03f, 0.40f, 0.94f, 0.50f)
+private val StacksGamesBox = ThemeRect(0.03f, 0.26f, 0.94f, 0.64f)
+private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
+private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
+private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)
+private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.62f, 0.84f)
+private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.62f, 0.90f - SYSTEMS_TOP)
+private const val CARD_FILE_DETAIL_X = 0.685f
+private const val CARD_FILE_DETAIL_WIDTH = 0.27f
+
+/** Systems stand as spines with their logos; tabs mark letters only where there are many items. */
+internal val StacksSystems = ViewSpec(
+    primary = ThemePrimary.Shelf(
+        box = StacksSystemsBox,
+        showTitle = false,
+        spine = ThemeShelfSpine(letterTabs = false),
+    ),
+    layers = listOf(
+        text("title", ThemeRect(0.05f, SYSTEMS_TOP, 0.55f, 0.125f), systemText(SystemTextField.Title), ThemeTextRole.Title),
+        text(
+            "count",
+            ThemeRect(0.05f, 0.30f, 0.40f, 0.075f),
+            systemText(SystemTextField.GameCount),
+            ThemeTextRole.Label,
+            ThemeColorRole.TextMid,
+        ),
+    ),
+    narrow = ShelfOneNeighbor,
+)
+
+internal val StacksGames = ViewSpec(
+    primary = ThemePrimary.Shelf(
+        box = StacksGamesBox,
+        art = ThemePicture.GameMedia(MediaKind.Cover),
+        showTitle = false,
+        itemSize = StacksGamesItem,
+        spine = ThemeShelfSpine(),
+    ),
+    layers = listOf(
+        text("title", ThemeRect(0.05f, 0.04f, 0.60f, 0.125f), gameText(GameTextField.Title), ThemeTextRole.Title),
+        year("year", ThemeRect(0.05f, 0.17f, 0.10f, 0.075f)),
+        text(
+            "genre",
+            ThemeRect(0.16f, 0.17f, 0.30f, 0.075f),
+            gameText(GameTextField.Genre),
+            ThemeTextRole.Label,
+            ThemeColorRole.TextMid,
+        ),
+    ),
+    narrow = ShelfOneNeighbor,
+)
+
+/** Lanes holds the whole library in one view, so both views are the same lanes. */
+internal val LanesSystems = ViewSpec(primary = ThemePrimary.Lanes(box = LanesSystemsBox))
+
+internal val LanesGames = ViewSpec(primary = ThemePrimary.Lanes(box = LanesGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover)))
+
+internal val CardFileSystems = ViewSpec(
+    primary = ThemePrimary.Drum(box = CardFileSystemsBox, letterTabs = false, itemAspect = 1.6f),
+    layers = listOf(
+        text(
+            "title",
+            ThemeRect(CARD_FILE_DETAIL_X, SYSTEMS_TOP + 0.02f, CARD_FILE_DETAIL_WIDTH, 0.175f),
+            systemText(SystemTextField.Title),
+            ThemeTextRole.Heading,
+            maxLines = 2,
+            stack = INFO_STACK,
+        ),
+        text(
+            "count",
+            ThemeRect(CARD_FILE_DETAIL_X, 0.44f, CARD_FILE_DETAIL_WIDTH, 0.075f),
+            systemText(SystemTextField.GameCount),
+            ThemeTextRole.Label,
+            ThemeColorRole.TextMid,
+            stack = INFO_STACK,
+        ),
+    ),
+)
+
+internal val CardFileGames = ViewSpec(
+    primary = ThemePrimary.Drum(box = CardFileGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover), itemAspect = 0.70f),
+    layers = listOf(
+        text(
+            "title",
+            ThemeRect(CARD_FILE_DETAIL_X, 0.08f, CARD_FILE_DETAIL_WIDTH, 0.175f),
+            gameText(GameTextField.Title),
+            ThemeTextRole.Heading,
+            maxLines = 2,
+            stack = INFO_STACK,
+        ),
+        ThemeLayer.Rating(id = "rating", rect = ThemeRect(CARD_FILE_DETAIL_X, 0.27f, 0.13f, 0.075f), z = 2, stack = INFO_STACK),
+        year("year", ThemeRect(0.84f, 0.27f, 0.12f, 0.075f), ThemeAlign.End, INFO_STACK),
+        text(
+            "description",
+            ThemeRect(CARD_FILE_DETAIL_X, 0.36f, CARD_FILE_DETAIL_WIDTH, 0.2775f),
+            gameText(GameTextField.Description),
+            ThemeTextRole.Body,
+            ThemeColorRole.TextMid,
+            maxLines = COVER_DESCRIPTION_LINES,
             stack = INFO_STACK,
         ),
     ),

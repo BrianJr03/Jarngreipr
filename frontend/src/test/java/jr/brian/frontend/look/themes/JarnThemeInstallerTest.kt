@@ -1,6 +1,7 @@
 package jr.brian.frontend.look.themes
 
 import jr.brian.core.model.theme.JarnThemeFormat
+import jr.brian.core.model.theme.JarnThemeSpec
 import jr.brian.core.model.theme.ThemeLayer
 import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
@@ -184,7 +185,7 @@ class JarnThemeInstallerTest {
     @Test
     fun `a theme from a newer Jarn says so`() {
         val result = installer().install(zip("theme.json" to """{ "schema": 99 }""".toByteArray()))
-        assertEquals(ThemeImportResult.TooNew(99, 1), result)
+        assertEquals(ThemeImportResult.TooNew(99, JarnThemeSpec.CURRENT_SCHEMA), result)
         assertNothingLeft()
     }
 

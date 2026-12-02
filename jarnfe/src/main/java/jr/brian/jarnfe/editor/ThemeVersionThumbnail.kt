@@ -21,6 +21,7 @@ import jr.brian.core.model.theme.ThemeView
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.ui.theme.JarnColors
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.jarnfe.library.drawnAs
 import jr.brian.jarnfe.themes.toReadableJarnColors
 
 private const val STAGE_ASPECT = 16f / 9f
@@ -62,6 +63,7 @@ private fun DrawScope.drawPrimary(primary: ThemePrimary, colors: JarnColors) {
         is ThemePrimary.Grid -> drawGridItems(area, primary.columns.coerceAtLeast(1), primary.itemAspect, colors)
         is ThemePrimary.Shelf -> drawShelfItems(area, primary.itemsBefore, primary.itemsAfter, primary.focusedScale, colors)
         is ThemePrimary.List -> drawListRows(area, primary.rows.coerceAtLeast(1), colors)
+        is ThemePrimary.Lanes, is ThemePrimary.Drum -> drawPrimary(primary.drawnAs(), colors)
     }
 }
 

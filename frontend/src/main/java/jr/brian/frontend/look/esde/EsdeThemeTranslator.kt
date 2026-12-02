@@ -17,6 +17,7 @@ import jr.brian.core.model.theme.ThemeTokens
 import jr.brian.core.model.theme.ThemeViews
 import jr.brian.core.model.theme.ViewSpec
 import jr.brian.core.model.theme.stack
+import jr.brian.core.model.theme.withBox
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -404,12 +405,6 @@ object EsdeThemeTranslator {
     }
 
     private fun ThemeLayer.staysPut(frames: Set<String>): Boolean = isBackdrop() && id !in frames
-
-    private fun ThemePrimary.withBox(box: ThemeRect): ThemePrimary = when (this) {
-        is ThemePrimary.Shelf -> copy(box = box)
-        is ThemePrimary.Grid -> copy(box = box)
-        is ThemePrimary.List -> copy(box = box)
-    }
 }
 
 /**

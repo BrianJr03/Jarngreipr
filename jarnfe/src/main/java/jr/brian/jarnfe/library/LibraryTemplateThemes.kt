@@ -43,7 +43,31 @@ internal object LibraryTemplateThemes {
         views = ThemeViews(systems = ListArtSystems, games = ListArtGames),
     )
 
-    val All: List<LibraryTemplateTheme> = listOf(BigShelf, CoverGrid, ListWithArt)
+    val Stacks = template(
+        id = "template.stacks",
+        nameRes = R.string.jarnfe_theme_template_stacks,
+        blurbRes = R.string.jarnfe_theme_template_stacks_blurb,
+        name = "Stacks",
+        views = ThemeViews(systems = StacksSystems, games = StacksGames),
+    )
+
+    val Lanes = template(
+        id = "template.lanes",
+        nameRes = R.string.jarnfe_theme_template_lanes,
+        blurbRes = R.string.jarnfe_theme_template_lanes_blurb,
+        name = "Lanes",
+        views = ThemeViews(systems = LanesSystems, games = LanesGames),
+    )
+
+    val CardFile = template(
+        id = "template.card-file",
+        nameRes = R.string.jarnfe_theme_template_card_file,
+        blurbRes = R.string.jarnfe_theme_template_card_file_blurb,
+        name = "Card file",
+        views = ThemeViews(systems = CardFileSystems, games = CardFileGames),
+    )
+
+    val All: List<LibraryTemplateTheme> = listOf(BigShelf, CoverGrid, ListWithArt, Stacks, Lanes, CardFile)
 
     fun byId(id: String): LibraryTemplateTheme? = All.firstOrNull { it.id == id }
 }

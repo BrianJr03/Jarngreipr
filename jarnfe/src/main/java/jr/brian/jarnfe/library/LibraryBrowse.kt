@@ -139,6 +139,8 @@ private fun LibraryThemePrimary(
             LibraryThemeGrid(primary, pins.grid, cellMinSize, grid)
         }
         is ThemePrimary.List -> list(libraryListGeometry(primary))
+        is ThemePrimary.Lanes, is ThemePrimary.Drum ->
+            LibraryThemePrimary(primary.drawnAs(), pins, kind, cellMinSize, grid, shelf, list)
     }
 }
 

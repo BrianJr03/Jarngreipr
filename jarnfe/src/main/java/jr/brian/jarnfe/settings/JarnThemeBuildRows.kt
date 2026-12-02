@@ -12,6 +12,7 @@ import jr.brian.core.ui.components.JarnSheet
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.editor.copyBaseName
 import jr.brian.jarnfe.editor.editableInPlace
+import jr.brian.jarnfe.editor.editorCanOpen
 import jr.brian.jarnfe.editor.nextCopyName
 import jr.brian.jarnfe.editor.openThemeEditor
 import jr.brian.jarnfe.input.JarnAction
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 /** Look > Layout > Build a layout: a copy of the layout in use, opened in the editor. */
 @Composable
 internal fun JarnBuildLayoutRow(current: JarnThemeEntry) {
+    if (!current.editorCanOpen) return
     val launch = rememberEditorLauncher()
     val copyName = rememberCopyName(current)
     JarnNavigateRow(
@@ -45,34 +47,15 @@ internal fun JarnThemeCardOptionsInput(focused: JarnThemeEntry?, onOptions: (Jar
 }
 
 /**
- * Edit (themes on this device), Duplicate and edit (any layout), Share, the layout's focus border
- * options, and Delete (on this device).
+ * Edit (themes on this device), Duplicate and edit (layouts the editor can open), Share, the
+ * layout's focus border options, and Delete (on this device).
  */
 @Composable
 internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit, onDelete: (JarnThemeEntry) -> Unit) {
     val launch = rememberEditorLauncher()
     JarnSheet(visible = entry != null, onDismiss = onDismiss, title = entry?.displayName()) {
         val shown = entry ?: return@JarnSheet
-        val copyName = rememberCopyName(shown)
-        if (shown.editableInPlace) {
-            JarnNavigateRow(
-                label = stringResource(R.string.jarnfe_game_edit),
-                onClick = {
-                    onDismiss()
-                    launch(shown, null)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        JarnNavigateRow(
-            label = stringResource(R.string.jarnfe_editor_duplicate_edit),
-            onClick = {
-                onDismiss()
-                launch(shown, copyName)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            supporting = stringResource(R.string.jarnfe_editor_duplicate_edit_hint).takeUnless { shown.editableInPlace },
-        )
+        if (shown.editorCanOpen) JarnThemeEditRows(shown, onDismiss, launch)
         JarnThemeShareRow(shown.id, onDone = onDismiss)
         JarnThemeFocusBorderSettings(shown.id)
         if (shown.deletable) {
@@ -82,6 +65,31 @@ internal fun JarnThemeCardOptions(entry: JarnThemeEntry?, onDismiss: () -> Unit,
             }
         }
     }
+}
+
+/** Edit (themes on this device) and Duplicate and edit, for layouts the editor can open. */
+@Composable
+private fun JarnThemeEditRows(shown: JarnThemeEntry, onDismiss: () -> Unit, launch: (JarnThemeEntry, String?) -> Unit) {
+    val copyName = rememberCopyName(shown)
+    if (shown.editableInPlace) {
+        JarnNavigateRow(
+            label = stringResource(R.string.jarnfe_game_edit),
+            onClick = {
+                onDismiss()
+                launch(shown, null)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    JarnNavigateRow(
+        label = stringResource(R.string.jarnfe_editor_duplicate_edit),
+        onClick = {
+            onDismiss()
+            launch(shown, copyName)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        supporting = stringResource(R.string.jarnfe_editor_duplicate_edit_hint).takeUnless { shown.editableInPlace },
+    )
 }
 
 /** "Grid copy", or "Grid copy 2" and on when that name is taken; a copy of a copy numbers on. */

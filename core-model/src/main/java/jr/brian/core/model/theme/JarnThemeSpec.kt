@@ -10,20 +10,30 @@ import kotlinx.serialization.Serializable
  * shapes and layouts, and repairs any colors that miss Jarn's contrast rules.
  *
  * [schema] is always written. Additive changes (a new optional field, a new layer type)
- * keep the schema; anything an older build would misread bumps [CURRENT_SCHEMA].
+ * keep the schema; anything an older build would misread bumps [CURRENT_SCHEMA]. A file is
+ * written with the lowest schema that reads it ([minSchema]), so a theme that uses nothing new
+ * still loads on older builds, and one that does is refused there as too new, not as damaged.
+ *
+ * Schema 2 added the lanes and drum lists.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class JarnThemeSpec(
-    @EncodeDefault val schema: Int = CURRENT_SCHEMA,
+    /** The schema the file was written with. Writing ignores it and uses [minSchema]. */
+    @EncodeDefault val schema: Int = FIRST_SCHEMA,
     val meta: ThemeMeta,
     val tokens: ThemeTokens,
     val views: ThemeViews = ThemeViews(),
     /** Per-system art the theme brings, by Jarn system id. See [ThemeSystemArt]. */
     val systemArt: Map<String, ThemeSystemArt> = emptyMap(),
 ) {
+    /** The lowest schema that can read this theme. */
+    val minSchema: Int
+        get() = listOfNotNull(views.systems, views.games).maxOfOrNull { it.primary.minSchema } ?: FIRST_SCHEMA
+
     companion object {
-        const val CURRENT_SCHEMA = 1
+        const val FIRST_SCHEMA = 1
+        const val CURRENT_SCHEMA = 2
     }
 }
 
