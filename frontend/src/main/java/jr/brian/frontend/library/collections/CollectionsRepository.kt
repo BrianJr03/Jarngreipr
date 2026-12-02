@@ -20,7 +20,9 @@ data class CollectionSnapshot(val collection: CollectionEntity, val members: Lis
 /**
  * The user's collections. Games are named by `(systemId, relativePath)`, the
  * key that survives rescans and restores. Reads skip missing and hidden games;
- * the user's hide rules are applied by the caller.
+ * the user's hide rules are applied by the caller. Installed apps are members
+ * too, under [COLLECTION_APP_SYSTEM_ID] with the package name as the path, and
+ * the caller decides which of them are installed.
  */
 @Singleton
 class CollectionsRepository @Inject constructor(
@@ -37,6 +39,9 @@ class CollectionsRepository @Inject constructor(
 
     /** A to Z, the same order as Favorites. */
     fun games(collectionId: Long): Flow<List<GameEntity>> = dao.observeGames(collectionId)
+
+    /** Every installed app member, installed or not. The package name is the member's path. */
+    val appMembers: Flow<List<CollectionGameEntity>> = dao.observeMembersIn(COLLECTION_APP_SYSTEM_ID)
 
     /** The collections holding this game. Its size is the game's collection count. */
     fun collectionIdsOf(systemId: String, relativePath: String): Flow<Set<Long>> =
@@ -112,7 +117,18 @@ class CollectionsRepository @Inject constructor(
     suspend fun removeGame(collectionId: Long, systemId: String, relativePath: String): Boolean =
         writes.withLock { dao.removeGame(collectionId, systemId, relativePath) > 0 }
 
-    /** Every collection and member, missing ROMs included, in the user's order. */
+    /** True when the app is in the collection afterwards. False when the collection is gone. */
+    suspend fun addApp(collectionId: Long, packageName: String): Boolean =
+        packageName.isNotBlank() && addGame(collectionId, COLLECTION_APP_SYSTEM_ID, packageName)
+
+    /** False when the app wasn't in the collection. */
+    suspend fun removeApp(collectionId: Long, packageName: String): Boolean =
+        removeGame(collectionId, COLLECTION_APP_SYSTEM_ID, packageName)
+
+    fun collectionIdsOfApp(packageName: String): Flow<Set<Long>> =
+        collectionIdsOf(COLLECTION_APP_SYSTEM_ID, packageName)
+
+    /** Every collection and member, missing ROMs and uninstalled apps included, in the user's order. */
     suspend fun snapshot(): List<CollectionSnapshot> {
         val members = dao.getAllMembers().groupBy { it.collectionId }
         return dao.getAll().map { CollectionSnapshot(it, members[it.id].orEmpty()) }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import jr.brian.core.model.theme.ThemeLayer
@@ -19,6 +20,8 @@ internal data class ThemeDecorFocus(
     val settled: FocusedItem,
     val media: ThemeFocusMedia,
     val themeDir: File? = null,
+    /** Layers left out for this focus, as an empty plate under a focused app. */
+    val hidden: Set<String> = emptySet(),
 )
 
 /**
@@ -37,7 +40,9 @@ internal fun JarnThemeDecorView(
 ) {
     val live = LocalThemeSystemArt.current.apply(focused)
     val settled = rememberSettledThemeFocus(live)
-    val decor = ThemeDecorFocus(live, settled, rememberThemeFocusMedia(settled), themeDir)
+    val media = rememberThemeFocusMedia(settled)
+    val hidden = remember(view.layers, live, media, themeDir) { emptyThemePanels(view.layers, live, media, themeDir) }
+    val decor = ThemeDecorFocus(live, settled, media, themeDir, hidden)
     JarnThemeLayout(
         view = view,
         primary = primary,
@@ -52,6 +57,7 @@ internal fun JarnThemeDecorView(
 @Composable
 internal fun ThemeDecorLayer(placed: PlacedThemeLayer, decor: ThemeDecorFocus) {
     val layer = placed.layer
+    if (layer.id in decor.hidden) return
     if (!themeLayerVisible(layer.visibleWhen, decor.live, decor.media)) return
     val area = if (LocalThemeStacked.current) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
     Box(area.graphicsLayer { alpha = layer.opacity.coerceIn(0f, 1f) }) {
@@ -68,7 +74,13 @@ internal fun ThemeDecorLayer(placed: PlacedThemeLayer, decor: ThemeDecorFocus) {
 
 @Composable
 private fun ThemeBoundPicture(layer: ThemeLayer.Picture, decor: ThemeDecorFocus, decodeCap: ThemePxSize?) {
-    val paths = resolveThemePictures(decor.currentSources(layer::sourcesFor), decor.settled, decor.media, decor.themeDir)
+    val sources = decor.currentSources(layer::sourcesFor)
+    val paths = resolveThemePictures(sources, decor.settled, decor.media, decor.themeDir)
+    val app = decor.live.app
+    if (paths.isEmpty() && app != null && appIconStandsIn(sources, decor.live)) {
+        ThemeAppIconPicture(layer.id, app)
+        return
+    }
     if (paths.isEmpty()) return
     val tint = layer.tint?.brushFor(decor.settled.system?.id)
     ThemePictureLayer(paths, layer.fit, layer.corner, decodeCap, tint)

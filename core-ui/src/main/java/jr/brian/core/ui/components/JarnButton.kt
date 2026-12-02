@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -134,5 +136,28 @@ fun JarnActionTile(
             maxLines = 2,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** An icon-only button, such as a close beside a title. [contentDescription] names it for TalkBack. */
+@Composable
+fun JarnIconButton(
+    icon: Painter,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val shape = JarnTheme.radius.mdShape
+    Box(
+        modifier = modifier
+            .jarnInteractive(shape, source, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .size(48.dp)
+            .background(JarnTheme.colors.raised, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        JarnIcon(icon, JarnTheme.colors.textHigh)
     }
 }

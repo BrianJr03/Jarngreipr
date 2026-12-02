@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import jr.brian.core.ui.components.JarnToggleRow
 import jr.brian.core.ui.focus.JarnRevealLazyItems
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.core.ui.theme.solidSurface
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.apps.JarnAppsData
 import jr.brian.jarnfe.apps.JarnIconPackListSheet
@@ -33,6 +36,7 @@ import jr.brian.jarnfe.apps.jarnAppsDataOrNull
 import jr.brian.jarnfe.audio.JarnAudioPanel
 import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.input.JarnAction
+import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.rss.JarnRssClearPositionsDialog
 import jr.brian.jarnfe.rss.jarnRssDataOrNull
 import jr.brian.jarnfe.shell.JarnNotices
@@ -202,19 +206,28 @@ private fun DockAppList(
 private fun JarnWhatsNewPanel(onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember(context) { context.jarnLauncherSettingsOrNull() }
+    val screen = LocalJarnScreen.current
+    DisposableEffect(Unit) {
+        JarnWhatsNewOnUpdate.onReaderShown(screen)
+        onDispose { JarnWhatsNewOnUpdate.onReaderGone() }
+    }
+    val close = {
+        settings?.markWhatsNewSeen()
+        onClose()
+    }
     val notes by produceState<String?>(null, settings) {
         value = settings?.whatsNew()?.let(::jarnPlainPatchNotes).orEmpty()
     }
     val title = stringResource(R.string.jarnfe_launcher_whats_new)
     val loaded = notes
     if (loaded == null) {
-        UtilityLayer(onBack = onClose) {
-            Column(Modifier.fillMaxSize().padding(JarnTheme.space.lg)) {
+        UtilityLayer(onBack = close) {
+            Column(Modifier.fillMaxSize().background(JarnTheme.colors.solidSurface).padding(JarnTheme.space.lg)) {
                 UtilityTitle(title)
                 UtilityNote(stringResource(R.string.jarnfe_utilities_loading))
             }
         }
     } else {
-        UtilityReader(title = title, body = loaded, onBack = onClose)
+        UtilityReader(title = title, body = loaded, onBack = close)
     }
 }

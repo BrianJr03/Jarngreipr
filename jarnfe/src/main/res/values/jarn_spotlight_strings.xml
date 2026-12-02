@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_spotlight_app">App</string>
+    <string name="jarnfe_settings_spotlight_title">Spotlight</string>
+    <string name="jarnfe_settings_spotlight_show">Show Spotlight</string>
+    <string name="jarnfe_settings_spotlight_show_hint">While you use the bottom screen, the top screen previews the focused app or game.</string>
+    <string name="jarnfe_settings_spotlight_previews">Game previews</string>
+    <string name="jarnfe_settings_spotlight_previews_video">Video (muted)</string>
+    <string name="jarnfe_settings_spotlight_previews_art">Art only</string>
+    <string name="jarnfe_settings_spotlight_previews_video_hint">Plays the game\'s video preview without sound, when it has one. Off under battery saver.</string>
+    <string name="jarnfe_settings_spotlight_previews_art_hint">Shows the game\'s art and never plays video.</string>
+    <string name="jarnfe_spotlight_hint_hold_hide_details">Hold: Hide Details</string>
+    <string name="jarnfe_spotlight_hint_hold_show_details">Hold: Show Details</string>
+    <string name="jarnfe_settings_spotlight_details">Show details</string>
+    <string name="jarnfe_settings_spotlight_details_hint">The title, playtime and the dim behind them. Hold Select on the bottom screen to switch.</string>
+</resources>

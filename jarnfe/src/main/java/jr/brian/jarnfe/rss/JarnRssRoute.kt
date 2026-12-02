@@ -201,6 +201,10 @@ private fun RssBrowser(
         if (watch) JarnRss.watchVideo(true)
         JarnSession.update { activate(JarnScreen.Stage) }
     }
+    val listener = rememberJarnRssListener(data)
+    val onArticle: (JarnRssItem) -> Unit = { item ->
+        if (item.playsFromList) listener.listen(item, articles, playback) else openReader(item, false)
+    }
     val actions = RssSheetActions(
         data = data,
         scope = scope,
@@ -211,7 +215,7 @@ private fun RssBrowser(
         onRead = { openReader(it, false) },
         onWatch = { openReader(it, true) },
     )
-    RssBrowserInput(browser, feeds, articles, playback != null, blocked || sheet != null) { sheet = it }
+    RssBrowserInput(browser, feeds, articles, playback, blocked || sheet != null) { sheet = it }
     RssBrowserFocus(browser, railKeys, articles, playback != null, filter, blocked || sheet != null)
     Column(
         modifier = Modifier
@@ -239,7 +243,7 @@ private fun RssBrowser(
                 articles = articles,
                 feedTitles = feedTitles,
                 hasFeeds = feeds.isNotEmpty(),
-                onOpen = { openReader(it, false) },
+                onOpen = onArticle,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
@@ -265,7 +269,7 @@ private fun RssBrowserInput(
     browser: RssBrowserState,
     feeds: List<JarnRssFeed>,
     articles: List<JarnRssItem>,
-    hasPlayer: Boolean,
+    playback: JarnRssPlayback?,
     blocked: Boolean,
     onSheet: (RssSheet) -> Unit,
 ) {
@@ -277,7 +281,7 @@ private fun RssBrowserInput(
         bindings = {
             when {
                 focusedItem != null -> {
-                    hint(JarnAction.Confirm, R.string.jarnfe_rss_hint_read)
+                    hint(JarnAction.Confirm, jarnRssListPress(focusedItem, playback).label())
                     on(JarnAction.Context, R.string.jarnfe_hint_context) {
                         onSheet(RssSheet.Item(focusedItem.key))
                     }
@@ -291,7 +295,7 @@ private fun RssBrowserInput(
                 focusKey != FOCUS_PLAYER -> hint(JarnAction.Confirm, R.string.jarnfe_rss_hint_select)
             }
             on(JarnAction.Menu, R.string.jarnfe_rss_hint_menu) { onSheet(RssSheet.Menu) }
-            if (hasPlayer) {
+            if (playback != null) {
                 on(JarnAction.Search, R.string.jarnfe_rss_hint_player) {
                     runCatching { browser.requester(FOCUS_PLAYER).requestFocus() }
                 }

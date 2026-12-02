@@ -10,7 +10,6 @@
     <string name="jarnfe_data_check_updates">Check for updates</string>
     <string name="jarnfe_data_rc">Test builds</string>
     <string name="jarnfe_data_rc_hint">Also offers early versions before their final release.</string>
-    <string name="jarnfe_data_close">Close</string>
     <string name="jarnfe_data_working_hint">This will only take a moment.</string>
 
     <string name="jarnfe_backup_saving">Saving backup</string>

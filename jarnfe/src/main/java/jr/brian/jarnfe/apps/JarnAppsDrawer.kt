@@ -57,6 +57,7 @@ import jr.brian.jarnfe.input.LocalJarnInputRouter
 import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.settings.rememberJarnLauncherPrefs
+import jr.brian.jarnfe.spotlight.optionsOrSpotlightView
 import kotlinx.coroutines.flow.first
 
 private val AppIconSize = 48.dp
@@ -177,6 +178,7 @@ private fun JarnAppsContent(
         }
     }
 
+    PublishAppsSpotlight(sections, focus.current.takeIf { !sheetOpen })
     JarnAppsInput(
         focused = focus.current.takeIf { !sheetOpen },
         expanded = expanded,
@@ -249,7 +251,7 @@ private fun JarnAppsInput(
                 )
                 else -> {
                     hint(JarnAction.Confirm, R.string.jarnfe_hint_open)
-                    on(JarnAction.Context, R.string.jarnfe_hint_context) { onContext(focused) }
+                    optionsOrSpotlightView(R.string.jarnfe_hint_context) { onContext(focused) }
                     if (expanded && focused in hiddenPackages) {
                         on(JarnAction.Back, R.string.jarnfe_hint_back, onPress = onCollapse)
                     }

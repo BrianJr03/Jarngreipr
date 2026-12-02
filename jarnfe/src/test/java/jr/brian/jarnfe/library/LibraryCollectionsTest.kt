@@ -113,6 +113,6 @@ class LibraryCollectionsTest {
 
     @Test
     fun `play time adds up every listed game`() {
-        assertEquals(135L, collectionPlaytimeMinutes(games))
+        assertEquals(135L, collectionPlaytimeMinutes(games.map { JarnCollectionItem.Game(it) }))
     }
 }

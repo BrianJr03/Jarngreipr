@@ -27,7 +27,7 @@ class LibraryCollectionsStateTest {
 
     private val state = JarnLibraryState(
         collections = JarnLibraryFeed.ready(listOf(racing, party)),
-        gamesByCollection = mapOf(1L to JarnLibraryFeed.ready(listOf(kart, wave))),
+        itemsByCollection = mapOf(1L to JarnLibraryFeed.ready(listOf(JarnCollectionItem.Game(kart), JarnCollectionItem.Game(wave)))),
     )
 
     @After
@@ -48,7 +48,7 @@ class LibraryCollectionsStateTest {
 
     @Test
     fun `an open collection selects its focused game and A plays it`() {
-        val open = state.openCollection(1).focusCollectionGame("wave")
+        val open = state.openCollection(1).focusCollectionItem("wave")
         assertEquals(LibrarySelection.Game(wave), open.selection(StageRoute.Collection, LibrarySection.Collections))
         assertEquals(LibraryConfirm.Play, open.confirmFor(StageRoute.Collection, LibrarySection.Collections, canPlay = true))
         assertEquals(racing.id, open.focusedCollectionId)
@@ -95,8 +95,8 @@ class LibraryCollectionsStateTest {
 
     @Test
     fun `hiding a game moves focus in its collection too`() {
-        val open = state.openCollection(1).focusCollectionGame("kart")
-        assertEquals("wave", open.focusAfterHiding("kart").focusedGameByCollection[1L])
+        val open = state.openCollection(1).focusCollectionItem("kart")
+        assertEquals("wave", open.focusAfterHiding("kart").focusedItemByCollection[1L])
     }
 
     @Test

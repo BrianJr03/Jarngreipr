@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ internal val GameCellMinSize = 112.dp
 internal val LibraryGridRowSpacing = 24.dp
 private val HeroHeight = 160.dp
 private const val SYSTEM_SKELETON_RATIO = 16f / 10f
-private const val GAME_SKELETON_RATIO = 3f / 4f
+internal const val GAME_SKELETON_RATIO = 3f / 4f
 
 @Composable
 internal fun LibraryHome(
@@ -460,14 +461,19 @@ private fun LibrarySystemGames(library: JarnLibraryStore, systemId: String?) {
 
 @Composable
 internal fun LibraryGameListTitle(state: JarnLibraryState) {
-    LibraryListTitle(state.openSystem?.title.orEmpty(), state.openGames.items, state.focusedOpenGame?.id)
+    LibraryListTitle(state.openSystem?.title.orEmpty(), state.openGames.items.map { it.id }, state.focusedOpenGame?.id)
 }
 
 /** A game list's name between its L1 and R1 caps, with where focus sits in it. */
 @Composable
-internal fun LibraryListTitle(title: String, games: List<JarnLibraryGame>, focusedId: String?) {
+internal fun LibraryListTitle(
+    title: String,
+    keys: List<String>,
+    focusedKey: String?,
+    @StringRes positionRes: Int = R.string.jarnfe_library_game_position,
+) {
     val colors = JarnTheme.colors
-    val position = games.indexOfFirst { it.id == focusedId }
+    val position = keys.indexOf(focusedKey)
     Row(
         modifier = Modifier.padding(vertical = JarnTheme.space.lg),
         horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
@@ -478,7 +484,7 @@ internal fun LibraryListTitle(title: String, games: List<JarnLibraryGame>, focus
         JarnKeyCap(JarnKey.R1)
         if (position >= 0) {
             JarnText(
-                text = stringResource(R.string.jarnfe_library_game_position, position + 1, games.size),
+                text = stringResource(positionRes, position + 1, keys.size),
                 style = JarnTheme.type.caption,
                 color = colors.textMid,
                 maxLines = 1,

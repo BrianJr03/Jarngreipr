@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.themekit
 
 import androidx.compose.runtime.Immutable
+import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.JarnLibrarySystem
 import jr.brian.jarnfe.library.LibrarySelection
@@ -17,6 +18,9 @@ sealed interface FocusedItem {
 
     /** [system] is the game's own system, for system fields and art shown beside a game. */
     data class Game(val game: JarnLibraryGame, val system: JarnLibrarySystem? = null) : FocusedItem
+
+    /** An installed app in a collection: its name fills a game title, its icon a system's logo. */
+    data class App(val app: JarnDockApp) : FocusedItem
 }
 
 internal val FocusedItem.game: JarnLibraryGame? get() = (this as? FocusedItem.Game)?.game
@@ -24,7 +28,7 @@ internal val FocusedItem.game: JarnLibraryGame? get() = (this as? FocusedItem.Ga
 /** The focused system, or the focused game's own system. */
 internal val FocusedItem.system: JarnLibrarySystem?
     get() = when (this) {
-        FocusedItem.None -> null
+        FocusedItem.None, is FocusedItem.App -> null
         is FocusedItem.System -> system
         is FocusedItem.Game -> system
     }
@@ -37,6 +41,7 @@ internal fun FocusedItem.focusKey(): String? = when (this) {
     FocusedItem.None -> null
     is FocusedItem.System -> "system:${system.id}"
     is FocusedItem.Game -> "game:${game.id}"
+    is FocusedItem.App -> "app:${app.packageName}"
 }
 
 /**
@@ -45,6 +50,7 @@ internal fun FocusedItem.focusKey(): String? = when (this) {
  */
 fun LibrarySelection.toFocusedItem(systemOf: (String) -> JarnLibrarySystem? = { null }): FocusedItem = when (this) {
     LibrarySelection.None, is LibrarySelection.Collection -> FocusedItem.None
+    is LibrarySelection.App -> FocusedItem.App(app)
     is LibrarySelection.System -> FocusedItem.System(system)
     is LibrarySelection.Game -> FocusedItem.Game(game, systemOf(game.systemId))
 }

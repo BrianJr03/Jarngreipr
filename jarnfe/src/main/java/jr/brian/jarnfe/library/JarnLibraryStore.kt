@@ -64,6 +64,9 @@ class JarnLibraryStore(source: JarnLibrarySource = EmptyJarnLibrarySource) {
     /** The Collections tab's Manage sheet, opened by Select on a tile. */
     internal var collectionSheet by mutableStateOf<CollectionSheet?>(null)
 
+    /** The package whose options are open from inside a collection, opened by Select on its tile. */
+    internal var collectionAppSheet by mutableStateOf<String?>(null)
+
     /** Grows when a closed sheet hands focus back to a collection tile, even from the tab strip. */
     internal var collectionFocusTake by mutableIntStateOf(0)
         private set
@@ -108,7 +111,7 @@ class JarnLibraryStore(source: JarnLibrarySource = EmptyJarnLibrarySource) {
             focusedGameBySystem = state.focusedGameBySystem,
             focusedCollectionId = state.focusedCollectionId,
             openCollectionId = state.openCollectionId,
-            focusedGameByCollection = state.focusedGameByCollection,
+            focusedItemByCollection = state.focusedItemByCollection,
         )
     }
 
@@ -156,7 +159,7 @@ class JarnLibraryStore(source: JarnLibrarySource = EmptyJarnLibrarySource) {
         launch { from.collections.observeCollections().keepLast({ collections }) { copy(collections = it) } }
         launch {
             openCollectionId.collectLatest { collectionId ->
-                if (collectionId != null) from.observeCollectionGames(collectionId)
+                if (collectionId != null) from.observeCollectionItems(collectionId)
             }
         }
         launch {
@@ -171,10 +174,10 @@ class JarnLibraryStore(source: JarnLibrarySource = EmptyJarnLibrarySource) {
         }
     }
 
-    private suspend fun JarnLibrarySource.observeCollectionGames(collectionId: Long) {
-        collections.observeCollectionGames(collectionId).keepLast(
-            read = { gamesByCollection[collectionId] ?: JarnLibraryFeed() },
-            write = { copy(gamesByCollection = gamesByCollection + (collectionId to it)) },
+    private suspend fun JarnLibrarySource.observeCollectionItems(collectionId: Long) {
+        collections.observeCollectionItems(collectionId).keepLast(
+            read = { itemsByCollection[collectionId] ?: JarnLibraryFeed() },
+            write = { withCollectionItems(collectionId, it) },
         )
     }
 

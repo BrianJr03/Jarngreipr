@@ -38,8 +38,8 @@ import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.apps.jarnAppIconSize
 import jr.brian.jarnfe.apps.jarnHiddenAppName
-import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.look.rememberJarnDisplay
+import jr.brian.jarnfe.spotlight.optionsOrSpotlightView
 
 private const val FOLDER_GRID_COLUMNS = 4
 private val FolderCellIconSize = 48.dp
@@ -61,13 +61,14 @@ internal fun CanvasFolderContentsSheet(
     val appFocus = remember { FocusRequester() }
     val focusPackage = folder.apps.firstOrNull { it.packageName == restoreFocusTo }?.packageName
         ?: folder.apps.firstOrNull()?.packageName
+    PublishFolderSpotlight(focusedApp)
     CanvasModalSheet(
         title = folder.name,
         initialFocus = if (focusPackage != null) appFocus else actionFocus,
         onClose = onClose,
         extraBindings = {
             focusedApp?.let { app ->
-                on(JarnAction.Context, R.string.jarnfe_hint_context) { onAppOptions(app) }
+                optionsOrSpotlightView(R.string.jarnfe_hint_context) { onAppOptions(app) }
             }
         },
     ) {

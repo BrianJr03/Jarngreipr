@@ -12,17 +12,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import jr.brian.core.ui.components.JarnButton
+import jr.brian.core.ui.components.JarnButtonVariant
 import jr.brian.core.ui.components.JarnChip
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
@@ -146,4 +155,41 @@ private fun JarnRssTransport(
         JarnChip(stringResource(R.string.jarnfe_rss_player_quieter), track, onClick = { data.stepVolume(-JARN_RSS_VOLUME_STEP) })
         JarnChip(stringResource(R.string.jarnfe_rss_player_louder), track, onClick = { data.stepVolume(JARN_RSS_VOLUME_STEP) })
     }
+}
+
+/** Tracks the reader's Play button, which the captured D-pad reaches with Up from the top. */
+@Stable
+internal class RssPlayButtonFocus(private val focusManager: FocusManager) {
+    val requester = FocusRequester()
+    var focused by mutableStateOf(false)
+
+    fun focus() {
+        runCatching { requester.requestFocus() }
+    }
+
+    fun leave() {
+        focusManager.clearFocus(force = true)
+        focused = false
+    }
+}
+
+@Composable
+internal fun rememberRssPlayButtonFocus(itemKey: String): RssPlayButtonFocus {
+    val focusManager = LocalFocusManager.current
+    val focus = remember(focusManager) { RssPlayButtonFocus(focusManager) }
+    LaunchedEffect(itemKey) { if (focus.focused) focus.leave() }
+    return focus
+}
+
+@Composable
+internal fun RssPlayButton(state: JarnRssListenState, focus: RssPlayButtonFocus, onClick: () -> Unit) {
+    JarnButton(
+        label = stringResource(state.label),
+        onClick = onClick,
+        modifier = Modifier
+            .focusRequester(focus.requester)
+            .onFocusChanged { focus.focused = it.isFocused },
+        variant = JarnButtonVariant.Secondary,
+        icon = painterResource(state.icon),
+    )
 }

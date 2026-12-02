@@ -13,6 +13,11 @@ class JarnScreenDimTest {
     }
 
     @Test
+    fun `Spotlight is never dimmed`() {
+        assertEquals(0f, jarnDimTarget(JarnSwitchCue.Dim, isLit = false, twoScreens = true, spotlight = true))
+    }
+
+    @Test
     fun `other cues never dim`() {
         assertEquals(0f, jarnDimTarget(JarnSwitchCue.Pulse, isLit = false, twoScreens = true))
         assertEquals(0f, jarnDimTarget(JarnSwitchCue.TabMark, isLit = false, twoScreens = true))

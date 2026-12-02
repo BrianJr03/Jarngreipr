@@ -278,6 +278,15 @@ data class JarngreiprConfig(
         // v84: added LibraryFolderConfig.systemId and exclusive, the system a Jarn FE game folder was
         //      set to and whether it is that system's only folder. Import sets them on a folder already
         //      here too. Null on older blobs leaves a folder's system alone.
-        const val CONFIG_VERSION = 84
+        // v85: added JarnDisplayConfig.spotlightVisible, whether Jarn FE's top screen previews the
+        //      app or game focused on the bottom screen (Spotlight). Null on older blobs keeps the
+        //      current value (on for a fresh install). Focus itself is never saved.
+        // v86: added JarnDisplayConfig.spotlightPreview, whether Spotlight plays a game's muted video
+        //      preview ("video") or shows its art only ("art"). Null or unknown on older blobs keeps
+        //      the current value (video for a fresh install).
+        // v87: added JarnDisplayConfig.spotlightArtView, whether Spotlight shows only the art or video
+        //      (no details, no dim) after the player holds Select. Null on older blobs keeps the
+        //      current value (details shown for a fresh install).
+        const val CONFIG_VERSION = 87
     }
 }

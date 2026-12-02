@@ -21,6 +21,8 @@ import jr.brian.jarnfe.library.JarnEsdeRomsNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeImportNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeThemeNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeThemeUpdateCheck
+import jr.brian.jarnfe.settings.JarnWhatsNewOnUpdate
+import jr.brian.jarnfe.settings.JarnWhatsNewOnUpdateHost
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.input.ProvideJarnInput
 import jr.brian.jarnfe.look.JarnSwitchCuePreview
@@ -32,6 +34,7 @@ import jr.brian.jarnfe.settings.switchFocus
 import jr.brian.jarnfe.session.JarnSession
 import jr.brian.jarnfe.session.RememberDeckTab
 import jr.brian.jarnfe.session.SyncTabOrders
+import jr.brian.jarnfe.spotlight.SpotlightBoard
 import jr.brian.jarnfe.stage.StageScreen
 import jr.brian.jarnfe.themekit.LocalThemeSystemArt
 import jr.brian.jarnfe.themes.rememberThemeSystemArt
@@ -64,7 +67,8 @@ internal fun JarnShellRoot(screen: JarnScreen) {
         ) {
             ProvideJarnInput(JarnInput, screen) {
                 val firstRun = rememberJarnFirstRun(state.stageRoute)
-                val dimTarget = jarnDimTarget(switchCue, state.isLit(screen), state.settingsOnDeck)
+                val spotlit = screen == JarnScreen.Stage && SpotlightBoard.showing
+                val dimTarget = jarnDimTarget(switchCue, state.isLit(screen), state.settingsOnDeck, spotlit)
                 val dim = rememberJarnScreenDim(dimTarget)
                 Box(Modifier.fillMaxSize().jarnScreenDim(dim).jarnScreenTag(screen)) {
                     when {
@@ -79,7 +83,9 @@ internal fun JarnShellRoot(screen: JarnScreen) {
                     if (screen == JarnScreen.Stage) JarnEsdeThemeUpdateCheck()
                     if (screen == JarnScreen.Stage) JarnBackShortcutHost()
                     JarnCornerToastHost()
-                    if (screen == JarnScreen.Deck && firstRun?.coversShell(state.stageRoute) != true) {
+                    val shellCovered = firstRun?.coversShell(state.stageRoute) == true
+                    if (screen == JarnScreen.Stage) JarnWhatsNewOnUpdateHost(shellCovered)
+                    if (screen == JarnScreen.Deck && !shellCovered && !JarnWhatsNewOnUpdate.isOpen) {
                         JarnFontPromptHost()
                     }
                 }

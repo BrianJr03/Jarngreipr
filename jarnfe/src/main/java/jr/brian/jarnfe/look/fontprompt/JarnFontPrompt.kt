@@ -31,6 +31,7 @@ import jr.brian.jarnfe.input.JarnLayerMode
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.look.jarnLookStoreOrNull
 import jr.brian.jarnfe.session.JarnSession
+import jr.brian.jarnfe.spotlight.HoldSpotlightCover
 
 /** Hosted on the Deck. Takes control while it shows, and gives it back once answered. */
 @Composable
@@ -38,6 +39,7 @@ internal fun JarnFontPromptHost() {
     val context = LocalContext.current
     val store = remember(context) { context.jarnLookStoreOrNull() } ?: return
     val offer = rememberJarnFontPromptOffer(store) ?: return
+    HoldSpotlightCover()
     val returnTo = remember(offer) { JarnSession.state.activeScreen }
     LaunchedEffect(offer) { JarnSession.update { activate(JarnScreen.Deck) } }
     fun answer(useFonts: Boolean) {

@@ -49,6 +49,7 @@ internal data class ThemeDateValue(val year: Int, val epochMs: Long? = null)
 internal fun resolveThemeText(content: ThemeText, focus: FocusedItem): ThemeTextValue? = when (content) {
     is ThemeText.Static -> content.text.cleaned()?.let(ThemeTextValue::Plain)
     is ThemeText.Game -> focus.game?.let { gameText(content.field, it.title, it.metadata, focus) }
+        ?: focus.app?.takeIf { content.field == GameTextField.Title }?.label.plain()
     is ThemeText.System -> (focus as? FocusedItem.System)?.let { systemText(content.field, it) }
 }
 
@@ -172,7 +173,9 @@ internal fun themeLayerVisible(rule: ThemeVisibleWhen?, focus: FocusedItem, medi
     val game = focus.game
     val mediaOk = rule.hasMedia?.let { kind -> game != null && gameMediaPath(game.id, game.artPath, kind, media) != null }
     val textOk = rule.hasText?.let { field -> resolveThemeText(ThemeText.Game(field), focus) != null }
-    val artOk = rule.hasSystemArt?.let { kind -> resolveThemePicture(ThemePicture.SystemArt(kind), focus, media, null) != null }
+    val artOk = rule.hasSystemArt?.let { kind ->
+        appHasSystemArt(kind, focus) || resolveThemePicture(ThemePicture.SystemArt(kind), focus, media, null) != null
+    }
     val dateOk = rule.hasDate?.let { field -> resolveThemeDate(field, focus) != null }
     val checks = listOfNotNull(mediaOk, textOk, artOk, dateOk)
     val present = checks.all { it }

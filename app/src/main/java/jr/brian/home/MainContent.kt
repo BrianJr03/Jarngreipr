@@ -219,6 +219,8 @@ fun MainContent(
     LaunchedEffect(shouldShowWhatsNew, meetJarn.isOpen) {
         if (shouldShowWhatsNew && !meetJarn.isOpen) {
             whatsNewDialogState.show()
+        } else if (!shouldShowWhatsNew && whatsNewDialogState.isVisible) {
+            whatsNewDialogState.dismiss()
         }
     }
 

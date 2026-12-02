@@ -5,7 +5,10 @@ import jr.brian.frontend.library.collections.BackedUpCollectionMember
 import jr.brian.frontend.library.favorites.BackedUpFavorite
 import kotlinx.serialization.Serializable
 
-/** A game by system and ROM path, so it matches after a rescan under a different ROM folder. */
+/**
+ * A game by system and ROM path, so it matches after a rescan under a different ROM folder. A
+ * collection's installed app uses the same shape, with system `@app` and its package name as the path.
+ */
 @Serializable
 data class JarnGameKeyConfig(
     val systemId: String = "",

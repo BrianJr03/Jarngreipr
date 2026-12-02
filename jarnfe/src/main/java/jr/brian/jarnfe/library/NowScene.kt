@@ -70,7 +70,7 @@ internal fun NowScene(
 private fun BoxScope.NowSceneArt(selection: LibrarySelection, systemNow: JarnSystemNow?, backdrop: NowVideoBackdrop) {
     val showsBackground = rememberJarnDisplay().systemBackgroundVisible
     val target = when (selection) {
-        LibrarySelection.None, is LibrarySelection.Collection -> emptyList()
+        LibrarySelection.None, is LibrarySelection.Collection, is LibrarySelection.App -> emptyList()
         is LibrarySelection.System -> if (showsBackground) nowSystemPaths(selection.system.withThemeArt(), systemNow) else emptyList()
         is LibrarySelection.Game -> nowGamePaths(selection.game, rememberNowSceneArt(selection.game))
     }
@@ -87,7 +87,7 @@ private fun BoxScope.NowSceneArt(selection: LibrarySelection, systemNow: JarnSys
 
 /** The cover wall stands in for system art, so hiding the system background hides it on a system too. */
 internal fun nowShowsWall(selection: LibrarySelection, showsSystemBackground: Boolean): Boolean = when (selection) {
-    LibrarySelection.None, is LibrarySelection.Collection -> false
+    LibrarySelection.None, is LibrarySelection.Collection, is LibrarySelection.App -> false
     is LibrarySelection.System -> showsSystemBackground
     is LibrarySelection.Game -> true
 }
@@ -134,7 +134,7 @@ private fun rememberNowSceneArt(game: JarnLibraryGame): NowSceneGameArt? {
 }
 
 @Composable
-private fun BoxScope.NowBottomShade() {
+internal fun BoxScope.NowBottomShade() {
     val base = JarnTheme.colors.bg
     val shade = remember(base) {
         Brush.verticalGradient(

@@ -4,27 +4,66 @@ import jr.brian.frontend.library.collections.CollectionNameResult
 import jr.brian.frontend.library.collections.collectionNameProblem
 import jr.brian.frontend.library.collections.collectionOrderMoved
 import jr.brian.frontend.library.db.CollectionEntity
+import jr.brian.jarnfe.dock.JarnDockApp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-/** In-memory collections with the real name rules. [games] is the library the members are looked up in. */
+/**
+ * In-memory collections with the real name rules. [games] is the library the members are looked up
+ * in, and [apps] the installed apps the user hasn't hidden.
+ */
 class FakeJarnCollectionSource(
     private val games: List<JarnLibraryGame> = emptyList(),
+    private val apps: List<JarnDockApp> = emptyList(),
 ) : JarnCollectionSource {
     private val names = MutableStateFlow<List<CollectionEntity>>(emptyList())
     private val members = MutableStateFlow<Map<Long, Set<String>>>(emptyMap())
+    private val appMembers = MutableStateFlow<Map<Long, Set<String>>>(emptyMap())
     private val images = MutableStateFlow<Map<Long, String>>(emptyMap())
     private var nextId = 1L
 
     override fun observeCollections(): Flow<JarnLibraryFeed<JarnCollection>> =
-        combine(names, members, images) { list, byId, imageById ->
+        combine(names, members, appMembers, images) { list, byId, appsById, imageById ->
             val present = games.mapTo(HashSet()) { it.id }
+            val installed = apps.mapTo(HashSet()) { it.packageName }
             JarnLibraryFeed.ready(
-                list.map { JarnCollection(it.id, it.name, byId[it.id].orEmpty().count(present::contains), imageById[it.id]) },
+                list.map {
+                    val count = byId[it.id].orEmpty().count(present::contains) +
+                        appsById[it.id].orEmpty().count(installed::contains)
+                    JarnCollection(it.id, it.name, count, imageById[it.id])
+                },
             )
         }
+
+    override fun observeCollectionItems(collectionId: Long): Flow<JarnLibraryFeed<JarnCollectionItem>> =
+        combine(members, appMembers) { byId, appsById ->
+            val ids = byId[collectionId].orEmpty()
+            val packages = appsById[collectionId].orEmpty()
+            JarnLibraryFeed.ready(
+                jarnCollectionItems(
+                    games.filter { it.id in ids }.sortedBy { it.title.lowercase() },
+                    apps.filter { it.packageName in packages },
+                ),
+            )
+        }
+
+    override fun observeAppCollections(packageName: String): Flow<Set<Long>> =
+        appMembers.map { byId -> byId.filterValues { packageName in it }.keys }
+
+    override suspend fun addAppToCollection(collectionId: Long, packageName: String): Boolean {
+        if (names.value.none { it.id == collectionId }) return false
+        appMembers.value += collectionId to (appMembers.value[collectionId].orEmpty() + packageName)
+        return true
+    }
+
+    override suspend fun removeAppFromCollection(collectionId: Long, packageName: String): Boolean {
+        val current = appMembers.value[collectionId].orEmpty()
+        if (packageName !in current) return false
+        appMembers.value += collectionId to (current - packageName)
+        return true
+    }
 
     override fun observeCollectionGames(collectionId: Long): Flow<JarnLibraryFeed<JarnLibraryGame>> =
         members.map { byId ->
@@ -55,6 +94,7 @@ class FakeJarnCollectionSource(
         if (names.value.none { it.id == collectionId }) return false
         names.value = names.value.filterNot { it.id == collectionId }
         members.value -= collectionId
+        appMembers.value -= collectionId
         images.value -= collectionId
         return true
     }

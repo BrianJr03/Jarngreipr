@@ -4,7 +4,7 @@
     <string name="jarnfe_collections_empty_title">No collections yet</string>
     <string name="jarnfe_collections_empty_message">Press Select on a game, then choose Collections to make one.</string>
     <string name="jarnfe_collection_empty_title">Nothing in this collection</string>
-    <string name="jarnfe_collection_empty_message">Press Select on a game and add it from Collections.</string>
+    <string name="jarnfe_collection_empty_message">Press Select on a game or an app and add it to a collection.</string>
     <string name="jarnfe_game_collections_supporting">A adds or removes this game. A game can be in many collections.</string>
     <string name="jarnfe_collection_new">New collection…</string>
     <string name="jarnfe_collection_name_label">Collection name</string>
@@ -21,5 +21,8 @@
     <string name="jarnfe_collection_move_later">Move later</string>
     <string name="jarnfe_collection_delete">Delete</string>
     <string name="jarnfe_collection_delete_title">Delete %1$s?</string>
-    <string name="jarnfe_collection_delete_message">The games stay in your library.</string>
+    <string name="jarnfe_collection_delete_message">The games and apps in it stay on your device.</string>
+    <string name="jarnfe_app_add_to_collection">Add to collection</string>
+    <string name="jarnfe_app_collections_supporting">A adds or removes this app. An app can be in many collections.</string>
+    <string name="jarnfe_collection_remove_item">Remove from collection</string>
 </resources>

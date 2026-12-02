@@ -371,6 +371,7 @@ private fun CanvasPageSurface(
     }
     val focusedTile = page?.layout?.items?.firstOrNull { it.id == lastFocused }
     PublishCanvasStageStatus(editor, page, pageCount, lastFocused, isActive)
+    PublishCanvasSpotlight(page, focusedTile.takeIf { boardHasFocus })
     val restoreUndo: () -> Unit = {
         val restored = undo.undo(page?.layout?.activeArrangement.orEmpty()) { moved, undone ->
             if (undone) {

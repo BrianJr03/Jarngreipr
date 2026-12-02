@@ -11,6 +11,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import jr.brian.home.R
 import jr.brian.home.data.AppVisibilityManager
 import jr.brian.home.data.DockManager
+import jr.brian.home.data.WhatsNewManager
+import jr.brian.home.data.preview.detectInstallKind
 import jr.brian.home.util.PatchNotesUtil
 import jr.brian.jarnfe.settings.JarnLauncherPrefs
 import jr.brian.jarnfe.settings.JarnLauncherSettings
@@ -28,6 +30,7 @@ class AppJarnLauncherSettings @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val visibility: AppVisibilityManager,
     private val dock: DockManager,
+    private val whatsNewManager: WhatsNewManager,
 ) : JarnLauncherSettings {
     override val prefs: Flow<JarnLauncherPrefs> = combine(
         snapshotFlow { visibility.appLabelFontSize },
@@ -62,11 +65,16 @@ class AppJarnLauncherSettings @Inject constructor(
 
     override suspend fun whatsNew(): String = PatchNotesUtil.fetchPatchNotesWithFallback(
         context = context,
-        currentVersionName = context.packageManager
-            .getPackageInfo(context.packageName, 0)
-            .versionName
-            .orEmpty(),
+        currentVersionName = versionName(),
     )
+
+    override fun whatsNewDue(): Boolean =
+        whatsNewManager.isDueInJarn(versionName(), context.detectInstallKind())
+
+    override fun markWhatsNewSeen() = whatsNewManager.markWhatsNewAsSeen(versionName())
+
+    private fun versionName(): String =
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
     override fun openSupportLink(host: Activity, link: JarnSupportLink): Boolean = try {
         host.startActivity(
