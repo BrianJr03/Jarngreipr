@@ -159,6 +159,5 @@ private fun BoxScope.SpotlightItemForeground(
 
 @Composable
 private fun BoxScope.SpotlightItemArtChrome(item: SpotlightItem) {
-    if (item !is SpotlightItem.Game) return
-    SpotlightArtChrome(item.title, spotlightHints(item, artView = true))
+    spotlightArtBand(item)?.let { SpotlightArtChrome(it) }
 }

@@ -2,7 +2,12 @@ package jr.brian.jarnfe.spotlight
 
 import android.app.Application
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import jr.brian.core.ui.components.JarnKey
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
@@ -16,6 +21,7 @@ import jr.brian.jarnfe.input.ProvideJarnInput
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -178,6 +184,30 @@ class SpotlightViewInputTest {
         assertEquals(listOf(JarnInputHint(JarnKey.A, R.string.jarnfe_hint_open)), spotlightHints(app, artView = false))
         assertEquals(listOf(JarnInputHint(JarnKey.A, R.string.jarnfe_hint_open)), spotlightHints(app, artView = true))
         assertTrue(spotlightHints(SpotlightItem.None, artView = true).isEmpty())
+    }
+
+    @Test
+    fun `the art view band carries the game's name before its hints, and apps have no band`() {
+        val game = SpotlightItem.Game("k", "Super Metroid", "snes", "/roms/metroid.sfc")
+        assertEquals(
+            SpotlightArtBand(
+                "Super Metroid",
+                listOf(
+                    JarnInputHint(JarnKey.A, R.string.jarnfe_hint_play),
+                    JarnInputHint(JarnKey.Select, R.string.jarnfe_spotlight_hint_hold_show_details),
+                ),
+            ),
+            spotlightArtBand(game),
+        )
+        assertNull(spotlightArtBand(SpotlightItem.App("com.example", "Example")))
+        assertNull(spotlightArtBand(SpotlightItem.None))
+    }
+
+    @Test
+    fun `the art view band keeps its adb tag with the game's name`() {
+        val band = spotlightArtBand(SpotlightItem.Game("k", "Super Metroid", "snes", "/roms/metroid.sfc"))!!
+        rule.setContent { JarnTheme { Box(Modifier.fillMaxSize()) { SpotlightArtChrome(band) } } }
+        rule.onNodeWithTag(SPOTLIGHT_ART_HINTS_TAG).assertContentDescriptionEquals("Super Metroid")
     }
 
     private fun holdHint(label: Int) = JarnInputHint(JarnKey.Select, label)

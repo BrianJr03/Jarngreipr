@@ -115,10 +115,9 @@ private fun ColumnScope.SpotlightMeta(meta: List<String>) {
     }
 }
 
-/** Art view: no details and no dim, only a slim shade along the bottom holding the hints. */
+/** Art view: no details and no dim, only a slim shade along the bottom with the title and hints. */
 @Composable
-internal fun BoxScope.SpotlightArtChrome(title: String, hints: List<JarnInputHint>) {
-    val margin = JarnTheme.space.stageMargin
+internal fun BoxScope.SpotlightArtChrome(band: SpotlightArtBand) {
     Box(
         Modifier
             .align(Alignment.BottomStart)
@@ -126,16 +125,26 @@ internal fun BoxScope.SpotlightArtChrome(title: String, hints: List<JarnInputHin
             .height(ArtShadeHeight),
     ) {
         JarnScrim(JarnScrimEdge.Bottom, Modifier.matchParentSize())
-        SpotlightHintRow(
-            hints = hints,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = margin, bottom = margin)
-                .clearAndSetSemantics {
-                    contentDescription = title
-                    testTag = SPOTLIGHT_ART_HINTS_TAG
-                },
-        )
+        SpotlightArtBandRow(band, Modifier.align(Alignment.BottomStart))
+    }
+}
+
+@Composable
+private fun SpotlightArtBandRow(band: SpotlightArtBand, modifier: Modifier) {
+    val margin = JarnTheme.space.stageMargin
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = margin, end = margin, bottom = margin)
+            .clearAndSetSemantics {
+                contentDescription = band.title
+                testTag = SPOTLIGHT_ART_HINTS_TAG
+            },
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        JarnText(band.title, JarnTheme.type.body, JarnTheme.colors.textHigh, Modifier.weight(1f), maxLines = 1)
+        SpotlightHintRow(band.hints)
     }
 }
 

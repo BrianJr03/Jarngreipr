@@ -42,6 +42,13 @@ internal fun spotlightConfirmLabel(item: SpotlightItem): Int? = when (item) {
     SpotlightItem.None -> null
 }
 
+/** What the art view's bottom band shows: the game's name, then its hints. */
+internal data class SpotlightArtBand(val title: String, val hints: List<JarnInputHint>)
+
+/** Only games have an art view, so anything else has no band. */
+internal fun spotlightArtBand(item: SpotlightItem): SpotlightArtBand? =
+    (item as? SpotlightItem.Game)?.let { SpotlightArtBand(it.title, spotlightHints(it, artView = true)) }
+
 /** The hints Spotlight draws itself: what A does, then, for a game, what holding Select does. */
 internal fun spotlightHints(item: SpotlightItem, artView: Boolean): List<JarnInputHint> {
     val confirm = JarnInputHint(JarnKey.A, spotlightConfirmLabel(item) ?: return emptyList())
