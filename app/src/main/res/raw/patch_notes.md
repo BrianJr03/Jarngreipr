@@ -20,5 +20,12 @@ Jarn Updates
 **What's New**
 - Jarn now shows What's New by itself the first time you open a new version
 - Test builds now show their own notes in What's New
+- What's New now has a close button and a solid background
+
+**Spotlight**
+- When the bottom screen has the controller, the top screen shows what you're on in Canvas, the Apps tab or a folder
+- Games show their art or a muted video, apps show their icon and name
+- Hold Select on a game to hide the details and see just the art
+- Turn Spotlight off, or pick video or art only, in Settings
 
 4.5.0-rc
