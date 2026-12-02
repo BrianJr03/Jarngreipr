@@ -118,6 +118,8 @@ data class JarnDisplayPrefs(
     val systemFocusBorderOff: Set<String> = emptySet(),
     /** Layout ids whose game covers and rows draw no focus border. Empty keeps the border everywhere. */
     val gameFocusBorderOff: Set<String> = emptySet(),
+    /** The top screen previews the bottom screen's focused app or game while the bottom one has input. */
+    val spotlightVisible: Boolean = true,
 ) {
     fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
 

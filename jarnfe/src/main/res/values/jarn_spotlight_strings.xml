@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_spotlight_app">App</string>
+    <string name="jarnfe_settings_spotlight_title">Spotlight</string>
+    <string name="jarnfe_settings_spotlight_show">Show Spotlight</string>
+    <string name="jarnfe_settings_spotlight_show_hint">While you use the bottom screen, the top screen previews the focused app or game.</string>
+</resources>

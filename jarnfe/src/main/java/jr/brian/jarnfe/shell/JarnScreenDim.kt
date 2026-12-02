@@ -24,9 +24,9 @@ internal const val DIM_LIFT_MILLIS = 240
 private const val DIM_SETTLE_MILLIS = 320
 private const val DIM_DIRECTION_GAP_MILLIS = 170L
 
-/** 1 rests dimmed. Needs a real second window, so a lone Stage never dims. */
-internal fun jarnDimTarget(cue: JarnSwitchCue, isLit: Boolean, twoScreens: Boolean): Float =
-    if (cue == JarnSwitchCue.Dim && twoScreens && !isLit) 1f else 0f
+/** 1 rests dimmed. Needs a real second window, so a lone Stage never dims. Spotlight is never dimmed. */
+internal fun jarnDimTarget(cue: JarnSwitchCue, isLit: Boolean, twoScreens: Boolean, spotlight: Boolean = false): Float =
+    if (cue == JarnSwitchCue.Dim && twoScreens && !isLit && !spotlight) 1f else 0f
 
 /** A tab mark would never move with no other screen to hand control to. */
 internal fun jarnShownCue(cue: JarnSwitchCue, twoScreens: Boolean): JarnSwitchCue =

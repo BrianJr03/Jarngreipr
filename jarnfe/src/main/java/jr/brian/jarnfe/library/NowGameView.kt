@@ -244,7 +244,7 @@ private data class NowResumeLook(val isResume: Boolean = false, val status: Jarn
 
 @Composable
 /** [style] follows the theme only on the Continue playing card; other game names stay on Jarn type. */
-private fun NowTitleArt(title: String, style: TextStyle, art: NowGameArt, height: Dp, modifier: Modifier = Modifier) {
+internal fun NowTitleArt(title: String, style: TextStyle, art: NowGameArt, height: Dp, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(height)) {
         val marquee = art.marqueePath
         when {

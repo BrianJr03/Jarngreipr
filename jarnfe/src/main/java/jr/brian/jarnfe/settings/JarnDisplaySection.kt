@@ -37,6 +37,7 @@ internal fun JarnDisplaySection() {
     FeedbackGroup(store, display)
     if (JarnSession.state.deckDisplayAvailable) {
         TwoScreensGroup(store, display)
+        SpotlightSettingsGroup(store, display)
         PlayingScreenGroup(store, display)
     }
 }

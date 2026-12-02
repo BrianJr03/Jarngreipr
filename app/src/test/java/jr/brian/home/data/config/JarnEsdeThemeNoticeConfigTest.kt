@@ -65,7 +65,7 @@ class JarnEsdeThemeNoticeConfigTest {
 
     @Test
     fun `schema version covers the ES-DE theme notice`() {
-        assertEquals(84, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(85, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

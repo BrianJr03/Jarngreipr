@@ -47,6 +47,7 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     continuePlaying = continuePlaying.id,
     systemFocusBorderOff = systemFocusBorderOff.sorted(),
     gameFocusBorderOff = gameFocusBorderOff.sorted(),
+    spotlightVisible = spotlightVisible,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -84,4 +85,5 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     continuePlaying = JarnContinuePlaying.fromId(continuePlaying) ?: current.continuePlaying,
     systemFocusBorderOff = systemFocusBorderOff?.toSet() ?: current.systemFocusBorderOff,
     gameFocusBorderOff = gameFocusBorderOff?.toSet() ?: current.gameFocusBorderOff,
+    spotlightVisible = spotlightVisible ?: current.spotlightVisible,
 )

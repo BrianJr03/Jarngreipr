@@ -80,6 +80,9 @@ data class JarnMotion(
     val screen = if (reduced) ReducedFade else JarnMotionToken(320, JarnEasingEmphasized)
     val art = if (reduced) ReducedFade else JarnMotionToken(400, LinearEasing)
 
+    /** Spotlight's foreground crossfading between the items focused on the other screen. */
+    val spotlight = if (reduced) ReducedFade else JarnMotionToken(280, JarnEasingStandard)
+
     /** A game preview fading in over its art once its first frame is drawn. */
     val videoReveal = if (reduced) ReducedFade else JarnMotionToken(400, LinearEasing)
 

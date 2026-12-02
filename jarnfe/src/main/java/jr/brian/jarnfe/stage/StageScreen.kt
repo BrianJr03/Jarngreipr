@@ -90,6 +90,7 @@ import jr.brian.jarnfe.shell.JarnWordmark
 import jr.brian.jarnfe.shell.deckPanelBindings
 import jr.brian.jarnfe.shell.stageBindings
 import jr.brian.jarnfe.splash.JarnSplash
+import jr.brian.jarnfe.spotlight.SpotlightLayer
 import jr.brian.jarnfe.transition.JarnDepthAnchors
 import jr.brian.jarnfe.transition.JarnDepthPush
 import jr.brian.jarnfe.transition.JarnHeaderSwap
@@ -141,6 +142,7 @@ internal fun StageScreen(state: JarnSessionState) {
                     JarnRssStageHost(state)
                 }
             }
+            SpotlightLayer(state)
             CanvasStagePreview(state)
             CanvasTourStagePreview(state)
             SingleScreenDeckPanel(state)

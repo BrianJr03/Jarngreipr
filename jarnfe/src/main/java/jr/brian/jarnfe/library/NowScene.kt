@@ -134,7 +134,7 @@ private fun rememberNowSceneArt(game: JarnLibraryGame): NowSceneGameArt? {
 }
 
 @Composable
-private fun BoxScope.NowBottomShade() {
+internal fun BoxScope.NowBottomShade() {
     val base = JarnTheme.colors.bg
     val shade = remember(base) {
         Brush.verticalGradient(
