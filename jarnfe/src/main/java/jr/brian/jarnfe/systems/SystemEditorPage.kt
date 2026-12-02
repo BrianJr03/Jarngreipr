@@ -1,7 +1,6 @@
 package jr.brian.jarnfe.systems
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -10,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,7 +30,6 @@ import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.input.JarnLayerMode
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.shell.JarnNotices
-import kotlinx.coroutines.launch
 
 private const val HUE_MAX = 360f
 private const val HUE_STEPS = 72
@@ -224,86 +221,6 @@ private fun ColorPercentRow(@StringRes labelRes: Int, value: Float, steps: Int, 
         onValueChange = onChange,
         steps = steps,
     )
-}
-
-@Composable
-private fun StorageRows(system: JarnManagedSystem, manager: JarnSystemManager, first: Modifier) {
-    val scope = rememberCoroutineScope()
-    var status by remember(system.id) { mutableStateOf<FolderStatus>(FolderStatus.Idle) }
-    var confirmClear by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            status = FolderStatus.Checking
-            scope.launch { status = saveSystemFolder(manager, system.id, uri) }
-        }
-    }
-    JarnNavigateRow(
-        label = stringResource(R.string.jarnfe_systems_folder),
-        supporting = folderSupportingText(system, status),
-        onClick = {
-            runCatching { picker.launch(null) }
-                .onFailure { JarnNotices.show(R.string.jarnfe_launch_folder_unavailable) }
-        },
-        modifier = first,
-        enabled = !system.folderIsAdded,
-        focusableWhenDisabled = true,
-    )
-    if (system.folderPath != null && !system.folderIsAdded) {
-        JarnNavigateRow(
-            label = stringResource(R.string.jarnfe_systems_clear_folder),
-            onClick = { confirmClear = true },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-    if (confirmClear) {
-        SystemConfirmDialog(
-            title = stringResource(R.string.jarnfe_systems_clear_folder),
-            message = stringResource(R.string.jarnfe_systems_clear_folder_message),
-            confirmLabel = stringResource(R.string.jarnfe_systems_clear),
-            onConfirm = {
-                manager.clearFolder(system.id)
-                status = FolderStatus.Idle
-                confirmClear = false
-            },
-            onDismiss = { confirmClear = false },
-        )
-    }
-}
-
-private sealed interface FolderStatus {
-    data object Idle : FolderStatus
-    data object Checking : FolderStatus
-    data object Failed : FolderStatus
-    data class Checked(val result: JarnFolderCheck) : FolderStatus
-}
-
-private suspend fun saveSystemFolder(
-    manager: JarnSystemManager,
-    systemId: String,
-    uri: Uri,
-): FolderStatus {
-    if (!manager.setFolder(systemId, uri)) return FolderStatus.Failed
-    return FolderStatus.Checked(manager.checkFolder(systemId, uri))
-}
-
-@Composable
-private fun folderSupportingText(system: JarnManagedSystem, status: FolderStatus): String {
-    val path = system.folderPath ?: stringResource(R.string.jarnfe_systems_folder_none)
-    val detail = when (status) {
-        FolderStatus.Idle -> if (system.folderIsAdded) stringResource(R.string.jarnfe_systems_folder_added) else null
-        FolderStatus.Checking -> stringResource(R.string.jarnfe_systems_folder_checking)
-        FolderStatus.Failed -> stringResource(R.string.jarnfe_systems_folder_failed)
-        is FolderStatus.Checked -> folderCheckText(status.result)
-    }
-    return listOfNotNull(path, detail).joinToString("\n")
-}
-
-@Composable
-internal fun folderCheckText(result: JarnFolderCheck): String = when (result) {
-    is JarnFolderCheck.Found ->
-        pluralStringResource(R.plurals.jarnfe_systems_folder_found, result.gameCount, result.gameCount)
-    JarnFolderCheck.NoGames -> stringResource(R.string.jarnfe_systems_folder_no_games)
-    JarnFolderCheck.AccessLost -> stringResource(R.string.jarnfe_systems_folder_access_lost)
 }
 
 @Composable

@@ -4,6 +4,8 @@ import android.util.Log
 import jr.brian.core.model.ApplicationScope
 import jr.brian.frontend.library.LibraryRepository
 import jr.brian.frontend.library.db.SourceDao
+import jr.brian.frontend.library.mappedSystemId
+import jr.brian.frontend.library.systems.SystemCatalog
 import jr.brian.frontend.library.migrate.EsdeLegacyPrefs
 import jr.brian.home.esde.data.ESDEPreferencesManager
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +45,7 @@ class SourcesSyncService @Inject constructor(
     private val sourceDao: SourceDao,
     private val repository: LibraryRepository,
     private val duplicateCleanup: LibraryDuplicateCleanup,
+    private val catalog: SystemCatalog,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
 
@@ -72,9 +75,7 @@ class SourcesSyncService @Inject constructor(
     private suspend fun reconcile(desired: Set<String>, snapshot: jr.brian.home.esde.model.ESDEPrefsState) {
         reconcileLock.withLock {
             val existing = sourceDao.getAll().map { it.treeUri }.toSet()
-            val missing = desired - existing
-            if (missing.isEmpty()) return
-            for (treeUri in missing) {
+            for (treeUri in desired - existing) {
                 val display = displayFor(treeUri, snapshot) ?: treeUri
                 repository.addSource(
                     treeUri = treeUri,
@@ -82,6 +83,20 @@ class SourcesSyncService @Inject constructor(
                     volumeId = volumeIdFor(treeUri),
                 )
             }
+            assignMappedSystems(snapshot)
+        }
+    }
+
+    /**
+     * A folder added for one system scans as that system, whatever its name.
+     * Also fills in folders added before sources stored their system.
+     */
+    private suspend fun assignMappedSystems(snapshot: jr.brian.home.esde.model.ESDEPrefsState) {
+        val sources = sourceDao.getAll().associateBy { it.treeUri }
+        for (mapping in snapshot.systemFolderMappings) {
+            val source = sources[mapping.treeUri]?.takeIf { it.systemId == null } ?: continue
+            val systemId = mappedSystemId(mapping.systemName, catalog) ?: continue
+            sourceDao.setSystem(listOf(source.id), systemId, exclusive = false)
         }
     }
 

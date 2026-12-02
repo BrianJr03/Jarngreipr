@@ -49,9 +49,13 @@ private fun Map<String, String>.knownArtChoices(): Map<String, ArtChoice> =
 data class LibraryFolderConfig(
     val treeUri: String = "",
     val displayPath: String = "",
-    val volumeId: String? = null
+    val volumeId: String? = null,
+    val systemId: String? = null,
+    val exclusive: Boolean? = null
 )
 
-internal fun BackedUpFolder.toConfig() = LibraryFolderConfig(treeUri, displayPath, volumeId)
+internal fun BackedUpFolder.toConfig() =
+    LibraryFolderConfig(treeUri, displayPath, volumeId, systemId, exclusive.takeIf { systemId != null })
 
-internal fun LibraryFolderConfig.toBackedUpFolder() = BackedUpFolder(treeUri, displayPath, volumeId)
+internal fun LibraryFolderConfig.toBackedUpFolder() =
+    BackedUpFolder(treeUri, displayPath, volumeId, systemId?.takeIf { it.isNotBlank() }, exclusive)

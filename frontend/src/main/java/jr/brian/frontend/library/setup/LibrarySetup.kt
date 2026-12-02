@@ -11,6 +11,9 @@ import jr.brian.core.model.ApplicationScope
 import jr.brian.frontend.library.LibraryRepository
 import jr.brian.frontend.library.LibraryState
 import jr.brian.frontend.library.SourceScanTarget
+import jr.brian.frontend.library.isRenamedSystemFolder
+import jr.brian.frontend.library.onlyFolderExclusions
+import jr.brian.frontend.library.sourcesAt
 import jr.brian.frontend.library.db.GameDao
 import jr.brian.frontend.library.db.SourceDao
 import jr.brian.frontend.library.db.SourceEntity
@@ -62,6 +65,14 @@ sealed interface FolderSaveResult {
  */
 fun interface LibraryFolderForgetter {
     fun forget(treeUris: Set<String>, location: String?)
+}
+
+sealed interface OnlyFolderResult {
+    data object Saved : OnlyFolderResult
+
+    /** The folder already holds other systems' games, so it can't be one system's folder. */
+    data object HoldsOtherSystems : OnlyFolderResult
+    data object Failed : OnlyFolderResult
 }
 
 sealed interface FolderRemoveResult {
@@ -193,18 +204,67 @@ class LibrarySetup @Inject constructor(
         val match = detectSystems(folderName(treeUri), childFolders(treeUri), catalog)
         if (match.systemIds.isEmpty()) return@withContext FolderSaveResult.NoSystemsFound
         if (isAlreadyConnected(treeUri)) return@withContext FolderSaveResult.AlreadyConnected
-        val granted = runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-        }.isSuccess
-        if (!granted) return@withContext FolderSaveResult.Failed
+        if (!takeReadGrant(uri)) return@withContext FolderSaveResult.Failed
         val sourceId = repository.addSource(treeUri, documentId, documentId.substringBefore(':'))
         sourceDao.setGranted(sourceId, true)
         attempted.update { it - treeUri }
         recheck()
         FolderSaveResult.Found(match.systemIds.size)
+    }
+
+    /**
+     * Makes [uri] the only folder [systemId]'s games come from. It scans as that
+     * system whatever its name, and the system's games from every other folder
+     * leave the library now. A folder that was the only one before stays as a
+     * plain folder. Never cancelled halfway.
+     */
+    suspend fun setOnlyFolder(uri: Uri, systemId: String): OnlyFolderResult =
+        withContext(Dispatchers.IO + NonCancellable) {
+            val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+            if (documentId == null || catalog.findById(systemId) == null) return@withContext OnlyFolderResult.Failed
+            val treeUri = uri.toString()
+            val sameFolder = { all: List<SourceEntity> ->
+                sourceLocation(treeUri)?.let { sourcesAt(it, all) } ?: all.filter { it.treeUri == treeUri }
+            }
+            val counts = gameDao.getSourceCounts()
+            val ids = sameFolder(sourceDao.getAll()).mapTo(HashSet()) { it.id }
+            if (counts.any { it.sourceId in ids && !it.systemId.equals(systemId, ignoreCase = true) }) {
+                return@withContext OnlyFolderResult.HoldsOtherSystems
+            }
+            if (!takeReadGrant(uri)) return@withContext OnlyFolderResult.Failed
+            repository.addSource(treeUri, documentId, documentId.substringBefore(':'))
+            val folder = sameFolder(sourceDao.getAll())
+            sourceDao.clearExclusive(systemId)
+            sourceDao.setSystem(folder.map { it.id }, systemId, exclusive = true)
+            folder.filter { it.treeUri == treeUri }.forEach { sourceDao.setGranted(it.id, true) }
+            repository.dropGamesOutsideOnlyFolders()
+            attempted.update { it - folder.mapTo(HashSet()) { source -> source.treeUri } }
+            recheck()
+            scanWhenIdle(folder.mapTo(HashSet()) { it.id })
+            OnlyFolderResult.Saved
+        }
+
+    /** Turns "only this folder" off. The folder stays; other folders' games return on the next refresh. */
+    suspend fun clearOnlyFolder(systemId: String) = withContext(Dispatchers.IO + NonCancellable) {
+        sourceDao.clearExclusive(systemId)
+        recheck()
+    }
+
+    private fun takeReadGrant(uri: Uri): Boolean = runCatching {
+        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }.isSuccess
+
+    /** Scans [sourceIds] once no other scan runs, so a newly set folder lists its games. */
+    private fun scanWhenIdle(sourceIds: Set<Long>) {
+        scope.launch {
+            repeat(REFRESH_ATTEMPTS) {
+                repository.state.first { it !is LibraryState.Scanning }
+                val plans = refreshPlans().filter { it.source.id in sourceIds }
+                if (plans.isEmpty()) return@launch
+                preparer.prepare()
+                if (repository.scanSources(plans)) return@launch
+            }
+        }
     }
 
     /**
@@ -295,24 +355,33 @@ class LibrarySetup @Inject constructor(
         }
     }
 
-    /** Skips systems a folder inside this one already holds, so no game appears twice. */
+    /**
+     * Skips systems a folder inside this one already holds, so no game appears
+     * twice, and systems whose only folder is elsewhere. A folder set to a
+     * system scans as that system, whatever its name.
+     */
     private fun planScan(
         source: SourceEntity,
         sources: List<SourceEntity>,
         counts: List<SourceGameCount>,
     ): SourceScanTarget {
-        val match = detectSystems(folderName(source.treeUri), childFolders(source.treeUri), catalog)
+        val systemFolder = source.systemId?.let(catalog::findById)
+            ?: detectSystems(folderName(source.treeUri), childFolders(source.treeUri), catalog).singleSystem
         val location = sourceLocation(source.treeUri)
         val insideIds = sources.filter { other ->
             val otherLocation = sourceLocation(other.treeUri)
             other.id != source.id && location != null && otherLocation != null &&
-                locationContains(location, otherLocation)
+                locationContains(location, otherLocation) && !other.isRenamedSystemFolder(catalog)
         }.mapTo(HashSet()) { it.id }
+        val heldInside = if (source.systemId != null) {
+            emptySet()
+        } else {
+            counts.filter { it.sourceId in insideIds }.mapTo(HashSet()) { it.systemId }
+        }
         return SourceScanTarget(
             source = source,
-            systemFolder = match.singleSystem,
-            excludedSystems = counts.filter { it.sourceId in insideIds }
-                .mapTo(HashSet()) { it.systemId },
+            systemFolder = systemFolder,
+            excludedSystems = heldInside + onlyFolderExclusions(source, sources),
         )
     }
 

@@ -29,6 +29,10 @@ import androidx.room.PrimaryKey
  *   sources whose grant was revoked.
  * @property lastScannedAt epoch millis of the most recent successful
  *   full scan. 0 means never scanned.
+ * @property systemId set when the user said which system this folder is.
+ *   The folder then scans as that system, whatever its name.
+ * @property exclusive with [systemId]: this is the only folder that system's
+ *   games come from. Every other source skips the system.
  */
 @Entity(
     tableName = "sources",
@@ -41,4 +45,6 @@ data class SourceEntity(
     val volumeId: String? = null,
     val hasPersistedGrant: Boolean = true,
     val lastScannedAt: Long = 0L,
+    val systemId: String? = null,
+    @ColumnInfo(defaultValue = "0") val exclusive: Boolean = false,
 )

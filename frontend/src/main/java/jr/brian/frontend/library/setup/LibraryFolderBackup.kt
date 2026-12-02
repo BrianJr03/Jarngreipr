@@ -17,18 +17,24 @@ private const val TAG = "LibraryFolderBackup"
 private const val CONTENT_PREFIX = "content://"
 private const val PARENT_SEGMENT = ".."
 
-/** A game folder as stored in a settings backup. Access grants are never included. */
+/**
+ * A game folder as stored in a settings backup. Access grants are never included.
+ * [systemId] and [exclusive] are null in backups made before folders kept a system.
+ */
 data class BackedUpFolder(
     val treeUri: String,
     val displayPath: String,
     val volumeId: String? = null,
+    val systemId: String? = null,
+    val exclusive: Boolean? = null,
 )
 
 /**
- * Saves and restores game folders. Restore only inserts missing rows, so
- * existing games and favorites are untouched, and it never starts a scan.
- * A folder without live access is stored as not granted, which the Library
- * shows as needing to be reconnected.
+ * Saves and restores game folders. Restore inserts missing rows and gives a
+ * folder already here the system the backup set for it, so existing games and
+ * favorites are untouched, and it never starts a scan. A folder without live
+ * access is stored as not granted, which the Library shows as needing to be
+ * reconnected.
  */
 @Singleton
 class LibraryFolderBackup internal constructor(
@@ -44,12 +50,24 @@ class LibraryFolderBackup internal constructor(
 
     /** Null when folders could not be read, so a restore leaves the device's folders alone. */
     suspend fun export(): List<BackedUpFolder>? = guarded(fallback = null) {
-        sourceDao.getAll().map { BackedUpFolder(it.treeUri, it.displayPath, it.volumeId) }
+        sourceDao.getAll().map { source ->
+            BackedUpFolder(
+                treeUri = source.treeUri,
+                displayPath = source.displayPath,
+                volumeId = source.volumeId,
+                systemId = source.systemId,
+                exclusive = source.exclusive.takeIf { source.systemId != null },
+            )
+        }
     }
 
     /** Returns how many folders were added. A failure never fails the wider import. */
     suspend fun restore(folders: List<BackedUpFolder>): Int = guarded(fallback = 0) {
-        val missing = foldersToRestore(folders, sourceDao.getAll())
+        val existing = sourceDao.getAll()
+        systemsToRestore(folders, existing).forEach { (id, folder) ->
+            sourceDao.setSystem(listOf(id), folder.systemId, folder.exclusive == true)
+        }
+        val missing = foldersToRestore(folders, existing)
         if (missing.isEmpty()) return@guarded 0
         val grants = grantedTrees()
         missing.count { folder ->
@@ -65,6 +83,8 @@ class LibraryFolderBackup internal constructor(
                     volumeId = folder.volumeId,
                     hasPersistedGrant = hasAccess,
                     lastScannedAt = 0L,
+                    systemId = folder.systemId,
+                    exclusive = folder.systemId != null && folder.exclusive == true,
                 ),
             ) > 0
         }
@@ -92,6 +112,21 @@ internal fun foldersToRestore(
             uris.add(folder.treeUri) &&
             sourceLocation(folder.treeUri)?.let(locations::add) != false
     }
+}
+
+/**
+ * Folders already here that the backup set to a system, by row id. A backup
+ * from before folders kept a system changes nothing.
+ */
+internal fun systemsToRestore(
+    backup: List<BackedUpFolder>,
+    existing: List<SourceEntity>,
+): List<Pair<Long, BackedUpFolder>> = backup.filter { it.systemId != null }.flatMap { folder ->
+    val location = sourceLocation(folder.treeUri)
+    existing.filter { source ->
+        (source.treeUri == folder.treeUri || (location != null && sourceLocation(source.treeUri) == location)) &&
+            (source.systemId != folder.systemId || source.exclusive != (folder.exclusive == true))
+    }.map { it.id to folder }
 }
 
 private fun isRestorableFolder(uri: String): Boolean =

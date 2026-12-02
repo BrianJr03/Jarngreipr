@@ -30,6 +30,7 @@ data class JarnManagedSystem(
     val folderPath: String? = null,
     val folderIsAdded: Boolean = false,
     val hiddenGameCount: Int = 0,
+    val folderIsOnly: Boolean = false,
 )
 
 /** A game the user hid. [key] is what [JarnSystemManager.showGames] takes. */
@@ -48,7 +49,18 @@ sealed interface JarnFolderCheck {
     data object AccessLost : JarnFolderCheck
 }
 
-/** System settings, saved in the same storage Classic reads. Nothing here scans the library. */
+sealed interface JarnFolderSave {
+    data object Saved : JarnFolderSave
+
+    /** The folder already lists other systems' games. */
+    data object HoldsOtherSystems : JarnFolderSave
+    data object Failed : JarnFolderSave
+}
+
+/**
+ * System settings, saved in the same storage Classic reads. Only [setFolder]
+ * scans, and only the folder it sets.
+ */
 interface JarnSystemManager {
     val systems: Flow<List<JarnManagedSystem>>
     val addedFolders: Flow<List<JarnAddedFolder>>
@@ -73,7 +85,11 @@ interface JarnSystemManager {
     fun clearEmulator(systemId: String)
 
     suspend fun checkFolder(systemId: String, treeUri: Uri): JarnFolderCheck
-    suspend fun setFolder(systemId: String, treeUri: Uri): Boolean
+
+    /** Makes [treeUri] the only folder the system's games come from. */
+    suspend fun setFolder(systemId: String, treeUri: Uri): JarnFolderSave
+
+    /** Other folders' games for the system come back on the next refresh. */
     fun clearFolder(systemId: String)
 
     suspend fun systemChoices(treeUri: Uri): List<JarnSystemChoice>

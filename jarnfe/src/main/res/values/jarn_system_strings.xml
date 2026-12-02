@@ -61,6 +61,12 @@
     </plurals>
     <string name="jarnfe_systems_clear_folder">Clear folder</string>
     <string name="jarnfe_systems_clear_folder_message">This system will stop using this folder.</string>
+    <string name="jarnfe_systems_folder_only">Only this folder</string>
+    <string name="jarnfe_systems_folder_other_systems">That folder holds other systems\' games. Choose a folder with only this system\'s games.</string>
+    <string name="jarnfe_systems_only_folder_title">Use only this folder?</string>
+    <string name="jarnfe_systems_only_folder_message">%1$s games will come only from %2$s. Its games in your other folders leave the library, along with their favorites and play time.</string>
+    <string name="jarnfe_systems_only_folder_confirm">Use folder</string>
+    <string name="jarnfe_systems_clear_only_folder_message">Games from your other folders come back after you refresh the library. This folder stays under Game folders.</string>
     <string name="jarnfe_systems_clear">Clear</string>
     <string name="jarnfe_systems_cancel">Cancel</string>
 

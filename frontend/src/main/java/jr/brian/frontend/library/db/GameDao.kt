@@ -146,6 +146,10 @@ interface GameDao {
     @Query("SELECT sourceId, systemId, COUNT(*) AS gameCount FROM games GROUP BY sourceId, systemId")
     suspend fun getSourceCounts(): List<SourceGameCount>
 
+    /** Drops [systemId]'s games from every source but [keepSourceIds], for a system's only folder. */
+    @Query("DELETE FROM games WHERE systemId = :systemId AND sourceId NOT IN (:keepSourceIds)")
+    suspend fun deleteSystemOutside(systemId: String, keepSourceIds: List<Long>): Int
+
     @Query(
         """
         SELECT g.* FROM games g

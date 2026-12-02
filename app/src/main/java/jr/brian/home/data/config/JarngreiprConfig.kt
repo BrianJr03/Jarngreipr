@@ -275,6 +275,9 @@ data class JarngreiprConfig(
         // v83: added JarnCollectionConfig.imagePath, a Jarn FE collection card's own image. The file is
         //      never exported, so it only comes back on the same device while the file is still there,
         //      and never replaces an image the collection already has. Null on older blobs keeps it.
-        const val CONFIG_VERSION = 83
+        // v84: added LibraryFolderConfig.systemId and exclusive, the system a Jarn FE game folder was
+        //      set to and whether it is that system's only folder. Import sets them on a folder already
+        //      here too. Null on older blobs leaves a folder's system alone.
+        const val CONFIG_VERSION = 84
     }
 }

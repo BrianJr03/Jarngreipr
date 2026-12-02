@@ -59,6 +59,18 @@ class LibraryMigrationsTest {
     }
 
     @Test
+    fun `v3 folders survive the move to v4 with no system and not exclusive`() {
+        helper.createDatabase(TEST_DB, 3).use { it.insertV1Library() }
+
+        helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4).use { db ->
+            assertEquals(1L, db.count("sources WHERE treeUri = '/storage/roms' AND systemId IS NULL AND exclusive = 0"))
+            assertEquals(2L, db.count("games"))
+            db.execSQL("INSERT INTO sources (treeUri, displayPath, hasPersistedGrant, lastScannedAt) VALUES ('/p', '/p', 1, 0)")
+            assertEquals(1L, db.count("sources WHERE treeUri = '/p' AND exclusive = 0"))
+        }
+    }
+
+    @Test
     fun `migrated collection names are unique ignoring case`() {
         helper.createDatabase(TEST_DB, 1).close()
         helper.runMigrationsAndValidate(TEST_DB, 2, true, MIGRATION_1_2).use { db ->
@@ -72,7 +84,7 @@ class LibraryMigrationsTest {
     @Test
     fun `the migrated database opens through Room and takes collections`() = runBlocking {
         helper.createDatabase(TEST_DB, 1).use { it.insertV1Library() }
-        helper.runMigrationsAndValidate(TEST_DB, 3, true, *LIBRARY_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(TEST_DB, 4, true, *LIBRARY_MIGRATIONS).close()
 
         val db = Room.databaseBuilder(RuntimeEnvironment.getApplication(), LibraryDatabase::class.java, TEST_DB)
             .addMigrations(*LIBRARY_MIGRATIONS)

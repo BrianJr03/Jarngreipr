@@ -269,6 +269,17 @@ class BackupInspectorTest {
     }
 
     @Test
+    fun `a game folder given a system in the backup shows as replaced`() {
+        fun preview(backupFolder: LibraryFolderConfig) = buildBackupPreview(
+            JarngreiprConfig(feature = FeatureConfig(libraryFolders = listOf(backupFolder))),
+            JarngreiprConfig(feature = FeatureConfig(libraryFolders = listOf(LibraryFolderConfig("kept")))),
+        ).items.first { it.area == JarnBackupArea.GameFolders }.change
+
+        assertEquals(JarnBackupChange.Replaces, preview(LibraryFolderConfig("kept", systemId = "switch", exclusive = true)))
+        assertEquals(JarnBackupChange.Same, preview(LibraryFolderConfig("kept")))
+    }
+
+    @Test
     fun `a backup that returns to Classic is flagged`() {
         val now = JarngreiprConfig(feature = FeatureConfig(experience = Experience.JarnFE.name))
         val backup = JarngreiprConfig(feature = FeatureConfig(experience = Experience.Classic.name))
