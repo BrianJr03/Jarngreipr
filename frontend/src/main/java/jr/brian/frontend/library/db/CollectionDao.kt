@@ -81,6 +81,10 @@ interface CollectionDao {
     @Query("SELECT * FROM collection_games")
     suspend fun getAllMembers(): List<CollectionGameEntity>
 
+    /** Every member under [systemId], listed or not, such as the installed apps in collections. */
+    @Query("SELECT * FROM collection_games WHERE systemId = :systemId")
+    fun observeMembersIn(systemId: String): Flow<List<CollectionGameEntity>>
+
     @Query("SELECT collectionId FROM collection_games WHERE systemId = :systemId AND relativePath = :relativePath")
     fun observeCollectionIdsOf(systemId: String, relativePath: String): Flow<List<Long>>
 }
