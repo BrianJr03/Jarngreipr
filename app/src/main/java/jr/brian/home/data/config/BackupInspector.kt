@@ -6,6 +6,7 @@ import jr.brian.frontend.look.JarnBrowseView
 import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.frontend.look.JarnCoverGlow
 import jr.brian.frontend.look.JarnPlayingDim
+import jr.brian.frontend.look.JarnSpotlightPreview
 import jr.brian.frontend.look.JarnTapControl
 import jr.brian.frontend.look.JarnTabFocus
 import jr.brian.frontend.look.JarnVideoFit
@@ -277,6 +278,7 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             systemFocusBorderOff = it.systemFocusBorderOff?.sorted() ?: shown?.systemFocusBorderOff,
             gameFocusBorderOff = it.gameFocusBorderOff?.sorted() ?: shown?.gameFocusBorderOff,
             spotlightVisible = it.spotlightVisible ?: shown?.spotlightVisible,
+            spotlightPreview = it.spotlightPreview?.takeIf { id -> JarnSpotlightPreview.fromId(id) != null } ?: shown?.spotlightPreview,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&

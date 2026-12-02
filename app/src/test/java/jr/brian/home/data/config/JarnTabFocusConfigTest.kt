@@ -50,6 +50,6 @@ class JarnTabFocusConfigTest {
 
     @Test
     fun `the schema version covers tab focus`() {
-        assertEquals(85, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
     }
 }

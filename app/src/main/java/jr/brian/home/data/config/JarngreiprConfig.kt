@@ -281,6 +281,9 @@ data class JarngreiprConfig(
         // v85: added JarnDisplayConfig.spotlightVisible, whether Jarn FE's top screen previews the
         //      app or game focused on the bottom screen (Spotlight). Null on older blobs keeps the
         //      current value (on for a fresh install). Focus itself is never saved.
-        const val CONFIG_VERSION = 85
+        // v86: added JarnDisplayConfig.spotlightPreview, whether Spotlight plays a game's muted video
+        //      preview ("video") or shows its art only ("art"). Null or unknown on older blobs keeps
+        //      the current value (video for a fresh install).
+        const val CONFIG_VERSION = 86
     }
 }

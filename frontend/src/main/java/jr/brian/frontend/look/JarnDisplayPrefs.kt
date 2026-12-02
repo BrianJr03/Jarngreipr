@@ -77,6 +77,17 @@ enum class JarnContinuePlaying(val id: String) {
     }
 }
 
+/** What Spotlight shows behind a game on the top screen. [Video] plays its preview, always muted. */
+enum class JarnSpotlightPreview(val id: String) {
+    Video("video"),
+    Art("art"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): JarnSpotlightPreview? = entries.firstOrNull { it.id == id }
+    }
+}
+
 /** Jarn FE display choices. The defaults match how Jarn FE looked before they existed. */
 data class JarnDisplayPrefs(
     val systemTileScale: Float = DEFAULT_TILE_SCALE,
@@ -120,6 +131,7 @@ data class JarnDisplayPrefs(
     val gameFocusBorderOff: Set<String> = emptySet(),
     /** The top screen previews the bottom screen's focused app or game while the bottom one has input. */
     val spotlightVisible: Boolean = true,
+    val spotlightPreview: JarnSpotlightPreview = JarnSpotlightPreview.Video,
 ) {
     fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
 

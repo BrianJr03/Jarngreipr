@@ -38,6 +38,8 @@ import jr.brian.frontend.look.JarnDisplayPrefs
 import jr.brian.frontend.look.JarnVideoFit
 import jr.brian.jarnfe.launch.GameActionsPage
 import jr.brian.jarnfe.launch.JarnGameActions
+import jr.brian.jarnfe.spotlight.SpotlightBoard
+import jr.brian.jarnfe.spotlight.jarnScreensOwnPreview
 import jr.brian.jarnfe.wallpaper.rememberJarnVideoPreviewCanPlay
 import kotlinx.coroutines.delay
 
@@ -95,7 +97,7 @@ internal fun BoxScope.NowSceneVideo(
 ) {
     NowVideoSoundMode(preview)
     val game = (selection as? LibrarySelection.Game)?.takeUnless { it.resume }?.game
-    if (game == null || !preview.enabled) return
+    if (game == null || !preview.enabled || !jarnScreensOwnPreview(SpotlightBoard.showing)) return
     val videos = rememberJarnGameVideos() ?: return
     val canPlay = rememberNowVideoCanPlay()
     val path = if (canPlay) rememberNowGameArt(game).videoPath else null
@@ -105,7 +107,8 @@ internal fun BoxScope.NowSceneVideo(
 /**
  * One player at most, made [NOW_VIDEO_START_DELAY_MILLIS] after [path] rests. A closed gate, a
  * launch or a game change releases it at once, so the previous game's clip never shows for the
- * next; a covering sheet fades it out first.
+ * next; a covering sheet fades it out first. [reportsVisibility] off keeps a preview that has no
+ * hideable UI (Spotlight's) out of [NowVideoVisibility].
  */
 @Composable
 internal fun BoxScope.NowGameVideo(
@@ -116,8 +119,9 @@ internal fun BoxScope.NowGameVideo(
     muted: Boolean,
     crop: Boolean = false,
     backdrop: NowVideoBackdrop? = null,
+    reportsVisibility: Boolean = true,
 ) {
-    key(gameId) { NowGameVideoFor(gameId, path, canPlay, videos, muted, crop, backdrop) }
+    key(gameId) { NowGameVideoFor(gameId, path, canPlay, videos, muted, crop, backdrop, reportsVisibility) }
 }
 
 @Composable
@@ -129,6 +133,7 @@ private fun BoxScope.NowGameVideoFor(
     muted: Boolean,
     crop: Boolean,
     backdrop: NowVideoBackdrop?,
+    reportsVisibility: Boolean,
 ) {
     val heldByLaunch = rememberHeldByLaunch(gameId, canPlay)
     if (!canPlay || heldByLaunch) return
@@ -138,7 +143,7 @@ private fun BoxScope.NowGameVideoFor(
     val shown = rememberLeavingPath(target, JarnTheme.motion.focusOut.durationMillis.toLong())
     if (shown != null) {
         key(shown, crop) {
-            NowVideoPlayer(videos, shown, visible = shown == target, muted, crop, backdrop)
+            NowVideoPlayer(videos, shown, visible = shown == target, muted, crop, backdrop, reportsVisibility)
         }
     }
 }
@@ -203,12 +208,13 @@ private fun BoxScope.NowVideoPlayer(
     muted: Boolean,
     crop: Boolean,
     backdrop: NowVideoBackdrop?,
+    reportsVisibility: Boolean,
 ) {
     val context = LocalContext.current
     val video = remember(videos, path, crop) { videos.create(context, path, crop = crop) }
     DisposableEffect(video) { onDispose { video.release() } }
     val state by video.state.collectAsState()
-    NowVideoVisibilityReport(visible && state == JarnGameVideoState.Ready)
+    if (reportsVisibility) NowVideoVisibilityReport(visible && state == JarnGameVideoState.Ready)
     NowVideoBackdropReport(backdrop, blurred = !crop && visible && state == JarnGameVideoState.Ready)
     val audible = rememberNowVideoAudible(muted, visible && state == JarnGameVideoState.Ready)
     LaunchedEffect(video, audible) { video.setMuted(!audible) }
@@ -240,7 +246,7 @@ private fun rememberNowVideoAlpha(shown: Boolean): State<Float> {
  * lifecycle and display cover a stopped window and a dark screen, which the gate can miss.
  */
 @Composable
-private fun rememberNowVideoCanPlay(): Boolean {
+internal fun rememberNowVideoCanPlay(): Boolean {
     val canAnimate by rememberJarnVideoPreviewCanPlay()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     return canAnimate && lifecycle.isAtLeast(Lifecycle.State.STARTED) && rememberDisplayLit()

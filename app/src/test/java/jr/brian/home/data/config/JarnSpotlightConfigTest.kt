@@ -1,6 +1,7 @@
 package jr.brian.home.data.config
 
 import jr.brian.frontend.look.JarnDisplayPrefs
+import jr.brian.frontend.look.JarnSpotlightPreview
 import jr.brian.jarnfe.backup.JarnBackupArea
 import jr.brian.jarnfe.backup.JarnBackupChange
 import kotlinx.serialization.json.Json
@@ -18,7 +19,7 @@ class JarnSpotlightConfigTest {
 
     @Test
     fun `schema version covers the Spotlight setting`() {
-        assertEquals(85, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
@@ -43,6 +44,34 @@ class JarnSpotlightConfigTest {
     fun `a different choice shows as a look change`() {
         val now = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightVisible = true)))
         val backup = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightVisible = false)))
+        val look = buildBackupPreview(backup, now).items.first { it.area == JarnBackupArea.Look }
+        assertEquals(JarnBackupChange.Replaces, look.change)
+    }
+
+    @Test
+    fun `game previews default to video and art only round trips through export and import`() {
+        assertEquals(JarnSpotlightPreview.Video, JarnDisplayPrefs().spotlightPreview)
+        val prefs = JarnDisplayPrefs(spotlightPreview = JarnSpotlightPreview.Art)
+        val exported = json.encodeToString(JarngreiprConfig(feature = FeatureConfig(jarnDisplay = prefs.toConfig())))
+        val imported = json.decodeFromString<JarngreiprConfig>(exported)
+        assertEquals("art", imported.feature?.jarnDisplay?.spotlightPreview)
+        assertEquals(prefs, imported.feature?.jarnDisplay?.applyTo(JarnDisplayPrefs()))
+    }
+
+    @Test
+    fun `a pre v86 or unknown game preview choice keeps the current one`() {
+        val old = json.decodeFromString<JarnDisplayConfig>("""{"spotlightVisible":true}""")
+        assertNull(old.spotlightPreview)
+        val current = JarnDisplayPrefs(spotlightPreview = JarnSpotlightPreview.Art)
+        assertEquals(JarnSpotlightPreview.Art, old.applyTo(current).spotlightPreview)
+        val unknown = JarnDisplayConfig(spotlightPreview = "hologram")
+        assertEquals(JarnSpotlightPreview.Art, unknown.applyTo(current).spotlightPreview)
+    }
+
+    @Test
+    fun `a different game preview choice shows as a look change`() {
+        val now = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightPreview = "video")))
+        val backup = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightPreview = "art")))
         val look = buildBackupPreview(backup, now).items.first { it.area == JarnBackupArea.Look }
         assertEquals(JarnBackupChange.Replaces, look.change)
     }

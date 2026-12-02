@@ -168,6 +168,7 @@ class JarnLookStore @Inject constructor(
             putStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, next.systemFocusBorderOff)
             putStringSet(KEY_GAME_FOCUS_BORDER_OFF, next.gameFocusBorderOff)
             putBoolean(KEY_SPOTLIGHT_VISIBLE, next.spotlightVisible)
+            putString(KEY_SPOTLIGHT_PREVIEW, next.spotlightPreview.id)
         }
     }
 
@@ -226,6 +227,7 @@ class JarnLookStore @Inject constructor(
         systemFocusBorderOff = prefs.getStringSet(KEY_SYSTEM_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
         gameFocusBorderOff = prefs.getStringSet(KEY_GAME_FOCUS_BORDER_OFF, null).orEmpty().toSet(),
         spotlightVisible = prefs.getBoolean(KEY_SPOTLIGHT_VISIBLE, true),
+        spotlightPreview = JarnSpotlightPreview.fromId(prefs.getString(KEY_SPOTLIGHT_PREVIEW, null)) ?: JarnSpotlightPreview.Video,
     ).coerced()
 
     private fun String?.orderIds(): List<String> =
@@ -321,6 +323,7 @@ class JarnLookStore @Inject constructor(
         const val KEY_SYSTEM_FOCUS_BORDER_OFF = "system_focus_border_off"
         const val KEY_GAME_FOCUS_BORDER_OFF = "game_focus_border_off"
         const val KEY_SPOTLIGHT_VISIBLE = "spotlight_visible"
+        const val KEY_SPOTLIGHT_PREVIEW = "spotlight_preview"
         const val ORDER_SEPARATOR = ","
         const val KEY_VIDEO_HINT_SHOWN = "video_hint_shown"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

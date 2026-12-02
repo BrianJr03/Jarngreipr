@@ -17,13 +17,14 @@ import jr.brian.jarnfe.library.rememberJarnArtCanLoad
 import jr.brian.jarnfe.library.rememberNowGameArt
 
 /**
- * The game's full-bleed art, as the Now scene shows it: its wide art, else its pin's art. A muted
- * video preview (#653) goes on top of this art, inside this box.
+ * The game's full-bleed art, as the Now scene shows it: its wide art, else its pin's art. With
+ * [video] its muted preview plays on top, and the art stays until the first frame draws.
  */
 @Composable
-internal fun BoxScope.SpotlightGameBackdrop(game: JarnLibraryGame) {
+internal fun BoxScope.SpotlightGameBackdrop(game: JarnLibraryGame, video: Boolean) {
     val paths = rememberSpotlightGamePaths(game)
     LibraryHeldArt(paths, item = game.id)
+    SpotlightGameVideo(game, video)
 }
 
 @Composable

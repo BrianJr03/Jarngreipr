@@ -7,6 +7,7 @@ import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.frontend.look.JarnCoverGlow
 import jr.brian.frontend.look.JarnDisplayPrefs
 import jr.brian.frontend.look.JarnPlayingDim
+import jr.brian.frontend.look.JarnSpotlightPreview
 import jr.brian.frontend.look.JarnTapControl
 import jr.brian.frontend.look.JarnTabFocus
 import jr.brian.frontend.look.JarnVideoFit
@@ -48,6 +49,7 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     systemFocusBorderOff = systemFocusBorderOff.sorted(),
     gameFocusBorderOff = gameFocusBorderOff.sorted(),
     spotlightVisible = spotlightVisible,
+    spotlightPreview = spotlightPreview.id,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -86,4 +88,5 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     systemFocusBorderOff = systemFocusBorderOff?.toSet() ?: current.systemFocusBorderOff,
     gameFocusBorderOff = gameFocusBorderOff?.toSet() ?: current.gameFocusBorderOff,
     spotlightVisible = spotlightVisible ?: current.spotlightVisible,
+    spotlightPreview = JarnSpotlightPreview.fromId(spotlightPreview) ?: current.spotlightPreview,
 )
