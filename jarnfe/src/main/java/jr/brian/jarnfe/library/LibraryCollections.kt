@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import jr.brian.core.ui.library.JarnSystemTile
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.apps.rememberJarnAppsCommandsOrNull
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.transition.JarnSystemSlide
 import jr.brian.jarnfe.transition.jarnDepthAnchor
@@ -41,27 +43,27 @@ internal fun collectionAnchorKey(collectionId: Long?): String? = collectionId?.l
 private fun JarnCollection.key(): String = id.toString()
 
 /**
- * A collection's games, A to Z, so the mosaic never reshuffles. Null until known. Each tile reads
- * its own collection, which stays cheap for the few collections a player keeps.
+ * A collection's games and apps, A to Z, so the mosaic never reshuffles. Null until known. Each
+ * tile reads its own collection, which stays cheap for the few collections a player keeps.
  */
 @Composable
-internal fun rememberCollectionGames(
+internal fun rememberCollectionItems(
     source: JarnCollectionSource,
     collectionId: Long,
     limit: Int = Int.MAX_VALUE,
-): List<JarnLibraryGame>? {
-    val games by produceState<List<JarnLibraryGame>?>(null, source, collectionId, limit) {
-        source.observeCollectionGames(collectionId)
+): List<JarnCollectionItem>? {
+    val items by produceState<List<JarnCollectionItem>?>(null, source, collectionId, limit) {
+        source.observeCollectionItems(collectionId)
             .map { it.items.take(limit) }
             .catch { emit(emptyList()) }
             .collect { value = it }
     }
-    return games
+    return items
 }
 
-/** The collection's own image, else four covers as a 2 by 2 mosaic, else the collection icon. */
+/** The collection's own image, else four covers or app icons as a 2 by 2 mosaic, else the collection icon. */
 @Composable
-internal fun BoxScope.LibraryCollectionArt(collection: JarnCollection, covers: List<JarnLibraryGame>?) {
+internal fun BoxScope.LibraryCollectionArt(collection: JarnCollection, covers: List<JarnCollectionItem>?) {
     if (collection.imagePath != null) {
         LibraryCollectionImage(collection)
     } else if (covers != null && covers.size >= COLLECTION_MOSAIC_SIZE) {
@@ -77,15 +79,23 @@ private fun BoxScope.LibraryCollectionImage(collection: JarnCollection) {
 }
 
 @Composable
-private fun BoxScope.LibraryCollectionMosaic(covers: List<JarnLibraryGame>) {
+private fun BoxScope.LibraryCollectionMosaic(covers: List<JarnCollectionItem>) {
     Column(Modifier.matchParentSize().testTag(COLLECTION_MOSAIC_TAG)) {
         covers.take(COLLECTION_MOSAIC_SIZE).chunked(MOSAIC_COLUMNS).forEach { row ->
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                row.forEach { game ->
-                    Box(Modifier.weight(1f).fillMaxSize()) { LibraryArt(game.artPath, game.title) }
+                row.forEach { item ->
+                    Box(Modifier.weight(1f).fillMaxSize()) { LibraryCollectionMosaicCell(item) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BoxScope.LibraryCollectionMosaicCell(item: JarnCollectionItem) {
+    when (item) {
+        is JarnCollectionItem.Game -> LibraryArt(item.game.artPath, item.game.title)
+        is JarnCollectionItem.App -> CollectionAppArt(item.app)
     }
 }
 
@@ -165,7 +175,7 @@ private fun LibraryCollectionTile(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val covers = rememberCollectionGames(source, collection.id, COLLECTION_MOSAIC_SIZE)
+    val covers = rememberCollectionItems(source, collection.id, COLLECTION_MOSAIC_SIZE)
     JarnSystemTile(
         title = collection.name,
         subtitle = gameCountText(collection.gameCount),
@@ -175,25 +185,31 @@ private fun LibraryCollectionTile(
     ) { LibraryCollectionArt(collection, covers) }
 }
 
-/** One collection's games, laid out like a system's. L1 and R1 step to the next collection. */
+/** One collection's games and apps, laid out like a system's. L1 and R1 step to the next collection. */
 @Composable
 internal fun LibraryCollectionList(library: JarnLibraryStore) {
-    JarnSystemSlide(
-        systemId = library.state.openCollectionId?.toString(),
-        orderOf = { key -> library.state.collections.items.indexOfFirst { it.key() == key } },
-    ) { key -> LibraryCollectionGames(library, key?.toLongOrNull()) }
+    val commands = rememberJarnAppsCommandsOrNull()
+    val launcher = remember(commands) { CollectionAppLauncher(commands) }
+    Box(Modifier.fillMaxSize()) {
+        JarnSystemSlide(
+            systemId = library.state.openCollectionId?.toString(),
+            orderOf = { key -> library.state.collections.items.indexOfFirst { it.key() == key } },
+        ) { key -> LibraryCollectionContents(library, key?.toLongOrNull(), launcher::open) }
+        LibraryCollectionAppHost(library, launcher, commands)
+    }
 }
 
 @Composable
-private fun LibraryCollectionGames(library: JarnLibraryStore, collectionId: Long?) {
+private fun LibraryCollectionContents(library: JarnLibraryStore, collectionId: Long?, onOpenApp: (String) -> Unit) {
     val state = library.state
-    val feed = collectionId?.let(state.gamesByCollection::get) ?: JarnLibraryFeed()
-    val focusedId = collectionId?.let(state.focusedGameByCollection::get)
-    LibraryGames(
+    val feed = collectionId?.let(state.itemsByCollection::get) ?: JarnLibraryFeed()
+    val focusedKey = collectionId?.let(state.focusedItemByCollection::get)
+    LibraryCollectionItems(
         feed = feed,
-        focusedKey = feed.items.firstOrNull { it.id == focusedId }?.id ?: feed.items.firstOrNull()?.id,
-        onFocused = { id -> if (library.state.openCollectionId == collectionId) library.update { focusCollectionGame(id) } },
+        focusedKey = feed.items.firstOrNull { it.key == focusedKey }?.key ?: feed.items.firstOrNull()?.key,
+        onFocused = { key -> if (library.state.openCollectionId == collectionId) library.update { focusCollectionItem(key) } },
         library = library,
+        onOpenApp = onOpenApp,
         empty = {
             LibraryEmptyMessage(LibraryEmptyCopy(R.string.jarnfe_collection_empty_title, R.string.jarnfe_collection_empty_message))
         },
@@ -204,7 +220,7 @@ private fun LibraryCollectionGames(library: JarnLibraryStore, collectionId: Long
 internal fun LibraryCollectionListTitle(state: JarnLibraryState) {
     LibraryListTitle(
         title = state.openCollection?.name.orEmpty(),
-        games = state.openCollectionGames.items,
-        focusedId = state.focusedCollectionGame?.id,
+        keys = state.openCollectionItems.items.map { it.key },
+        focusedKey = state.focusedCollectionItem?.key,
     )
 }

@@ -48,6 +48,7 @@ internal fun LibraryNowPanel(selection: LibrarySelection, preview: NowVideoPrevi
                             is LibrarySelection.Collection -> key(shown.collection.id) {
                                 NowCollectionView(shown.collection)
                             }
+                            is LibrarySelection.App -> key(shown.app.packageName) { NowAppView(shown.app) }
                             is LibrarySelection.Game -> NowGameShortcuts(shown, shownNow) {
                                 NowGameView(shown.game, shown.resume)
                             }
@@ -99,6 +100,7 @@ internal fun LibrarySelection.focusKey(): String? = when (this) {
     LibrarySelection.None -> null
     is LibrarySelection.System -> "system:${system.id}"
     is LibrarySelection.Collection -> "collection:${collection.id}"
+    is LibrarySelection.App -> "app:${app.packageName}"
     is LibrarySelection.Game -> if (resume) "resume:${game.id}" else "game:${game.id}"
 }
 

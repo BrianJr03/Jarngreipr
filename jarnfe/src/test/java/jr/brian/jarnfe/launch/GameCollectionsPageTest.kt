@@ -23,6 +23,8 @@ import jr.brian.jarnfe.input.JarnKeyPhase
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.input.ProvideJarnInput
 import jr.brian.jarnfe.library.FakeJarnCollectionSource
+import jr.brian.jarnfe.library.JarnCollectionMember
+import jr.brian.jarnfe.library.createWith
 import jr.brian.jarnfe.library.JarnLibraryGame
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -148,10 +150,10 @@ class GameCollectionsPageTest {
 
     @Test
     fun `a name that is too long or blank is refused with its own message`() = runBlocking {
-        val tooLong = source.createWith("x".repeat(COLLECTION_NAME_MAX_LENGTH + 1), game.id)
+        val tooLong = source.createWith("x".repeat(COLLECTION_NAME_MAX_LENGTH + 1), JarnCollectionMember.Game(game.id))
         assertEquals(CollectionNameResult.TooLong, tooLong)
         assertEquals(R.string.jarnfe_collection_name_too_long, tooLong.problemRes())
-        assertEquals(R.string.jarnfe_collection_name_blank, source.createWith("   ", game.id).problemRes())
+        assertEquals(R.string.jarnfe_collection_name_blank, source.createWith("   ", JarnCollectionMember.Game(game.id)).problemRes())
         assertEquals(R.string.jarnfe_collection_name_duplicate, CollectionNameResult.Duplicate.problemRes())
         assertNull(CollectionNameResult.Saved(1).problemRes())
         assertTrue(memberships().isEmpty())

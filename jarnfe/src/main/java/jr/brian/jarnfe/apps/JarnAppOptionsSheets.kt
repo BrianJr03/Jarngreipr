@@ -59,14 +59,17 @@ internal fun JarnAppOptionsMenu(
     onAppInfo: () -> Unit,
     onIcon: () -> Unit,
     onRename: () -> Unit,
+    onCollections: () -> Unit,
     onListChange: () -> Unit,
     onClose: () -> Unit,
+    focusCollections: Boolean = false,
 ) {
     var options by remember(target.packageName, target.label) {
         mutableStateOf(data.appOptions(target.packageName))
     }
     val first = remember { FocusRequester() }
-    CanvasModalSheet(target.label, first, onClose) {
+    val collections = remember { FocusRequester() }
+    CanvasModalSheet(target.label, if (focusCollections) collections else first, onClose) {
         OptionsColumn {
             JarnNavigateRow(
                 label = stringResource(R.string.jarnfe_canvas_action_app_info),
@@ -120,6 +123,11 @@ internal fun JarnAppOptionsMenu(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            JarnAppCollectionsRow(
+                packageName = target.packageName,
+                onOpen = onCollections,
+                modifier = Modifier.focusRequester(collections),
+            )
             JarnNavigateRow(
                 label = stringResource(
                     if (options.pinned) R.string.jarnfe_apps_action_unpin else R.string.jarnfe_apps_action_pin,
