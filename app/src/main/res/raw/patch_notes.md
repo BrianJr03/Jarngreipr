@@ -14,8 +14,11 @@ Jarn Updates
 - Switch and 3DS updates and DLC are also spotted by their title IDs
 
 **Collections**
-- Add Android apps and native ports to a collection: press Select on an app, then Add to collection
+- Android games and apps, like native ports, can now go in collections next to your other games
+- Press Select on an app in Apps, the dock, a folder, Search or Canvas, then Add to collection
 - Open an app from a collection with A, or press Select on it to remove it
+- Apps in a collection show their name when focused
+- Uninstalled apps stay in the collection and come back when you reinstall them
 
 **What's New**
 - Jarn now shows What's New by itself the first time you open a new version
@@ -25,7 +28,7 @@ Jarn Updates
 **Spotlight**
 - When the bottom screen has the controller, the top screen shows what you're on in Canvas, the Apps tab or a folder
 - Games show their art or a muted video, apps show their icon and name
-- Hold Select on a game to hide the details and see just the art
+- Hold Select on a game to hide the details and see just the art and its name
 - Turn Spotlight off, or pick video or art only, in Settings
 
 4.5.0-rc
