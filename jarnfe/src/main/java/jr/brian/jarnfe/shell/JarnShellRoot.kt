@@ -21,6 +21,8 @@ import jr.brian.jarnfe.library.JarnEsdeRomsNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeImportNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeThemeNoticeHost
 import jr.brian.jarnfe.settings.JarnEsdeThemeUpdateCheck
+import jr.brian.jarnfe.settings.JarnWhatsNewOnUpdate
+import jr.brian.jarnfe.settings.JarnWhatsNewOnUpdateHost
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.input.ProvideJarnInput
 import jr.brian.jarnfe.look.JarnSwitchCuePreview
@@ -79,7 +81,9 @@ internal fun JarnShellRoot(screen: JarnScreen) {
                     if (screen == JarnScreen.Stage) JarnEsdeThemeUpdateCheck()
                     if (screen == JarnScreen.Stage) JarnBackShortcutHost()
                     JarnCornerToastHost()
-                    if (screen == JarnScreen.Deck && firstRun?.coversShell(state.stageRoute) != true) {
+                    val shellCovered = firstRun?.coversShell(state.stageRoute) == true
+                    if (screen == JarnScreen.Stage) JarnWhatsNewOnUpdateHost(shellCovered)
+                    if (screen == JarnScreen.Deck && !shellCovered && !JarnWhatsNewOnUpdate.isOpen) {
                         JarnFontPromptHost()
                     }
                 }

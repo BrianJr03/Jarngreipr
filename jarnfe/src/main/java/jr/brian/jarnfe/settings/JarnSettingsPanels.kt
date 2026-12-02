@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -202,19 +203,24 @@ private fun DockAppList(
 private fun JarnWhatsNewPanel(onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember(context) { context.jarnLauncherSettingsOrNull() }
+    DisposableEffect(Unit) { onDispose { JarnWhatsNewOnUpdate.onReaderGone() } }
+    val close = {
+        settings?.markWhatsNewSeen()
+        onClose()
+    }
     val notes by produceState<String?>(null, settings) {
         value = settings?.whatsNew()?.let(::jarnPlainPatchNotes).orEmpty()
     }
     val title = stringResource(R.string.jarnfe_launcher_whats_new)
     val loaded = notes
     if (loaded == null) {
-        UtilityLayer(onBack = onClose) {
+        UtilityLayer(onBack = close) {
             Column(Modifier.fillMaxSize().padding(JarnTheme.space.lg)) {
                 UtilityTitle(title)
                 UtilityNote(stringResource(R.string.jarnfe_utilities_loading))
             }
         }
     } else {
-        UtilityReader(title = title, body = loaded, onBack = onClose)
+        UtilityReader(title = title, body = loaded, onBack = close)
     }
 }
