@@ -34,6 +34,7 @@ import jr.brian.jarnfe.apps.jarnAppsDataOrNull
 import jr.brian.jarnfe.audio.JarnAudioPanel
 import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.input.JarnAction
+import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.rss.JarnRssClearPositionsDialog
 import jr.brian.jarnfe.rss.jarnRssDataOrNull
 import jr.brian.jarnfe.shell.JarnNotices
@@ -203,7 +204,11 @@ private fun DockAppList(
 private fun JarnWhatsNewPanel(onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember(context) { context.jarnLauncherSettingsOrNull() }
-    DisposableEffect(Unit) { onDispose { JarnWhatsNewOnUpdate.onReaderGone() } }
+    val screen = LocalJarnScreen.current
+    DisposableEffect(Unit) {
+        JarnWhatsNewOnUpdate.onReaderShown(screen)
+        onDispose { JarnWhatsNewOnUpdate.onReaderGone() }
+    }
     val close = {
         settings?.markWhatsNewSeen()
         onClose()
