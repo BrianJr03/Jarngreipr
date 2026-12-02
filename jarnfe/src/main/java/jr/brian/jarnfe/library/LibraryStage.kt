@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -465,7 +466,12 @@ internal fun LibraryGameListTitle(state: JarnLibraryState) {
 
 /** A game list's name between its L1 and R1 caps, with where focus sits in it. */
 @Composable
-internal fun LibraryListTitle(title: String, keys: List<String>, focusedKey: String?) {
+internal fun LibraryListTitle(
+    title: String,
+    keys: List<String>,
+    focusedKey: String?,
+    @StringRes positionRes: Int = R.string.jarnfe_library_game_position,
+) {
     val colors = JarnTheme.colors
     val position = keys.indexOf(focusedKey)
     Row(
@@ -478,7 +484,7 @@ internal fun LibraryListTitle(title: String, keys: List<String>, focusedKey: Str
         JarnKeyCap(JarnKey.R1)
         if (position >= 0) {
             JarnText(
-                text = stringResource(R.string.jarnfe_library_game_position, position + 1, keys.size),
+                text = stringResource(positionRes, position + 1, keys.size),
                 style = JarnTheme.type.caption,
                 color = colors.textMid,
                 maxLines = 1,

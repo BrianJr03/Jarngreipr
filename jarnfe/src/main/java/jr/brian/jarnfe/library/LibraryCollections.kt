@@ -222,5 +222,6 @@ internal fun LibraryCollectionListTitle(state: JarnLibraryState) {
         title = state.openCollection?.name.orEmpty(),
         keys = state.openCollectionItems.items.map { it.key },
         focusedKey = state.focusedCollectionItem?.key,
+        positionRes = R.string.jarnfe_library_item_position,
     )
 }

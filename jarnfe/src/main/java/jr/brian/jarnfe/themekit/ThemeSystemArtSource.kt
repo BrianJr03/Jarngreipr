@@ -25,7 +25,7 @@ internal class ThemeSystemArtSource(private val art: Map<String, ThemeSystemArt>
 
     /** [focus] with its system, or the focused game's system, showing the theme's art. */
     fun apply(focus: FocusedItem): FocusedItem = when (focus) {
-        FocusedItem.None -> focus
+        FocusedItem.None, is FocusedItem.App -> focus
         is FocusedItem.System -> FocusedItem.System(apply(focus.system))
         is FocusedItem.Game -> focus.copy(system = focus.system?.let(::apply))
     }

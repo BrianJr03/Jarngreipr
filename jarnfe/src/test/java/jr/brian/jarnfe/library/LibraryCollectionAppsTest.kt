@@ -128,6 +128,16 @@ class LibraryCollectionAppsTest {
     }
 
     @Test
+    fun `the header counts games and apps alike`() {
+        val store = openStore()
+        store.update { focusCollectionItem(mapsKey) }
+        rule.setContent { JarnTheme { LibraryCollectionListTitle(store.state) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("2 of 2").assertExists()
+        rule.onNodeWithText("Game 2 of 2").assertDoesNotExist()
+    }
+
+    @Test
     fun `Remove from collection takes the app out and focus moves to its neighbour`() {
         val store = openStore()
         store.update { focusCollectionItem(mapsKey) }
