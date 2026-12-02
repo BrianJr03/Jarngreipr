@@ -77,9 +77,9 @@ class CollectionAppItemsTest {
     }
 
     @Test
-    fun `an app's theme focus is empty and a game keeps its system`() {
+    fun `an app reaches the theme as an app and a game keeps its system`() {
         val system = JarnLibrarySystem(id = "n64", title = "N64", gameCount = 1)
-        assertEquals(jr.brian.jarnfe.themekit.FocusedItem.None, JarnCollectionItem.App(maps).focusedItem { system })
+        assertEquals(jr.brian.jarnfe.themekit.FocusedItem.App(maps), JarnCollectionItem.App(maps).focusedItem { system })
         assertEquals(
             jr.brian.jarnfe.themekit.FocusedItem.Game(kart, system),
             JarnCollectionItem.Game(kart).focusedItem { system },

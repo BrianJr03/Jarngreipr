@@ -31,10 +31,10 @@ internal fun JarnCollectionItem.open(playGame: (JarnLibraryGame) -> Unit, openAp
     is JarnCollectionItem.App -> openApp(app.packageName)
 }
 
-/** What a theme's decor sees: the game with its system, and nothing for an app. */
+/** What a theme's decor sees: the game with its system, or the app. */
 internal fun JarnCollectionItem.focusedItem(systemOf: (String) -> JarnLibrarySystem?): FocusedItem = when (this) {
     is JarnCollectionItem.Game -> FocusedItem.Game(game, systemOf(game.systemId))
-    is JarnCollectionItem.App -> FocusedItem.None
+    is JarnCollectionItem.App -> FocusedItem.App(app)
 }
 
 /** An app's icon centred on a raised card, the way an app reads among covers. */
