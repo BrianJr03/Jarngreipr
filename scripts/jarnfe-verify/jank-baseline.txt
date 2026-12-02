@@ -1,0 +1,12 @@
+# Carousel jank baseline for #664. Written by verify-664-jank.sh --baseline, do not edit.
+# Empty games lines: the game-list sweeps need the focused item, which uiautomator cannot read
+# while Stage animates nonstop, so A is never pressed. Held sweeps are fast taps on Android 13,
+# which has no 'input keyevent --duration', so they never reach letter jump.
+device=AYN_Thor
+build=4.5.0h-rc-debug
+date=2026-12-02
+presses=30 hold_ms=3000 window=JarnStageActivity
+systems: window=JarnStageActivity frames=2938 janky=45 jank_pct=1.53 p50=12.1 p90=16.1 p99=28.0 gaps=0 process_frames=3996 process_jank_pct=3.68 process_legacy_pct=6.18 process_p50=11 process_p90=15 process_p99=28
+systems-hold: window=JarnStageActivity frames=402 janky=12 jank_pct=2.99 p50=11.5 p90=23.6 p99=31.6 gaps=0 process_frames=600 process_jank_pct=10.17 process_legacy_pct=26.67 process_p50=10 process_p90=23 process_p99=32
+games: 
+games-hold: 
