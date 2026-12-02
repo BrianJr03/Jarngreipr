@@ -44,7 +44,7 @@ internal fun FocusedItem.focusKey(): String? = when (this) {
  * shown beside a game. Collections have no theme bindings in M1, so they read as nothing focused.
  */
 fun LibrarySelection.toFocusedItem(systemOf: (String) -> JarnLibrarySystem? = { null }): FocusedItem = when (this) {
-    LibrarySelection.None, is LibrarySelection.Collection -> FocusedItem.None
+    LibrarySelection.None, is LibrarySelection.Collection, is LibrarySelection.App -> FocusedItem.None
     is LibrarySelection.System -> FocusedItem.System(system)
     is LibrarySelection.Game -> FocusedItem.Game(game, systemOf(game.systemId))
 }

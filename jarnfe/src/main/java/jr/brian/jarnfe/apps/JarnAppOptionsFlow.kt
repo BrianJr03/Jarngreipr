@@ -37,6 +37,7 @@ private sealed interface OptionsStep {
     data object Menu : OptionsStep
     data object Rename : OptionsStep
     data object Icon : OptionsStep
+    data object Collections : OptionsStep
     data object PacksForApp : OptionsStep
     data object PacksForAll : OptionsStep
     data class PackIcons(val pack: JarnIconPack) : OptionsStep
@@ -72,6 +73,7 @@ internal fun JarnAppOptionsFlow(
 ) {
     val packageName = target.packageName
     var step by remember(packageName) { mutableStateOf<OptionsStep>(OptionsStep.Menu) }
+    var fromCollections by remember(packageName) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -100,10 +102,25 @@ internal fun JarnAppOptionsFlow(
                 onLeave()
                 activity?.let { data.openAppInfo(it, packageName) }
             },
-            onIcon = toIcon,
-            onRename = { step = OptionsStep.Rename },
+            onIcon = {
+                fromCollections = false
+                toIcon()
+            },
+            onRename = {
+                fromCollections = false
+                step = OptionsStep.Rename
+            },
+            onCollections = { step = OptionsStep.Collections },
             onListChange = onListChange,
             onClose = onClose,
+            focusCollections = fromCollections,
+        )
+        OptionsStep.Collections -> JarnAppCollectionsSheet(
+            packageName = packageName,
+            onClose = {
+                fromCollections = true
+                toMenu()
+            },
         )
         OptionsStep.Rename -> CanvasKeyboardSheet(
             label = stringResource(R.string.jarnfe_folder_app_name_label),

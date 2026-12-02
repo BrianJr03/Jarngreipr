@@ -192,7 +192,7 @@ class LibraryCollectionManageTest {
         openManage()
         click("Delete")
         rule.onNodeWithText("Delete racing?").assertExists()
-        rule.onNodeWithText("The games stay in your library.").assertExists()
+        rule.onNodeWithText("The games and apps in it stay on your device.").assertExists()
         click("Cancel")
         rule.onNodeWithText("Rename").assertExists()
         click("Delete")

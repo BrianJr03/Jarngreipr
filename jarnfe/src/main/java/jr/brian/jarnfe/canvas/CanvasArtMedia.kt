@@ -176,7 +176,7 @@ internal fun rememberCanvasStageArt(state: JarnSessionState, page: JarnCanvasPag
         )
         is LibrarySelection.System ->
             CanvasStageArt(selection.system.title, selection.system.artPath, selection.system.logoPath)
-        is LibrarySelection.Collection, LibrarySelection.None -> null
+        is LibrarySelection.Collection, is LibrarySelection.App, LibrarySelection.None -> null
     }
 }
 

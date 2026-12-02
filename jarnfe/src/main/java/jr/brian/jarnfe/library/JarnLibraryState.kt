@@ -3,6 +3,7 @@ package jr.brian.jarnfe.library
 import androidx.annotation.StringRes
 import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.session.LibrarySection
 import jr.brian.jarnfe.session.StageRoute
 
@@ -12,6 +13,8 @@ sealed interface LibrarySelection {
     /** [resume] is the Continue playing card, shown on Now as a Resume poster. */
     data class Game(val game: JarnLibraryGame, val resume: Boolean = false) : LibrarySelection
     data class Collection(val collection: JarnCollection) : LibrarySelection
+    /** An installed app inside an open collection. */
+    data class App(val app: JarnDockApp) : LibrarySelection
 }
 
 sealed interface LibraryHero {
@@ -40,8 +43,9 @@ data class JarnLibraryState(
     val collections: JarnLibraryFeed<JarnCollection> = JarnLibraryFeed(),
     val focusedCollectionId: Long? = null,
     val openCollectionId: Long? = null,
-    val gamesByCollection: Map<Long, JarnLibraryFeed<JarnLibraryGame>> = emptyMap(),
-    val focusedGameByCollection: Map<Long, String> = emptyMap(),
+    val itemsByCollection: Map<Long, JarnLibraryFeed<JarnCollectionItem>> = emptyMap(),
+    /** The focused [JarnCollectionItem.key] per collection. */
+    val focusedItemByCollection: Map<Long, String> = emptyMap(),
 ) {
     val focusedCollection: JarnCollection?
         get() = collections.items.firstOrNull { it.id == focusedCollectionId } ?: collections.items.firstOrNull()
@@ -49,14 +53,14 @@ data class JarnLibraryState(
     val openCollection: JarnCollection?
         get() = collections.items.firstOrNull { it.id == openCollectionId }
 
-    val openCollectionGames: JarnLibraryFeed<JarnLibraryGame>
-        get() = openCollectionId?.let(gamesByCollection::get) ?: JarnLibraryFeed()
+    val openCollectionItems: JarnLibraryFeed<JarnCollectionItem>
+        get() = openCollectionId?.let(itemsByCollection::get) ?: JarnLibraryFeed()
 
-    val focusedCollectionGame: JarnLibraryGame?
+    val focusedCollectionItem: JarnCollectionItem?
         get() {
-            val games = openCollectionGames.items
-            val focusedId = openCollectionId?.let(focusedGameByCollection::get)
-            return games.firstOrNull { it.id == focusedId } ?: games.firstOrNull()
+            val items = openCollectionItems.items
+            val focusedKey = openCollectionId?.let(focusedItemByCollection::get)
+            return items.firstOrNull { it.key == focusedKey } ?: items.firstOrNull()
         }
 
     val focusedSystem: JarnLibrarySystem?
@@ -115,7 +119,7 @@ data class JarnLibraryState(
             LibrarySection.Collections -> focusedCollection.asSelection()
         }
         StageRoute.GameList -> focusedOpenGame?.let(LibrarySelection::Game) ?: openSystem.asSelection()
-        StageRoute.Collection -> focusedCollectionGame?.let(LibrarySelection::Game) ?: openCollection.asSelection()
+        StageRoute.Collection -> focusedCollectionItem?.asSelection() ?: openCollection.asSelection()
         StageRoute.Settings, StageRoute.Systems, StageRoute.ThemeEditor -> LibrarySelection.None
         StageRoute.Search -> searchSelection
     }
@@ -126,12 +130,13 @@ data class JarnLibraryState(
             StageRoute.Settings -> LibraryConfirm.Generic
             StageRoute.Search -> when (searchSelection) {
                 LibrarySelection.None -> LibraryConfirm.None
-                is LibrarySelection.System, is LibrarySelection.Collection -> LibraryConfirm.Open
+                is LibrarySelection.System, is LibrarySelection.Collection, is LibrarySelection.App -> LibraryConfirm.Open
                 is LibrarySelection.Game -> play
             }
             StageRoute.Systems, StageRoute.ThemeEditor -> LibraryConfirm.None
             StageRoute.GameList -> openGames.listConfirm(play)
-            StageRoute.Collection -> openCollectionGames.listConfirm(play)
+            StageRoute.Collection ->
+                openCollectionItems.listConfirm(if (focusedCollectionItem is JarnCollectionItem.App) LibraryConfirm.Open else play)
             StageRoute.Library -> when (section) {
                 LibrarySection.Systems -> systems.confirm(LibraryConfirm.Open)
                 LibrarySection.AllGames -> allGames.confirm(play)
@@ -163,9 +168,35 @@ data class JarnLibraryState(
 
     fun focusCollection(collectionId: Long): JarnLibraryState = copy(focusedCollectionId = collectionId)
 
-    fun focusCollectionGame(gameId: String): JarnLibraryState {
+    fun focusCollectionItem(key: String): JarnLibraryState {
         val collectionId = openCollectionId ?: return this
-        return copy(focusedGameByCollection = focusedGameByCollection + (collectionId to gameId))
+        return copy(focusedItemByCollection = focusedItemByCollection + (collectionId to key))
+    }
+
+    /** Focus moves off [key] in the open collection onto the item that takes its place, before it leaves. */
+    fun focusAfterRemovingFromCollection(key: String): JarnLibraryState {
+        val neighbour = neighbourOf(openCollectionItems.items.map { it.key }, key) ?: return this
+        return focusCollectionItem(neighbour)
+    }
+
+    /**
+     * A collection's new items. When the focused one is gone, as after a remove or a hide, focus
+     * takes the item that took its place so the grid never jumps back to the first tile.
+     */
+    fun withCollectionItems(collectionId: Long, feed: JarnLibraryFeed<JarnCollectionItem>): JarnLibraryState {
+        val keys = feed.items.mapTo(HashSet()) { it.key }
+        val focused = focusedItemByCollection[collectionId]
+        val previous = itemsByCollection[collectionId]?.items.orEmpty()
+        val replacement = focused?.takeIf { it !in keys }?.let { gone ->
+            val index = previous.indexOfFirst { it.key == gone }
+            previous.drop(index + 1).firstOrNull { it.key in keys }?.key
+                ?: previous.take(index.coerceAtLeast(0)).lastOrNull { it.key in keys }?.key
+        }
+        return copy(
+            itemsByCollection = itemsByCollection + (collectionId to feed),
+            focusedItemByCollection = replacement?.let { focusedItemByCollection + (collectionId to it) }
+                ?: focusedItemByCollection,
+        )
     }
 
     fun openSystem(systemId: String): JarnLibraryState =
@@ -201,8 +232,8 @@ data class JarnLibraryState(
         focusedFavoriteId = neighbourOf(favorites.items.map { it.id }, gameId) ?: focusedFavoriteId,
         focusedRecentId = neighbourOf(recent.items.map { it.id }, gameId) ?: focusedRecentId,
         focusedAllGameId = neighbourOf(allGames.items.map { it.id }, gameId) ?: focusedAllGameId,
-        focusedGameByCollection = focusedGameByCollection + gamesByCollection.mapNotNull { (collectionId, feed) ->
-            neighbourOf(feed.items.map { it.id }, gameId)?.let { collectionId to it }
+        focusedItemByCollection = focusedItemByCollection + itemsByCollection.mapNotNull { (collectionId, feed) ->
+            neighbourOf(feed.items.map { it.key }, gameId)?.let { collectionId to it }
         },
     )
 
@@ -231,6 +262,11 @@ data class JarnLibraryState(
 
     private fun JarnLibraryGame?.asSelection(): LibrarySelection =
         this?.let(LibrarySelection::Game) ?: LibrarySelection.None
+
+    private fun JarnCollectionItem.asSelection(): LibrarySelection = when (this) {
+        is JarnCollectionItem.Game -> LibrarySelection.Game(game)
+        is JarnCollectionItem.App -> LibrarySelection.App(app)
+    }
 }
 
 internal data class LibraryMetadataField(@param:StringRes val labelRes: Int, val value: String)
