@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import jr.brian.core.ui.R
@@ -51,6 +52,10 @@ data class JarnLook(
     val focusColor: Color? = null,
     @param:StringRes @get:StringRes val nameRes: Int? = null,
 )
+
+/** [JarnColors.surface] laid over an opaque [JarnColors.bg], for panels nothing may show through. */
+val JarnColors.solidSurface: Color
+    get() = surface.compositeOver(bg.copy(alpha = 1f))
 
 val JarnLook.resolvedColors: JarnColors
     get() = focusColor?.let { colors.copy(focus = it) } ?: colors

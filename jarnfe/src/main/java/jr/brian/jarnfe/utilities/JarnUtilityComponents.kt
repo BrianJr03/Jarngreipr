@@ -2,6 +2,7 @@ package jr.brian.jarnfe.utilities
 
 import android.content.ClipData
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -34,6 +36,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -41,9 +44,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import jr.brian.core.ui.components.JarnChip
 import jr.brian.core.ui.components.JarnDialog
+import jr.brian.core.ui.components.JarnIconButton
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.focus.jarnFocus
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.core.ui.theme.solidSurface
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnBindingsBuilder
@@ -169,13 +174,32 @@ internal fun UtilityReader(
         },
     ) {
         Column(
-            modifier = modifier.fillMaxSize().padding(JarnTheme.space.lg),
+            modifier = modifier
+                .fillMaxSize()
+                .background(JarnTheme.colors.solidSurface)
+                .padding(JarnTheme.space.lg),
             verticalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
         ) {
-            UtilityTitle(title)
+            ReaderHeader(title, onClose = onBack)
             ReaderBody(body, snippets, monospace, scroll, bodyFocus, Modifier.weight(1f).fillMaxWidth())
             if (snippets.isNotEmpty()) SnippetCopyRow(snippets)
         }
+    }
+}
+
+@Composable
+private fun ReaderHeader(title: String, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UtilityTitle(title, Modifier.weight(1f))
+        JarnIconButton(
+            icon = painterResource(R.drawable.ic_jarn_close),
+            contentDescription = stringResource(R.string.jarnfe_close),
+            onClick = onClose,
+        )
     }
 }
 

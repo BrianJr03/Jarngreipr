@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import jr.brian.core.ui.components.JarnToggleRow
 import jr.brian.core.ui.focus.JarnRevealLazyItems
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.core.ui.theme.solidSurface
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.apps.JarnAppsData
 import jr.brian.jarnfe.apps.JarnIconPackListSheet
@@ -220,7 +222,7 @@ private fun JarnWhatsNewPanel(onClose: () -> Unit) {
     val loaded = notes
     if (loaded == null) {
         UtilityLayer(onBack = close) {
-            Column(Modifier.fillMaxSize().padding(JarnTheme.space.lg)) {
+            Column(Modifier.fillMaxSize().background(JarnTheme.colors.solidSurface).padding(JarnTheme.space.lg)) {
                 UtilityTitle(title)
                 UtilityNote(stringResource(R.string.jarnfe_utilities_loading))
             }
