@@ -39,12 +39,7 @@ object PatchNotesUtil {
     ): String = withContext(Dispatchers.IO) {
         val localNotes = getLocalPatchNotes(context)
 
-        val hasCurrentVersion = localNotes.endsWith(
-            currentVersionName,
-            ignoreCase = true
-        )
-
-        return@withContext if (hasCurrentVersion) {
+        return@withContext if (notesMatchVersion(localNotes, currentVersionName)) {
             localNotes
         } else {
             try {
@@ -60,6 +55,17 @@ object PatchNotesUtil {
                 localNotes
             }
         }
+    }
+
+    internal fun notesMatchVersion(notes: String, versionName: String): Boolean {
+        return notes.trimEnd().endsWith(footerVersion(versionName), ignoreCase = true)
+    }
+
+    private fun footerVersion(versionName: String): String {
+        val isRc = versionName.endsWith("-rc", ignoreCase = true)
+        val base = versionName.removeSuffix("-rc").removeSuffix("-RC")
+            .removeSuffix("h").removeSuffix("H")
+        return if (isRc) "$base-rc" else base
     }
 
     private fun getFallbackPatchNotes(): String {
