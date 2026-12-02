@@ -8,9 +8,9 @@ import jr.brian.jarnfe.input.JarnBindingsBuilder
 import jr.brian.jarnfe.input.JarnInputHint
 
 /**
- * Select on a Deck item Spotlight previews: a tap opens Options as always. While Spotlight shows,
- * holding it switches between the details and the art alone. A null [label] binds nothing until
- * Spotlight shows.
+ * Select on a Deck item Spotlight previews: a tap opens Options as always. While Spotlight shows a
+ * game, holding it switches between the details and the art alone; over an app a hold does
+ * nothing. A null [label] binds nothing until Spotlight shows.
  */
 internal fun JarnBindingsBuilder.optionsOrSpotlightView(@StringRes label: Int?, onOptions: () -> Unit) {
     val board = SpotlightBoard
@@ -18,14 +18,17 @@ internal fun JarnBindingsBuilder.optionsOrSpotlightView(@StringRes label: Int?, 
         if (label != null) on(JarnAction.Context, label, onPress = onOptions)
         return
     }
+    val game = board.showingGame
     on(
         action = JarnAction.Context,
         label = label,
-        onLongPress = board::toggleArtView,
-        longPressLabel = spotlightHoldLabel(board.artView),
+        onLongPress = if (game) board::toggleArtView else IgnoreHold,
+        longPressLabel = if (game) spotlightHoldLabel(board.artView) else null,
         onPress = onOptions,
     )
 }
+
+private val IgnoreHold: () -> Unit = {}
 
 @StringRes
 internal fun spotlightHoldLabel(artView: Boolean): Int =
@@ -39,11 +42,9 @@ internal fun spotlightConfirmLabel(item: SpotlightItem): Int? = when (item) {
     SpotlightItem.None -> null
 }
 
-/** The hints Spotlight draws itself, in both views: what A does, then what holding Select does. */
+/** The hints Spotlight draws itself: what A does, then, for a game, what holding Select does. */
 internal fun spotlightHints(item: SpotlightItem, artView: Boolean): List<JarnInputHint> {
-    val confirm = spotlightConfirmLabel(item) ?: return emptyList()
-    return listOf(
-        JarnInputHint(JarnKey.A, confirm),
-        JarnInputHint(JarnKey.Select, spotlightHoldLabel(artView)),
-    )
+    val confirm = JarnInputHint(JarnKey.A, spotlightConfirmLabel(item) ?: return emptyList())
+    if (item !is SpotlightItem.Game) return listOf(confirm)
+    return listOf(confirm, JarnInputHint(JarnKey.Select, spotlightHoldLabel(artView)))
 }

@@ -29,7 +29,6 @@ import jr.brian.core.ui.components.JarnScrimEdge
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.input.JarnInputHint
-import jr.brian.jarnfe.library.NowBottomShade
 import jr.brian.jarnfe.library.NowPill
 
 /** Read by adb from a uiautomator dump of the Stage display. The content description is the title. */
@@ -54,10 +53,10 @@ internal class SpotlightText(
     val showsTitle: Boolean = true,
 )
 
+/** The full view's dim: even across the whole screen, the same scrim the text contrast is judged on. */
 @Composable
 internal fun BoxScope.SpotlightShade() {
-    NowBottomShade()
-    JarnScrim(JarnScrimEdge.Left, Modifier.matchParentSize())
+    JarnScrim(JarnScrimEdge.Full, Modifier.matchParentSize())
 }
 
 /** The text column, bottom left: rule, eyebrow, art, title, meta pills and the hints. */

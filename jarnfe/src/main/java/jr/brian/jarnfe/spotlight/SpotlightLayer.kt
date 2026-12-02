@@ -54,8 +54,16 @@ internal fun SpotlightLayer(state: JarnSessionState) {
         batterySaverOn = JarnWallpaperGate.batterySaverOn,
         gameInFront = gate.gameInFront,
     ).plays()
-    SideEffect { SpotlightBoard.showing = visible }
-    DisposableEffect(Unit) { onDispose { SpotlightBoard.showing = false } }
+    SideEffect {
+        SpotlightBoard.showing = visible
+        SpotlightBoard.showingGame = visible && settled is SpotlightItem.Game
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            SpotlightBoard.showing = false
+            SpotlightBoard.showingGame = false
+        }
+    }
     SyncSpotlightView(display.spotlightArtView)
     val lastShown = remember { arrayOfNulls<SpotlightItem>(1) }
     if (settled != SpotlightItem.None) lastShown[0] = settled
@@ -100,13 +108,17 @@ private fun SpotlightScene(item: SpotlightItem, video: Boolean, artView: Boolean
         Crossfade(item, Modifier.fillMaxSize(), motion.art.spec(), label = "spotlightBackdrop") { shown ->
             Box(Modifier.fillMaxSize()) { SpotlightBackdrop(shown, palette, video = video && shown == item) }
         }
-        Crossfade(artView, Modifier.fillMaxSize(), motion.spotlight.spec(), label = "spotlightView") { art ->
+        val art = artView && item is SpotlightItem.Game
+        Crossfade(art, Modifier.fillMaxSize(), motion.spotlight.spec(), label = "spotlightView") { art ->
             Box(Modifier.fillMaxSize()) { SpotlightChrome(item, palette, art) }
         }
     }
 }
 
-/** Full view dims the left side behind the details; art view keeps only the bottom hints. */
+/**
+ * The full view dims the whole screen evenly behind the details. A game's art view keeps only the
+ * bottom hints; apps always show the full view.
+ */
 @Composable
 private fun BoxScope.SpotlightChrome(item: SpotlightItem, palette: SpotlightPalette, artView: Boolean) {
     if (!artView) SpotlightShade()
@@ -147,10 +159,6 @@ private fun BoxScope.SpotlightItemForeground(
 
 @Composable
 private fun BoxScope.SpotlightItemArtChrome(item: SpotlightItem) {
-    val title = when (item) {
-        is SpotlightItem.App -> item.label
-        is SpotlightItem.Game -> item.title
-        SpotlightItem.None -> return
-    }
-    SpotlightArtChrome(title, spotlightHints(item, artView = true))
+    if (item !is SpotlightItem.Game) return
+    SpotlightArtChrome(item.title, spotlightHints(item, artView = true))
 }

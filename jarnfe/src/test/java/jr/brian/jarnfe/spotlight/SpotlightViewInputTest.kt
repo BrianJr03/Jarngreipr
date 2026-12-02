@@ -43,12 +43,14 @@ class SpotlightViewInputTest {
 
     private fun reset() {
         SpotlightBoard.showing = false
+        SpotlightBoard.showingGame = false
         SpotlightBoard.artView = false
         SpotlightBoard.saveArtView = null
     }
 
-    private fun showDeck(spotlight: Boolean) {
+    private fun showDeck(spotlight: Boolean, game: Boolean = spotlight) {
         SpotlightBoard.showing = spotlight
+        SpotlightBoard.showingGame = game
         SpotlightBoard.saveArtView = { saved += it }
         rule.setContent {
             ProvideJarnInput(router, JarnScreen.Deck) {
@@ -128,6 +130,26 @@ class SpotlightViewInputTest {
     }
 
     @Test
+    fun `over an app a hold opens nothing, changes nothing and shows no hold hint`() {
+        showDeck(spotlight = true, game = false)
+        holdSelect()
+        assertEquals(0, options)
+        assertFalse(SpotlightBoard.artView)
+        assertTrue(saved.isEmpty())
+        val hints = router.hintsFor(JarnScreen.Deck)
+        assertTrue(JarnInputHint(JarnKey.Select, R.string.jarnfe_hint_context) in hints)
+        assertTrue(hints.none { it.labelRes == R.string.jarnfe_spotlight_hint_hold_hide_details })
+        assertTrue(hints.none { it.labelRes == R.string.jarnfe_spotlight_hint_hold_show_details })
+    }
+
+    @Test
+    fun `over an app a tap still opens Options`() {
+        showDeck(spotlight = true, game = false)
+        tapSelect()
+        assertEquals(1, options)
+    }
+
+    @Test
     fun `a toggle with Spotlight down changes nothing`() {
         SpotlightBoard.saveArtView = { saved += it }
         SpotlightBoard.toggleArtView()
@@ -148,11 +170,13 @@ class SpotlightViewInputTest {
         )
         assertEquals(
             listOf(
-                JarnInputHint(JarnKey.A, R.string.jarnfe_hint_open),
+                JarnInputHint(JarnKey.A, R.string.jarnfe_hint_play),
                 JarnInputHint(JarnKey.Select, R.string.jarnfe_spotlight_hint_hold_show_details),
             ),
-            spotlightHints(app, artView = true),
+            spotlightHints(game, artView = true),
         )
+        assertEquals(listOf(JarnInputHint(JarnKey.A, R.string.jarnfe_hint_open)), spotlightHints(app, artView = false))
+        assertEquals(listOf(JarnInputHint(JarnKey.A, R.string.jarnfe_hint_open)), spotlightHints(app, artView = true))
         assertTrue(spotlightHints(SpotlightItem.None, artView = true).isEmpty())
     }
 

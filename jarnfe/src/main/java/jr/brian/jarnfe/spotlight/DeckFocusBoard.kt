@@ -49,15 +49,19 @@ object SpotlightBoard {
     var showing by mutableStateOf(false)
         internal set
 
+    /** Whether the shown item is a game. Apps have no art view, so the hold leaves them alone. */
+    var showingGame by mutableStateOf(false)
+        internal set
+
     var artView by mutableStateOf(false)
         internal set
 
     /** Saves the view. Set by Spotlight while it is composed. */
     internal var saveArtView: ((Boolean) -> Unit)? = null
 
-    /** Only while Spotlight shows, so a hold never changes a view nobody can see. */
+    /** Only while Spotlight shows a game, so a hold never changes a view nobody can see. */
     internal fun toggleArtView() {
-        if (!showing) return
+        if (!showing || !showingGame) return
         artView = !artView
         saveArtView?.invoke(artView)
     }
