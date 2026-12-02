@@ -70,6 +70,7 @@ object JarnTheme {
 fun JarnTheme(
     look: JarnLook = JarnLooks.Default,
     reducedMotion: Boolean = false,
+    idleMotion: Boolean = true,
     screenActive: Boolean = true,
     switchCue: JarnSwitchCue = JarnSwitchCue.Pulse,
     type: JarnType? = null,
@@ -79,8 +80,8 @@ fun JarnTheme(
     val shouldReduce = jarnShouldReduceMotion(reducedMotion, animatorScale)
     val colors = remember(look) { look.resolvedColors }
     val animationsOff = animatorScale == 0f
-    val motion = remember(shouldReduce, reducedMotion, animationsOff) {
-        JarnMotion(reduced = shouldReduce, ambientReduced = reducedMotion, instant = animationsOff)
+    val motion = remember(shouldReduce, reducedMotion, animationsOff, idleMotion) {
+        JarnMotion(reduced = shouldReduce, ambientReduced = reducedMotion, instant = animationsOff, idleMotion = idleMotion)
     }
     val focusEdgePx = with(LocalDensity.current) { LocalJarnSpacing.current.focusEdge.toPx() }
     val baseScrollSpec = LocalBringIntoViewSpec.current

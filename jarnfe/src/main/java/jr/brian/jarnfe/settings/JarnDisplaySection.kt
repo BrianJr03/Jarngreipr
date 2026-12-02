@@ -14,6 +14,7 @@ import jr.brian.core.ui.components.JarnToggleRow
 import jr.brian.core.model.theme.ThemeView
 import jr.brian.core.ui.components.JarnValueRow
 import jr.brian.core.ui.theme.JarnSwitchCue
+import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.frontend.look.JarnBrowseView
 import jr.brian.frontend.look.JarnDisplayPrefs
 import jr.brian.frontend.look.JarnLookStore
@@ -155,6 +156,7 @@ private fun FeedbackGroup(store: JarnLookStore, display: JarnDisplayPrefs) {
         )
         PageTransitionRow(store, display.pageTransition)
         ReducedMotionRow(store)
+        IdleMotionRow(store, display.idleMotion)
     }
 }
 
@@ -175,6 +177,23 @@ private fun ReducedMotionRow(store: JarnLookStore) {
         onCheckedChange = store::setReducedMotion,
         modifier = Modifier.fillMaxWidth(),
         supporting = stringResource(R.string.jarnfe_look_reduced_motion_hint),
+    )
+}
+
+/**
+ * Reduce motion and Android animations being off already hold idle motion still, so the row greys
+ * out then but stays focusable for its hint.
+ */
+@Composable
+private fun IdleMotionRow(store: JarnLookStore, enabled: Boolean) {
+    JarnToggleRow(
+        label = stringResource(R.string.jarnfe_look_idle_motion),
+        checked = enabled,
+        onCheckedChange = { on -> store.updateDisplay { it.copy(idleMotion = on) } },
+        modifier = Modifier.fillMaxWidth(),
+        supporting = stringResource(R.string.jarnfe_look_idle_motion_hint),
+        enabled = !JarnTheme.motion.reduced,
+        focusableWhenDisabled = true,
     )
 }
 

@@ -209,6 +209,19 @@ private fun rememberJarnGateState(allows: (isMotionReduced: Boolean, pausesOnBat
     return remember { derivedStateOf { allows(isMotionReduced, pausesOnBatterySaver) } }
 }
 
+/**
+ * True while a layout's idle motion (a cover's bob, a drifting glow, a panning backdrop) may play:
+ * [jr.brian.core.ui.theme.JarnMotion.idle] is on and wallpapers may move, so Battery Saver, a
+ * running game, a showing video preview, the splash and a screen that is off all hold it still.
+ * Focus movement must never read this.
+ */
+@Composable
+internal fun rememberJarnIdleMotionAllowed(): State<Boolean> {
+    val canAnimate = rememberJarnWallpaperCanAnimate()
+    val idle by rememberUpdatedState(JarnTheme.motion.idle)
+    return remember(canAnimate) { derivedStateOf { canAnimate.value && idle } }
+}
+
 /** The focus float is UI movement, so it also stops when Android animations are off. */
 @Composable
 internal fun rememberJarnFocusFloatAllowed(): State<Boolean> {

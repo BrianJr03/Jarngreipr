@@ -35,7 +35,7 @@ class ConfigFixtureTest {
                     "\n            \"videoPreviews\": null,\n            \"videoPreviewSound\": null," +
                     "\n            \"videoFit\": null,\n            \"tabFocus\": null," +
                     "\n            \"pauseOnBatterySaver\": null,\n            \"librarySectionOrder\": null," +
-                    "\n            \"deckTabOrder\": null,\n            \"stickMute\": null,\n            \"coverGlow\": null,\n            \"continuePlaying\": null,\n            \"systemFocusBorderOff\": null,\n            \"gameFocusBorderOff\": null,\n            \"spotlightVisible\": null,\n            \"spotlightPreview\": null,\n            \"spotlightArtView\": null",
+                    "\n            \"deckTabOrder\": null,\n            \"stickMute\": null,\n            \"coverGlow\": null,\n            \"continuePlaying\": null,\n            \"systemFocusBorderOff\": null,\n            \"gameFocusBorderOff\": null,\n            \"spotlightVisible\": null,\n            \"spotlightPreview\": null,\n            \"spotlightArtView\": null,\n            \"idleMotion\": null",
             )
             .replace(
                 "\"jarnEsdeImportNoticeShown\": null,",
