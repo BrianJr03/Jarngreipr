@@ -10,6 +10,8 @@ import jr.brian.frontend.library.art.SystemShelfGroup
 import jr.brian.frontend.library.art.VisibleList
 import jr.brian.frontend.library.setup.LibrarySetup
 import jr.brian.frontend.library.setup.LibrarySetupState
+import jr.brian.jarnfe.apps.JarnAppsSnapshot
+import jr.brian.jarnfe.apps.jarnAppsDataOrNull
 import jr.brian.jarnfe.systems.JarnManagedSystem
 import jr.brian.jarnfe.systems.JarnSystemManager
 import jr.brian.jarnfe.systems.JarnSystems
@@ -50,8 +52,9 @@ internal class JarnLibraryDataSource(
     private val data: JarnLibraryData,
     private val setup: LibrarySetup,
     private val systems: JarnSystemManager? = null,
+    installedApps: Flow<JarnAppsSnapshot>? = null,
 ) : JarnLibrarySource {
-    override val collections: JarnCollectionSource = JarnCollectionDataSource(data)
+    override val collections: JarnCollectionSource = JarnCollectionDataSource(data, installedApps)
 
     override fun observeSystems(): Flow<JarnLibraryFeed<JarnLibrarySystem>> =
         combine(
@@ -186,7 +189,8 @@ internal fun connectJarnLibrary(context: Context) {
     if (JarnLibrary.source is JarnLibraryDataSource) return
     val data = context.jarnLibraryDataOrNull() ?: return
     val setup = context.jarnLibrarySetupOrNull() ?: return
-    JarnLibrary.connect(JarnLibraryDataSource(data, setup, JarnSystems.manager))
+    val apps = context.jarnAppsDataOrNull()?.snapshot
+    JarnLibrary.connect(JarnLibraryDataSource(data, setup, JarnSystems.manager, apps))
     setup.start()
 }
 

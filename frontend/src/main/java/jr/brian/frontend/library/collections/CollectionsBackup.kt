@@ -21,7 +21,8 @@ data class BackedUpCollection(
  * ignoring case, gets the backup's members, and the rest are made in the backup's order after
  * this device's own. Nothing here is renamed, reordered or removed. Members need no pending step,
  * since they are keyed by system and path with no tie to a scanned game, and show once a scan
- * finds the ROM. A card image is only named, never exported, so it comes back on the same device.
+ * finds the ROM. An app member comes back the same way and is listed once the app is installed.
+ * A card image is only named, never exported, so it comes back on the same device.
  */
 @Singleton
 class CollectionsBackup @Inject constructor(private val repository: CollectionsRepository) {

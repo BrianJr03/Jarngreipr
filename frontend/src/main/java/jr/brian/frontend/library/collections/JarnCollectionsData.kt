@@ -11,10 +11,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** [gameCount] counts only games that are in the library and not hidden. [imagePath] is the card's own image. */
+/**
+ * [gameCount] counts only games that are in the library and not hidden, never apps. [imagePath] is
+ * the card's own image.
+ */
 data class LibraryCollection(val id: Long, val name: String, val gameCount: Int, val imagePath: String? = null)
 
 /**
@@ -40,6 +44,11 @@ class JarnCollectionsData @Inject constructor(
         collections.map { LibraryCollection(it.id, it.name, counts[it.id] ?: 0, it.imagePath) }
     }.distinctUntilChanged()
 
+    /** Every app member, installed or not. Which are installed and shown is up to the caller. */
+    val appMembers: Flow<List<CollectionAppMember>> = repository.appMembers
+        .map { rows -> rows.map { CollectionAppMember(it.collectionId, it.relativePath) } }
+        .distinctUntilChanged()
+
     /** A to Z. [VisibleList.hiddenCount] is how many the hide rules removed. */
     fun games(collectionId: Long): Flow<VisibleList<LibraryGame>> =
         combine(repository.games(collectionId), visibilitySource.visibility()) { games, visibility ->
@@ -52,6 +61,15 @@ class JarnCollectionsData @Inject constructor(
         val game = parseGameKey(gameKey) ?: return flowOf(emptySet())
         return repository.collectionIdsOf(game.systemId, game.relativePath)
     }
+
+    /** The ids of the collections holding the app [packageName]. */
+    fun collectionsOfApp(packageName: String): Flow<Set<Long>> = repository.collectionIdsOfApp(packageName)
+
+    /** False when [packageName] is blank or the collection is gone. */
+    suspend fun addApp(collectionId: Long, packageName: String): Boolean = repository.addApp(collectionId, packageName)
+
+    suspend fun removeApp(collectionId: Long, packageName: String): Boolean =
+        repository.removeApp(collectionId, packageName)
 
     suspend fun create(name: String): CollectionNameResult = repository.create(name)
 
