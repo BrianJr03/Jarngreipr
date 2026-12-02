@@ -40,6 +40,11 @@ interface JarnLauncherSettings {
 
     suspend fun whatsNew(): String
 
+    /** True after an update until the notes are read, in either experience. A fresh install is never due. */
+    fun whatsNewDue(): Boolean
+
+    fun markWhatsNewSeen()
+
     fun openSupportLink(host: Activity, link: JarnSupportLink): Boolean
 }
 
