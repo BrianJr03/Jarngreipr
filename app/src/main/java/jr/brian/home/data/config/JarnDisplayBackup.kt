@@ -50,6 +50,7 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     gameFocusBorderOff = gameFocusBorderOff.sorted(),
     spotlightVisible = spotlightVisible,
     spotlightPreview = spotlightPreview.id,
+    spotlightArtView = spotlightArtView,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -89,4 +90,5 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     gameFocusBorderOff = gameFocusBorderOff?.toSet() ?: current.gameFocusBorderOff,
     spotlightVisible = spotlightVisible ?: current.spotlightVisible,
     spotlightPreview = JarnSpotlightPreview.fromId(spotlightPreview) ?: current.spotlightPreview,
+    spotlightArtView = spotlightArtView ?: current.spotlightArtView,
 )

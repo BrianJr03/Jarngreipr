@@ -94,7 +94,7 @@ class JarnThemeEsdeSourceConfigTest {
 
     @Test
     fun `schema version covers the ES-DE source`() {
-        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(87, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

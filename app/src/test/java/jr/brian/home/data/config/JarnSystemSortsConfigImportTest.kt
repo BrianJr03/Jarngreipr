@@ -63,7 +63,7 @@ class JarnSystemSortsConfigImportTest {
 
     @Test
     fun `schema version covers game sorts`() {
-        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(87, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

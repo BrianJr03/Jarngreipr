@@ -67,7 +67,7 @@ class ArtSourceConfigImportTest {
 
     @Test
     fun `schema version includes the art source field`() {
-        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(87, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

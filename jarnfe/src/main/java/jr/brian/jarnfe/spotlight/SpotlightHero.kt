@@ -21,30 +21,35 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import jr.brian.core.ui.components.JarnKey
 import jr.brian.core.ui.components.JarnKeyCap
 import jr.brian.core.ui.components.JarnScrim
 import jr.brian.core.ui.components.JarnScrimEdge
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.jarnfe.input.JarnInputHint
 import jr.brian.jarnfe.library.NowBottomShade
 import jr.brian.jarnfe.library.NowPill
 
 /** Read by adb from a uiautomator dump of the Stage display. The content description is the title. */
 internal const val SPOTLIGHT_TITLE_TAG = "jarn_spotlight_title"
 
+/** Read by adb to tell the art view is up. The content description is the title. */
+internal const val SPOTLIGHT_ART_HINTS_TAG = "jarn_spotlight_art_hints"
+
 internal val SpotlightArtHeight = 76.dp
 private const val TEXT_COLUMN_FRACTION = 0.5f
 private val TextColumnMaxWidth = 420.dp
 private val RuleWidth = 48.dp
+private val ArtShadeHeight = 96.dp
 
 /** The words every item fills in, in the hero's fixed text column. */
 internal class SpotlightText(
     val title: String,
     val eyebrow: String,
     val accent: Color,
-    val hint: String,
+    val hints: List<JarnInputHint>,
     val meta: List<String> = emptyList(),
     val showsTitle: Boolean = true,
 )
@@ -55,7 +60,7 @@ internal fun BoxScope.SpotlightShade() {
     JarnScrim(JarnScrimEdge.Left, Modifier.matchParentSize())
 }
 
-/** The text column, bottom left: rule, eyebrow, art, title, meta pills and the A hint. */
+/** The text column, bottom left: rule, eyebrow, art, title, meta pills and the hints. */
 @Composable
 internal fun BoxScope.SpotlightForeground(text: SpotlightText, art: @Composable () -> Unit) {
     Column(
@@ -70,7 +75,7 @@ internal fun BoxScope.SpotlightForeground(text: SpotlightText, art: @Composable 
         JarnText(text.eyebrow.uppercase(), JarnTheme.type.labelStrong, text.accent, maxLines = 1)
         SpotlightTitleBlock(text, art)
         SpotlightMeta(text.meta)
-        SpotlightHint(text.hint)
+        SpotlightHintRow(text.hints)
     }
 }
 
@@ -111,14 +116,48 @@ private fun ColumnScope.SpotlightMeta(meta: List<String>) {
     }
 }
 
+/** Art view: no details and no dim, only a slim shade along the bottom holding the hints. */
 @Composable
-private fun SpotlightHint(label: String) {
+internal fun BoxScope.SpotlightArtChrome(title: String, hints: List<JarnInputHint>) {
+    val margin = JarnTheme.space.stageMargin
+    Box(
+        Modifier
+            .align(Alignment.BottomStart)
+            .fillMaxWidth()
+            .height(ArtShadeHeight),
+    ) {
+        JarnScrim(JarnScrimEdge.Bottom, Modifier.matchParentSize())
+        SpotlightHintRow(
+            hints = hints,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = margin, bottom = margin)
+                .clearAndSetSemantics {
+                    contentDescription = title
+                    testTag = SPOTLIGHT_ART_HINTS_TAG
+                },
+        )
+    }
+}
+
+@Composable
+private fun SpotlightHintRow(hints: List<JarnInputHint>, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.height(JarnTheme.space.hintBarHeight),
+        modifier = modifier.height(JarnTheme.space.hintBarHeight),
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        hints.forEach { SpotlightHint(it) }
+    }
+}
+
+@Composable
+private fun SpotlightHint(hint: JarnInputHint) {
+    Row(
         horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        JarnKeyCap(JarnKey.A)
-        JarnText(label, JarnTheme.type.caption, JarnTheme.colors.textMid, maxLines = 1)
+        JarnKeyCap(hint.key)
+        JarnText(stringResource(hint.labelRes), JarnTheme.type.caption, JarnTheme.colors.textMid, maxLines = 1)
     }
 }

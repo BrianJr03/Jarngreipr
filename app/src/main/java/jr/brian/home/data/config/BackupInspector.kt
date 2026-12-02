@@ -279,6 +279,7 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             gameFocusBorderOff = it.gameFocusBorderOff?.sorted() ?: shown?.gameFocusBorderOff,
             spotlightVisible = it.spotlightVisible ?: shown?.spotlightVisible,
             spotlightPreview = it.spotlightPreview?.takeIf { id -> JarnSpotlightPreview.fromId(id) != null } ?: shown?.spotlightPreview,
+            spotlightArtView = it.spotlightArtView ?: shown?.spotlightArtView,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&

@@ -18,11 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.canvas.CanvasStageBoard
 import jr.brian.jarnfe.canvas.tour.JarnCanvasTour
 import jr.brian.jarnfe.deck.JarnNowPlaying
 import jr.brian.jarnfe.deck.isGameInFront
+import jr.brian.jarnfe.look.jarnLookStoreOrNull
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.session.JarnSessionState
 import jr.brian.jarnfe.wallpaper.JarnWallpaperGate
@@ -54,6 +56,7 @@ internal fun SpotlightLayer(state: JarnSessionState) {
     ).plays()
     SideEffect { SpotlightBoard.showing = visible }
     DisposableEffect(Unit) { onDispose { SpotlightBoard.showing = false } }
+    SyncSpotlightView(display.spotlightArtView)
     val lastShown = remember { arrayOfNulls<SpotlightItem>(1) }
     if (settled != SpotlightItem.None) lastShown[0] = settled
     val motion = JarnTheme.motion
@@ -62,7 +65,19 @@ internal fun SpotlightLayer(state: JarnSessionState) {
         enter = fadeIn(motion.panel.spec()),
         exit = fadeOut(motion.markLeave.spec()),
     ) {
-        lastShown[0]?.let { SpotlightScene(it, video) }
+        lastShown[0]?.let { SpotlightScene(it, video, display.spotlightArtView) }
+    }
+}
+
+/** Lets the Deck's hold read the saved view and save a new one. */
+@Composable
+private fun SyncSpotlightView(artView: Boolean) {
+    val context = LocalContext.current
+    val store = remember(context) { context.jarnLookStoreOrNull() }
+    SideEffect { SpotlightBoard.artView = artView }
+    DisposableEffect(store) {
+        SpotlightBoard.saveArtView = { on -> store?.updateDisplay { it.copy(spotlightArtView = on) } }
+        onDispose { SpotlightBoard.saveArtView = null }
     }
 }
 
@@ -78,16 +93,26 @@ private fun rememberSpotlightFocus(): SpotlightFocus {
 }
 
 @Composable
-private fun SpotlightScene(item: SpotlightItem, video: Boolean) {
+private fun SpotlightScene(item: SpotlightItem, video: Boolean, artView: Boolean) {
     val palette = rememberSpotlightPalette()
     val motion = JarnTheme.motion
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Crossfade(item, Modifier.fillMaxSize(), motion.art.spec(), label = "spotlightBackdrop") { shown ->
             Box(Modifier.fillMaxSize()) { SpotlightBackdrop(shown, palette, video = video && shown == item) }
         }
-        SpotlightShade()
-        Crossfade(item, Modifier.fillMaxSize(), motion.spotlight.spec(), label = "spotlightForeground") { shown ->
-            Box(Modifier.fillMaxSize()) { SpotlightItemForeground(shown, palette) }
+        Crossfade(artView, Modifier.fillMaxSize(), motion.spotlight.spec(), label = "spotlightView") { art ->
+            Box(Modifier.fillMaxSize()) { SpotlightChrome(item, palette, art) }
+        }
+    }
+}
+
+/** Full view dims the left side behind the details; art view keeps only the bottom hints. */
+@Composable
+private fun BoxScope.SpotlightChrome(item: SpotlightItem, palette: SpotlightPalette, artView: Boolean) {
+    if (!artView) SpotlightShade()
+    Crossfade(item, Modifier.matchParentSize(), JarnTheme.motion.spotlight.spec(), label = "spotlightForeground") { shown ->
+        Box(Modifier.fillMaxSize()) {
+            if (artView) SpotlightItemArtChrome(shown) else SpotlightItemForeground(shown, palette)
         }
     }
 }
@@ -112,9 +137,20 @@ private fun BoxScope.SpotlightItemForeground(
     item: SpotlightItem,
     palette: SpotlightPalette,
 ) {
+    val hints = spotlightHints(item, artView = false)
     when (item) {
-        is SpotlightItem.App -> SpotlightAppForeground(item, palette)
-        is SpotlightItem.Game -> rememberSpotlightGame(item)?.let { SpotlightGameForeground(it, palette) }
+        is SpotlightItem.App -> SpotlightAppForeground(item, palette, hints)
+        is SpotlightItem.Game -> rememberSpotlightGame(item)?.let { SpotlightGameForeground(it, palette, hints) }
         SpotlightItem.None -> Unit
     }
+}
+
+@Composable
+private fun BoxScope.SpotlightItemArtChrome(item: SpotlightItem) {
+    val title = when (item) {
+        is SpotlightItem.App -> item.label
+        is SpotlightItem.Game -> item.title
+        SpotlightItem.None -> return
+    }
+    SpotlightArtChrome(title, spotlightHints(item, artView = true))
 }

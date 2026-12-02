@@ -284,6 +284,9 @@ data class JarngreiprConfig(
         // v86: added JarnDisplayConfig.spotlightPreview, whether Spotlight plays a game's muted video
         //      preview ("video") or shows its art only ("art"). Null or unknown on older blobs keeps
         //      the current value (video for a fresh install).
-        const val CONFIG_VERSION = 86
+        // v87: added JarnDisplayConfig.spotlightArtView, whether Spotlight shows only the art or video
+        //      (no details, no dim) after the player holds Select. Null on older blobs keeps the
+        //      current value (details shown for a fresh install).
+        const val CONFIG_VERSION = 87
     }
 }

@@ -41,10 +41,26 @@ fun PublishDeckFocus(source: DeckFocusSource, item: SpotlightItem) {
     DisposableEffect(source) { onDispose { DeckFocusBoard.clear(source) } }
 }
 
-/** Stage's side: whether Spotlight is up, and the prompts that keep it down. */
+/**
+ * Stage's side: whether Spotlight is up, the prompts that keep it down, and whether it shows only
+ * the art. [artView] mirrors the saved choice so the Deck's hold hint can read it.
+ */
 object SpotlightBoard {
     var showing by mutableStateOf(false)
         internal set
+
+    var artView by mutableStateOf(false)
+        internal set
+
+    /** Saves the view. Set by Spotlight while it is composed. */
+    internal var saveArtView: ((Boolean) -> Unit)? = null
+
+    /** Only while Spotlight shows, so a hold never changes a view nobody can see. */
+    internal fun toggleArtView() {
+        if (!showing) return
+        artView = !artView
+        saveArtView?.invoke(artView)
+    }
 
     private val covers = mutableStateListOf<Any>()
 

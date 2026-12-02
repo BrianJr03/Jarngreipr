@@ -132,6 +132,8 @@ data class JarnDisplayPrefs(
     /** The top screen previews the bottom screen's focused app or game while the bottom one has input. */
     val spotlightVisible: Boolean = true,
     val spotlightPreview: JarnSpotlightPreview = JarnSpotlightPreview.Video,
+    /** Spotlight shows only the art or video, with no details or dim. Holding Select switches it. */
+    val spotlightArtView: Boolean = false,
 ) {
     fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
 

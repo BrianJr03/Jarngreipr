@@ -20,6 +20,8 @@ import jr.brian.jarnfe.session.JarnSessionState
 import jr.brian.jarnfe.session.JarnSessionStore
 import jr.brian.jarnfe.session.JarnTabOrders
 import jr.brian.jarnfe.session.StageRoute
+import jr.brian.jarnfe.spotlight.SpotlightBoard
+import jr.brian.jarnfe.spotlight.optionsOrSpotlightView
 import jr.brian.jarnfe.systems.JarnSystems
 
 /**
@@ -135,7 +137,7 @@ private fun JarnBindingsBuilder.confirmHint(confirm: LibraryConfirm) {
 
 internal fun JarnBindingsBuilder.deckBindings(state: JarnSessionState, session: JarnSessionStore) {
     backHint(state, session)
-    optionsOrHideUi(label = null) {}
+    if (SpotlightBoard.showing) optionsOrSpotlightView(label = null) {} else optionsOrHideUi(label = null) {}
     if (state.stageRoute == StageRoute.Settings && state.settingsOnDeck) {
         hint(JarnAction.Confirm, R.string.jarnfe_hint_confirm)
     }

@@ -7,6 +7,7 @@ import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnBindingsBuilder
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.input.JarnLayerMode
+import jr.brian.jarnfe.spotlight.optionsOrSpotlightView
 import kotlin.math.abs
 
 /**
@@ -39,7 +40,7 @@ internal fun CanvasInputLayers(
         enabled = !editor.editing && !sheetOpen && ownsButtons,
         bindings = {
             if (hasTiles && confirmLabel != null) hint(JarnAction.Confirm, confirmLabel)
-            on(JarnAction.Context, R.string.jarnfe_hint_context, onPress = onContext)
+            optionsOrSpotlightView(R.string.jarnfe_hint_context, onContext)
             on(JarnAction.Menu, R.string.jarnfe_canvas_options_title, onPress = onOptions)
             onUndo?.let { on(JarnAction.Search, R.string.jarnfe_canvas_undo, onPress = it) }
             pagePush.onPageLeft?.let { on(JarnAction.MoveLeft, repeats = false, onPress = it) }

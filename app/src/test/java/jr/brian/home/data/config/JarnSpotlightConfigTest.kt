@@ -19,7 +19,7 @@ class JarnSpotlightConfigTest {
 
     @Test
     fun `schema version covers the Spotlight setting`() {
-        assertEquals(86, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(87, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
@@ -72,6 +72,32 @@ class JarnSpotlightConfigTest {
     fun `a different game preview choice shows as a look change`() {
         val now = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightPreview = "video")))
         val backup = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightPreview = "art")))
+        val look = buildBackupPreview(backup, now).items.first { it.area == JarnBackupArea.Look }
+        assertEquals(JarnBackupChange.Replaces, look.change)
+    }
+
+    @Test
+    fun `details show by default and the art view round trips through export and import`() {
+        assertFalse(JarnDisplayPrefs().spotlightArtView)
+        val prefs = JarnDisplayPrefs(spotlightArtView = true)
+        val exported = json.encodeToString(JarngreiprConfig(feature = FeatureConfig(jarnDisplay = prefs.toConfig())))
+        val imported = json.decodeFromString<JarngreiprConfig>(exported)
+        assertEquals(true, imported.feature?.jarnDisplay?.spotlightArtView)
+        assertEquals(prefs, imported.feature?.jarnDisplay?.applyTo(JarnDisplayPrefs()))
+    }
+
+    @Test
+    fun `a pre v87 display block keeps the current view`() {
+        val old = json.decodeFromString<JarnDisplayConfig>("""{"spotlightPreview":"art"}""")
+        assertNull(old.spotlightArtView)
+        assertTrue(old.applyTo(JarnDisplayPrefs(spotlightArtView = true)).spotlightArtView)
+        assertFalse(old.applyTo(JarnDisplayPrefs()).spotlightArtView)
+    }
+
+    @Test
+    fun `a different view shows as a look change`() {
+        val now = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightArtView = false)))
+        val backup = JarngreiprConfig(feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(spotlightArtView = true)))
         val look = buildBackupPreview(backup, now).items.first { it.area == JarnBackupArea.Look }
         assertEquals(JarnBackupChange.Replaces, look.change)
     }

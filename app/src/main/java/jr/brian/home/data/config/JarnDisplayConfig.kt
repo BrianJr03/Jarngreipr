@@ -41,4 +41,5 @@ data class JarnDisplayConfig(
     val gameFocusBorderOff: List<String>? = null,
     val spotlightVisible: Boolean? = null,
     val spotlightPreview: String? = null,
+    val spotlightArtView: Boolean? = null,
 )

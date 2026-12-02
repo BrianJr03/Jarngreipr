@@ -5,9 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import jr.brian.core.ui.theme.JarnTheme
-import jr.brian.jarnfe.R
+import jr.brian.jarnfe.input.JarnInputHint
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.LibraryHeldArt
@@ -42,13 +41,17 @@ private fun rememberSpotlightGamePaths(game: JarnLibraryGame): List<String>? {
 }
 
 @Composable
-internal fun BoxScope.SpotlightGameForeground(game: JarnLibraryGame, palette: SpotlightPalette) {
+internal fun BoxScope.SpotlightGameForeground(
+    game: JarnLibraryGame,
+    palette: SpotlightPalette,
+    hints: List<JarnInputHint>,
+) {
     val art = rememberNowGameArt(game)
     val text = SpotlightText(
         title = game.title,
         eyebrow = spotlightSystemName(game.systemId),
         accent = remember(palette) { spotlightAccent(palette) },
-        hint = stringResource(R.string.jarnfe_hint_play),
+        hints = hints,
         meta = playStats(game.metadata),
         showsTitle = false,
     )

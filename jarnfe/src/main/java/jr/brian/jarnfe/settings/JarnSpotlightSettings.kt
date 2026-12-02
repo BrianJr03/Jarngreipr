@@ -21,7 +21,24 @@ internal fun SpotlightSettingsGroup(store: JarnLookStore, display: JarnDisplayPr
         SpotlightPreviewRow(display.spotlightPreview, enabled = display.spotlightVisible) {
             store.updateDisplay { it.copy(spotlightPreview = it.spotlightPreview.next()) }
         }
+        SpotlightDetailsRow(!display.spotlightArtView, enabled = display.spotlightVisible) { show ->
+            store.updateDisplay { it.copy(spotlightArtView = !show) }
+        }
     }
+}
+
+/** The same choice as holding Select while Spotlight shows. Stays focusable while Spotlight is off. */
+@Composable
+private fun SpotlightDetailsRow(shown: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    JarnToggleRow(
+        label = stringResource(R.string.jarnfe_settings_spotlight_details),
+        checked = shown,
+        onCheckedChange = onChange,
+        modifier = Modifier.fillMaxWidth().jarnDisabledRowBacking(enabled),
+        supporting = stringResource(R.string.jarnfe_settings_spotlight_details_hint),
+        enabled = enabled,
+        focusableWhenDisabled = true,
+    )
 }
 
 @Composable

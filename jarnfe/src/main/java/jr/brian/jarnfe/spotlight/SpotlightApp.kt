@@ -20,6 +20,7 @@ import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.apps.JarnAppIcon
 import jr.brian.jarnfe.apps.JarnDrawableIcon
+import jr.brian.jarnfe.input.JarnInputHint
 
 private val BlurSourceWidth = 208.dp
 private val BlurSourceHeight = 117.dp
@@ -50,14 +51,18 @@ internal fun BoxScope.SpotlightAppBackdrop(app: SpotlightItem.App, palette: Spot
 }
 
 @Composable
-internal fun BoxScope.SpotlightAppForeground(app: SpotlightItem.App, palette: SpotlightPalette) {
+internal fun BoxScope.SpotlightAppForeground(
+    app: SpotlightItem.App,
+    palette: SpotlightPalette,
+    hints: List<JarnInputHint>,
+) {
     val art = rememberSpotlightAppArt(app)
     val wash = remember(art, palette) { spotlightWashFor(art?.dominant, palette) }
     val text = SpotlightText(
         title = app.label,
         eyebrow = stringResource(R.string.jarnfe_spotlight_app),
         accent = wash.accent,
-        hint = stringResource(R.string.jarnfe_hint_open),
+        hints = hints,
     )
     SpotlightForeground(text) { SpotlightAppArtSlot(app, art, wash.platedIcon) }
 }

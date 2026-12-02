@@ -32,4 +32,13 @@ class JarnSpotlightPrefsTest {
 
         assertEquals(JarnSpotlightPreview.Art, JarnLookStore(context).display.spotlightPreview)
     }
+
+    @Test
+    fun `details start shown and the art view survives a restart`() {
+        assertFalse(JarnLookStore(context).display.spotlightArtView)
+
+        JarnLookStore(context).updateDisplay { it.copy(spotlightArtView = true) }
+
+        assertTrue(JarnLookStore(context).display.spotlightArtView)
+    }
 }
