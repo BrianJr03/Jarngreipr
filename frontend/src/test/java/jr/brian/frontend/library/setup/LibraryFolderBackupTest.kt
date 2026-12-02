@@ -137,7 +137,47 @@ class LibraryFolderBackupTest {
         assertEquals(listOf(BackedUpFolder(ROMS, "Roms", "primary")), backup.export())
     }
 
+    @Test
+    fun `a folder's system round-trips through a backup`() = runBlocking {
+        db.sourceDao().insert(SourceEntity(treeUri = PEANUTS, displayPath = "Peanuts", systemId = "switch", exclusive = true))
+        db.sourceDao().insert(SourceEntity(treeUri = ROMS, displayPath = "Roms"))
+        val saved = backup.export()!!
+        db.sourceDao().getAll().forEach { db.sourceDao().deleteById(it.id) }
+
+        assertEquals(2, backup.restore(saved))
+
+        val restored = db.sourceDao().getAll().associate { it.treeUri to (it.systemId to it.exclusive) }
+        assertEquals(mapOf(PEANUTS to ("switch" to true), ROMS to (null to false)), restored)
+    }
+
+    @Test
+    fun `restoring sets the system on a folder already here, in any form`() = runBlocking {
+        val id = db.sourceDao().insert(
+            SourceEntity(treeUri = "/storage/emulated/0/Peanuts", displayPath = "Mine", lastScannedAt = 7L),
+        )
+
+        assertEquals(0, backup.restore(listOf(BackedUpFolder(PEANUTS, "Peanuts", systemId = "switch", exclusive = true))))
+
+        val updated = db.sourceDao().findById(id)!!
+        assertEquals("switch", updated.systemId)
+        assertTrue(updated.exclusive)
+        assertEquals(7L, updated.lastScannedAt)
+    }
+
+    @Test
+    fun `an older backup without systems leaves a folder's system alone`() = runBlocking {
+        val id = db.sourceDao().insert(
+            SourceEntity(treeUri = PEANUTS, displayPath = "Peanuts", systemId = "switch", exclusive = true),
+        )
+        val before = db.sourceDao().findById(id)
+
+        backup.restore(listOf(BackedUpFolder(PEANUTS, "Peanuts")))
+
+        assertEquals(before, db.sourceDao().findById(id))
+    }
+
     private companion object {
+        const val PEANUTS = "content://com.android.externalstorage.documents/tree/primary%3APeanuts"
         const val ROMS = "content://com.android.externalstorage.documents/tree/primary%3AROMs"
         const val SD = "content://com.android.externalstorage.documents/tree/3A0D-5000%3AGames"
     }

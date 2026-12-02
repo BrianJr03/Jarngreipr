@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jr.brian.frontend.library.LibraryRepository
+import jr.brian.frontend.library.mappedSystemId
 import jr.brian.frontend.library.db.GameDao
 import jr.brian.frontend.library.db.SourceDao
 import jr.brian.frontend.library.db.SourceEntity
@@ -255,12 +256,20 @@ class LibraryMigration @Inject constructor(
 
         for (mapping in legacyPrefs.systemFolderMappings()) {
             if (mapping.treeUri.isBlank()) continue
-            repository.addSource(
+            val id = repository.addSource(
                 treeUri = mapping.treeUri,
                 displayPath = mapping.displayPath,
                 volumeId = null,
             )
+            keepMappedSystem(id, mapping.systemName)
         }
+    }
+
+    /** A folder mapped to a system scans as that system, whatever its name. Never overrides a set system. */
+    private suspend fun keepMappedSystem(sourceId: Long, systemName: String) {
+        val systemId = mappedSystemId(systemName, catalog) ?: return
+        if (sourceDao.findById(sourceId)?.systemId != null) return
+        sourceDao.setSystem(listOf(sourceId), systemId, exclusive = false)
     }
 
     /**

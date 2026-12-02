@@ -47,6 +47,10 @@ class ConfigFixtureTest {
                 "\"jarnPreview\": null,\n        \"jarnCollections\": null,\n        \"jarnFavorites\": null," +
                     "\n        \"jarnTheme\": null\n",
             )
+            .replace(
+                "\"volumeId\": \"primary\"\n",
+                "\"volumeId\": \"primary\",\n                \"systemId\": null,\n                \"exclusive\": null\n",
+            )
         assertEquals(expected, reencoded)
     }
 }

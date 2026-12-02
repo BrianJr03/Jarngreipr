@@ -43,4 +43,11 @@ interface SourceDao {
 
     @Query("UPDATE sources SET hasPersistedGrant = :granted WHERE id = :id")
     suspend fun setGranted(id: Long, granted: Boolean)
+
+    @Query("UPDATE sources SET systemId = :systemId, `exclusive` = :exclusive WHERE id IN (:ids)")
+    suspend fun setSystem(ids: List<Long>, systemId: String?, exclusive: Boolean)
+
+    /** Turns off "only this folder" for [systemId]. The folders keep their system. */
+    @Query("UPDATE sources SET `exclusive` = 0 WHERE systemId = :systemId")
+    suspend fun clearExclusive(systemId: String)
 }

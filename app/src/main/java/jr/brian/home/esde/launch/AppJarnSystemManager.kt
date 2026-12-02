@@ -6,12 +6,17 @@ import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import jr.brian.core.model.ApplicationScope
 import jr.brian.frontend.library.art.ArtSourceDetector
 import jr.brian.frontend.library.art.GameSortStore
 import jr.brian.frontend.library.art.libraryHiddenGameKey
 import jr.brian.frontend.library.db.GameDao
 import jr.brian.frontend.library.db.GameEntity
+import jr.brian.frontend.library.db.SourceDao
+import jr.brian.frontend.library.db.SourceEntity
 import jr.brian.frontend.library.db.SystemDao
+import jr.brian.frontend.library.setup.LibrarySetup
+import jr.brian.frontend.library.setup.OnlyFolderResult
 import jr.brian.frontend.library.systems.SystemCatalog
 import jr.brian.home.esde.data.ESDEPreferencesManager
 import jr.brian.home.esde.data.addSystemFolderMapping
@@ -36,12 +41,14 @@ import jr.brian.jarnfe.launch.JarnGameOptions
 import jr.brian.jarnfe.library.JarnGameSort
 import jr.brian.jarnfe.systems.JarnAddedFolder
 import jr.brian.jarnfe.systems.JarnFolderCheck
+import jr.brian.jarnfe.systems.JarnFolderSave
 import jr.brian.jarnfe.systems.JarnHiddenGame
 import jr.brian.jarnfe.systems.JarnManagedSystem
 import jr.brian.jarnfe.systems.JarnSystemAppearance
 import jr.brian.jarnfe.systems.JarnSystemChoice
 import jr.brian.jarnfe.systems.JarnSystemManager
 import jr.brian.jarnfe.systems.systemStorageKeys
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +61,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -63,6 +71,17 @@ import javax.inject.Singleton
 private const val ANDROID_APPS_SYSTEM = "androidapps"
 private const val MAX_FOLDER_DEPTH = 6
 private const val HIDDEN_KEY_CHUNK = 500
+
+/**
+ * A system is managed while it has games, or while it has an only folder: that folder's
+ * games are dropped and rescanned when it is set, and it may hold none, so the system
+ * must stay open in Manage systems and keep its Clear folder row.
+ */
+internal fun isManagedSystem(systemId: String, gameCount: Int, sources: List<SourceEntity>): Boolean =
+    systemId != ANDROID_APPS_SYSTEM && (gameCount > 0 || onlyFolder(systemId, sources) != null)
+
+internal fun onlyFolder(systemId: String, sources: List<SourceEntity>): SourceEntity? =
+    sources.firstOrNull { it.exclusive && it.systemId.equals(systemId, ignoreCase = true) }
 
 internal fun countBySystem(systemIds: List<String>): Map<String, Int> = systemIds.groupingBy { it }.eachCount()
 
@@ -87,6 +106,9 @@ class AppJarnSystemManager @Inject constructor(
     private val gameOptions: Provider<JarnGameOptions>,
     private val artDetector: Provider<ArtSourceDetector>,
     private val sortStore: GameSortStore,
+    private val sourceDao: SourceDao,
+    private val librarySetup: Provider<LibrarySetup>,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) : JarnSystemManager {
 
     /** Folder choices live outside the observable prefs state. */
@@ -96,15 +118,16 @@ class AppJarnSystemManager @Inject constructor(
         systemDao.observeAll(),
         gameDao.observeSourceCounts(),
         esdePrefs.state,
-        folderRevision,
+        combine(folderRevision, sourceDao.observeAll()) { _, sources -> sources },
         hiddenGameCounts(),
-    ) { systems, counts, prefs, _, hiddenCounts ->
+    ) { systems, counts, prefs, sources, hiddenCounts ->
         val bySystem = counts.groupBy { it.systemId }.mapValues { (_, rows) -> rows.sumOf { it.gameCount } }
-        systems.filter { it.id != ANDROID_APPS_SYSTEM && (bySystem[it.id] ?: 0) > 0 }.map { system ->
+        systems.filter { isManagedSystem(it.id, bySystem[it.id] ?: 0, sources) }.map { system ->
             val keys = keysFor(system.id)
             val mapping = prefs.systemFolderMappings.firstOrNull { mapped ->
                 keys.any { it.equals(mapped.systemName, ignoreCase = true) }
             }
+            val only = onlyFolder(system.id, sources)
             JarnManagedSystem(
                 id = system.id,
                 title = system.displayName,
@@ -112,10 +135,12 @@ class AppJarnSystemManager @Inject constructor(
                 isHidden = system.id in prefs.hiddenSystems,
                 appearance = keys.firstNotNullOfOrNull { prefs.systemCustomizations[it] }.toAppearance(),
                 emulatorLabel = keys.firstNotNullOfOrNull { prefs.systemEmulatorMap[it] }?.let(::appLabel),
-                folderPath = mapping?.displayPath
+                folderPath = only?.let { readablePath(it.treeUri) ?: it.displayPath }
+                    ?: mapping?.displayPath
                     ?: keys.firstNotNullOfOrNull { esdePrefs.getSafTreeUri(it) }?.let(::readablePath),
-                folderIsAdded = mapping != null,
+                folderIsAdded = mapping != null && only == null,
                 hiddenGameCount = hiddenCounts[system.id] ?: 0,
+                folderIsOnly = only != null,
             )
         }
     }.flowOn(Dispatchers.IO)
@@ -207,11 +232,22 @@ class AppJarnSystemManager @Inject constructor(
             if (count == 0) JarnFolderCheck.NoGames else JarnFolderCheck.Found(count)
         }
 
-    override suspend fun setFolder(systemId: String, treeUri: Uri): Boolean =
-        withContext(Dispatchers.IO) { persistFolder(systemId, treeUri) != null }
+    /** The library keeps only this folder's games; Classic gets the folder for launching. */
+    override suspend fun setFolder(systemId: String, treeUri: Uri): JarnFolderSave =
+        withContext(Dispatchers.IO) {
+            when (librarySetup.get().setOnlyFolder(treeUri, systemId)) {
+                OnlyFolderResult.Saved -> {
+                    rememberLaunchFolder(systemId, treeUri)
+                    JarnFolderSave.Saved
+                }
+                OnlyFolderResult.HoldsOtherSystems -> JarnFolderSave.HoldsOtherSystems
+                OnlyFolderResult.Failed -> JarnFolderSave.Failed
+            }
+        }
 
     override fun clearFolder(systemId: String) {
         keysFor(systemId).forEach { esdePrefs.clearSafTreeUri(it) }
+        scope.launch { librarySetup.get().clearOnlyFolder(systemId) }
         folderRevision.update { it + 1 }
     }
 
@@ -258,6 +294,15 @@ class AppJarnSystemManager @Inject constructor(
         keys.filter { it != storedName }.forEach { esdePrefs.setSafTreeUri(it, treeUri.toString()) }
         folderRevision.update { it + 1 }
         return storedName
+    }
+
+    /**
+     * The folder Classic hands emulators for this system. Never saved as a ROMs root:
+     * the library already scans it, and a root at the same spot would be a second copy.
+     */
+    private fun rememberLaunchFolder(systemId: String, treeUri: Uri) {
+        keysFor(systemId).forEach { esdePrefs.setSafTreeUri(it, treeUri.toString()) }
+        folderRevision.update { it + 1 }
     }
 
     private fun keysFor(systemId: String): List<String> =

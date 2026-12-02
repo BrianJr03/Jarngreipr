@@ -17,7 +17,8 @@ private const val STORAGE_PATH = "/storage"
 
 /**
  * What this package can really read, from live grants rather than the stored
- * flag, which a restored backup can carry over from another package.
+ * flag, which a restored backup can carry over from another package. A folder
+ * set to a system scans on its own, so a folder around it never covers it.
  *
  * @property scannable has its own access, and no other readable source holds it.
  * @property covered sits inside a readable source, whose scan finds its games.
@@ -49,9 +50,12 @@ internal fun classifySources(
             val otherLocation = sourceLocation(other.treeUri)
             when {
                 other.treeUri == source.treeUri || otherLocation == null -> false
+                otherLocation == location && (source.systemId == null) != (other.systemId == null) ->
+                    other.systemId != null
                 otherLocation == location ->
                     source.treeUri !in directUris ||
                         order.getValue(other.treeUri) < order.getValue(source.treeUri)
+                source.systemId != null -> false
                 else -> locationContains(otherLocation, location)
             }
         }

@@ -77,7 +77,7 @@ class LibraryFolderConfigImportTest {
 
     @Test
     fun `schema version includes library folders`() {
-        assertEquals(83, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(84, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
@@ -121,6 +121,51 @@ class LibraryFolderConfigImportTest {
         assertEquals(before, db.sourceDao().findByTreeUri(ROMS))
         assertTrue(db.gameDao().findById(gameId)!!.isFavorite)
         assertFalse(db.sourceDao().findByTreeUri(SD)!!.hasPersistedGrant)
+    }
+
+    @Test
+    fun `a folder's system round trips through a real export and import`() = runBlocking {
+        db.sourceDao().insert(SourceEntity(treeUri = SD, displayPath = "Peanuts", systemId = "switch", exclusive = true))
+        db.sourceDao().insert(SourceEntity(treeUri = ROMS, displayPath = "Roms"))
+        val folders = folderBackup.export()!!.map { it.toConfig() }
+        val exported = importExport.encodeToJson(
+            JarngreiprConfig(feature = FeatureConfig(libraryFolders = folders)),
+        )
+        db.clearAllTables()
+
+        assertImportOk(exported)
+
+        val restored = db.sourceDao().getAll().associate { it.treeUri to (it.systemId to it.exclusive) }
+        assertEquals(mapOf(SD to ("switch" to true), ROMS to (null to false)), restored)
+    }
+
+    @Test
+    fun `a v83 backup without folder systems imports and keeps a folder's system`() = runBlocking {
+        db.sourceDao().insert(SourceEntity(treeUri = SD, displayPath = "Peanuts", systemId = "switch", exclusive = true))
+        val v83 = """{ "version": 83, "feature": { "libraryFolders": [ { "treeUri": "$SD", "displayPath": "x" } ] } }"""
+
+        assertImportOk(v83)
+
+        val folder = importExport.decodeFromJson(v83).feature.libraryFolders!!.single()
+        assertNull(folder.systemId)
+        assertNull(folder.exclusive)
+        val kept = db.sourceDao().findByTreeUri(SD)!!
+        assertEquals("switch", kept.systemId)
+        assertTrue(kept.exclusive)
+    }
+
+    @Test
+    fun `importing sets a folder's system on a folder already here`() = runBlocking {
+        val gameId = seedFavorite()
+        val backup = """{ "version": 84, "feature": { "libraryFolders": [ """ +
+            """{ "treeUri": "$ROMS", "displayPath": "Roms", "systemId": "gba", "exclusive": true } ] } }"""
+
+        assertImportOk(backup)
+
+        val folder = db.sourceDao().findByTreeUri(ROMS)!!
+        assertEquals("gba", folder.systemId)
+        assertTrue(folder.exclusive)
+        assertTrue(db.gameDao().findById(gameId)!!.isFavorite)
     }
 
     @Test

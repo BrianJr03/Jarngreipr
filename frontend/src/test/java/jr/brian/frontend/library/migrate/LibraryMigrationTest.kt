@@ -157,6 +157,22 @@ class LibraryMigrationTest {
     }
 
     @Test
+    fun `a mapped folder keeps its system, even when another slot added it first`() = runBlocking {
+        write("saf_tree_uris", """{"psx":"content://peanuts"}""")
+        write(
+            "system_folder_mappings",
+            """[{"systemName":"PSX","treeUri":"content://peanuts","displayPath":"/Peanuts"},""" +
+                """{"systemName":"unknown","treeUri":"content://other","displayPath":"/Other"}]""",
+        )
+
+        migration.runOnce()
+
+        val bySource = db.sourceDao().getAll().associate { it.treeUri to it.systemId }
+        assertEquals(mapOf("content://peanuts" to "psx", "content://other" to null), bySource)
+        assertTrue(db.sourceDao().getAll().none { it.exclusive })
+    }
+
+    @Test
     fun `migration is idempotent — a second runOnce writes nothing new`() = runBlocking {
         write("roms_paths", """["/A"]""")
 

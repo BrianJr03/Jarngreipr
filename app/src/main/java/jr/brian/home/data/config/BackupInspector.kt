@@ -188,7 +188,10 @@ private fun <T> optional(area: JarnBackupArea, backup: T?, current: T?, count: (
         replaced(area, count(backup), current?.let(count) ?: 0, backup == current)
     }
 
-/** Restoring game folders only adds the missing ones. */
+/**
+ * Restoring game folders adds the missing ones and sets the system a backup gave a folder
+ * already here, which counts as a replace when nothing is added.
+ */
 private fun gameFolders(
     backup: List<LibraryFolderConfig>?,
     current: List<LibraryFolderConfig>?,
@@ -196,15 +199,25 @@ private fun gameFolders(
     if (backup == null) {
         return JarnBackupItem(JarnBackupArea.GameFolders, null, current?.size, JarnBackupChange.NotIncluded)
     }
-    val existing = current.orEmpty().map { it.treeUri }.toSet()
+    val existing = current.orEmpty().associateBy { it.treeUri }
     val added = backup.map { it.treeUri }.distinct().count { it !in existing }
+    val systemChanged = backup.any { folder ->
+        val here = existing[folder.treeUri] ?: return@any false
+        folder.systemId != null && folder.folderSystem() != here.folderSystem()
+    }
     return JarnBackupItem(
         area = JarnBackupArea.GameFolders,
         backupCount = backup.size,
         currentCount = current?.size ?: 0,
-        change = if (added > 0) JarnBackupChange.Adds(added) else JarnBackupChange.Same,
+        change = when {
+            added > 0 -> JarnBackupChange.Adds(added)
+            systemChanged -> JarnBackupChange.Replaces
+            else -> JarnBackupChange.Same
+        },
     )
 }
+
+private fun LibraryFolderConfig.folderSystem() = systemId to (exclusive == true)
 
 /**
  * The active layout, its id and where an ES-DE import came from. A different source alone counts as a

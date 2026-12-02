@@ -250,7 +250,7 @@ class LibraryRepository @Inject constructor(
             if (filter?.isEmpty() == true) continue
             // No results is never treated as "everything was deleted":
             // an unmounted card or lost grant looks the same.
-            val report = scanner.scanWithReport(source, systems = filter)
+            val report = scanSource(source, filter, catalogSystems)
             if (report.roms.isEmpty()) continue
 
             val bySystem = report.roms.groupBy { it.systemId }
@@ -276,12 +276,36 @@ class LibraryRepository @Inject constructor(
                 sourceDao.markScanned(source.id, System.currentTimeMillis())
             }
         }
+        dropGamesOutsideOnlyFolders()
         mergeOverlappingGames()
+    }
+
+    /** A folder set to a system scans as that system, whatever its name. */
+    private suspend fun scanSource(
+        source: SourceEntity,
+        filter: Set<String>?,
+        catalogSystems: Map<String, SystemDef>,
+    ): ScanReport {
+        val def = source.systemId?.let { catalogSystems[it.lowercase()] }
+            ?: return scanner.scanWithReport(source, systems = filter)
+        if (filter != null && def.id.lowercase() !in filter) return ScanReport(roms = emptyList())
+        return scanner.scanSystemFolder(source, def)
+    }
+
+    /**
+     * Removes the games of each system set to one folder from every other
+     * source right away, then after every scan, so none come back.
+     */
+    suspend fun dropGamesOutsideOnlyFolders() {
+        exclusiveOwners(sourceDao.getAll()).forEach { (systemId, owners) ->
+            gameDao.deleteSystemOutside(systemId, owners.toList())
+        }
     }
 
     /**
      * Drops the systems a folder inside [source] already holds, so a library
-     * root and a system folder within it never both list the same games.
+     * root and a system folder within it never both list the same games, and
+     * systems whose only folder is elsewhere.
      * Returns [systemsFilter] unchanged when nothing is covered.
      */
     private suspend fun withoutCoveredSystems(
@@ -290,8 +314,13 @@ class LibraryRepository @Inject constructor(
         systemsFilter: Set<String>?,
         catalogIds: Set<String>,
     ): Set<String>? {
-        val covered = systemsCoveredInside(source, sources, gameDao.getSourceCounts())
-            .mapTo(HashSet()) { it.lowercase() }
+        val heldInside = if (source.systemId != null) {
+            emptySet()
+        } else {
+            val foundByName = sources.filterNot { it.isRenamedSystemFolder(catalog) }
+            systemsCoveredInside(source, foundByName, gameDao.getSourceCounts())
+        }
+        val covered = (heldInside + onlyFolderExclusions(source, sources)).mapTo(HashSet()) { it.lowercase() }
         if (covered.isEmpty()) return systemsFilter
         val wanted = systemsFilter?.mapTo(HashSet()) { it.lowercase() } ?: catalogIds
         return wanted - covered
@@ -353,6 +382,7 @@ class LibraryRepository @Inject constructor(
                 sourceDao.markScanned(target.source.id, System.currentTimeMillis())
             }
         }
+        dropGamesOutsideOnlyFolders()
         mergeOverlappingGames()
     }
 
