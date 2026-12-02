@@ -31,4 +31,7 @@ Jarn Updates
 - Hold Select on a game to hide the details and see just the art and its name
 - Turn Spotlight off, or pick video or art only, in Settings
 
+**RSS**
+- Press A on a podcast in RSS to play it right away, and use the Play button on the top screen
+
 4.5.0-rc

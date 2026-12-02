@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +50,6 @@ import jr.brian.jarnfe.session.JarnSessionState
 import jr.brian.jarnfe.shell.JarnNotices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val VIDEO_POLL_MS = 250L
@@ -95,25 +93,17 @@ private fun RssArticlePanel(data: JarnRssData, reader: JarnRssReader, onExit: ()
     val item = reader.item
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    val scope = rememberCoroutineScope()
     val scroll = key(item.key) { rememberScrollState() }
     val stepPx = with(LocalDensity.current) { ReaderScrollStep.toPx() }
     val glideScroll = rememberJarnGlideScroll(scroll)
     val motion = JarnTheme.motion
     val playbackFlow = remember(data) { data.playback }
     val playback by playbackFlow.collectAsState(initial = null)
-    val isCurrent = playback?.let {
-        !it.isSystemMedia && it.itemId == item.id && it.feedUrl == item.feedUrl
-    } == true
-    val listen: () -> Unit = {
-        if (isCurrent) {
-            data.togglePlayPause()
-        } else {
-            scope.launch {
-                if (!data.playAudio(item, reader.queue)) JarnNotices.show(R.string.jarnfe_rss_notice_play_failed)
-            }
-        }
-    }
+    val isCurrent = playback.isCurrent(item)
+    val listenState = jarnRssListenState(item, playback)
+    val listener = rememberJarnRssListener(data)
+    val listen: () -> Unit = { listener.listen(item, reader.queue, playback) }
+    val playButton = rememberRssPlayButtonFocus(item.key)
     val openBrowser: () -> Unit = {
         val opened = activity?.let { data.openLink(it, item.link) } == true
         if (!opened) JarnNotices.show(R.string.jarnfe_rss_notice_link_failed)
@@ -121,12 +111,22 @@ private fun RssArticlePanel(data: JarnRssData, reader: JarnRssReader, onExit: ()
     JarnInputLayer(
         mode = JarnLayerMode.Capture,
         bindings = {
-            on(JarnAction.MoveUp, R.string.jarnfe_rss_hint_scroll) {
-                glideScroll.step(-stepPx, motion)
+            on(
+                action = JarnAction.MoveUp,
+                label = R.string.jarnfe_rss_hint_scroll,
+                onRepeat = { glideScroll.step(-stepPx, motion) },
+            ) {
+                if (item.hasAudio && scroll.value == 0) playButton.focus() else glideScroll.step(-stepPx, motion)
             }
-            on(JarnAction.MoveDown) { glideScroll.step(stepPx, motion) }
+            on(JarnAction.MoveDown) {
+                if (playButton.focused) playButton.leave() else glideScroll.step(stepPx, motion)
+            }
             if (isCurrent) seekBindings(data::seekBy)
-            articlePrimaryBinding(item, isCurrent, playback?.isPlaying == true, listen)
+            if (playButton.focused) {
+                on(JarnAction.Confirm, listenState.label, onPress = listen)
+            } else {
+                articlePrimaryBinding(item, listenState, listen)
+            }
             if (item.hasVideo && item.hasAudio) {
                 on(JarnAction.Search, R.string.jarnfe_rss_hint_listen, onPress = listen)
             }
@@ -139,23 +139,20 @@ private fun RssArticlePanel(data: JarnRssData, reader: JarnRssReader, onExit: ()
             on(JarnAction.Back, R.string.jarnfe_hint_back, onPress = onExit)
         },
     ) {
-        RssArticleBody(data, item, isCurrent, scroll)
+        RssArticleBody(data, item, isCurrent, scroll) {
+            if (item.hasAudio) RssPlayButton(listenState, playButton, listen)
+        }
     }
 }
 
 private fun JarnBindingsBuilder.articlePrimaryBinding(
     item: JarnRssItem,
-    isCurrent: Boolean,
-    isPlaying: Boolean,
+    listenState: JarnRssListenState,
     listen: () -> Unit,
 ) {
     when {
         item.hasVideo -> on(JarnAction.Confirm, R.string.jarnfe_rss_hint_watch) { JarnRss.watchVideo(true) }
-        item.hasAudio -> on(
-            action = JarnAction.Confirm,
-            label = if (isCurrent && isPlaying) R.string.jarnfe_rss_hint_pause else R.string.jarnfe_rss_hint_play,
-            onPress = listen,
-        )
+        item.hasAudio -> on(JarnAction.Confirm, listenState.label, onPress = listen)
         else -> on(JarnAction.Confirm) {}
     }
 }
@@ -177,6 +174,7 @@ private fun RssArticleBody(
     item: JarnRssItem,
     isCurrent: Boolean,
     scroll: ScrollState,
+    titleAction: @Composable () -> Unit,
 ) {
     val body by produceState("", item.key) {
         value = withContext(Dispatchers.Default) { jarnRssPlainText(item.description) }
@@ -188,7 +186,7 @@ private fun RssArticleBody(
             .padding(horizontal = JarnTheme.space.stageMargin, vertical = JarnTheme.space.md),
         verticalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
     ) {
-        JarnText(item.title, JarnTheme.baseType.title, JarnTheme.colors.textHigh)
+        RssArticleTitle(item.title, titleAction)
         if (item.dateLabel.isNotEmpty()) {
             JarnText(item.dateLabel, JarnTheme.type.caption, JarnTheme.colors.textMid, maxLines = 1)
         }
@@ -205,6 +203,18 @@ private fun RssArticleBody(
             )
         }
         JarnText(body, JarnTheme.baseType.body, JarnTheme.colors.textHigh)
+    }
+}
+
+@Composable
+private fun RssArticleTitle(title: String, action: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        JarnText(title, JarnTheme.baseType.title, JarnTheme.colors.textHigh, Modifier.weight(1f))
+        action()
     }
 }
 
