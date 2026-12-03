@@ -464,6 +464,7 @@ internal fun LibraryGames(
                     idleMotion = idleMotion.value,
                     behindCount = geometry.behindCount,
                     letterTabs = geometry.letterTabs,
+                    drawer = true,
                 )
             },
         )

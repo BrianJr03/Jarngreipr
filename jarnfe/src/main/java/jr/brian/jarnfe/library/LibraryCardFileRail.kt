@@ -2,6 +2,7 @@ package jr.brian.jarnfe.library
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -52,6 +53,7 @@ private val CardFilePositionSize = 12.sp
 private val CardFilePositionLine = 16.sp
 private val CardFileBarHeight = 3.dp
 private val CardFileHeaderGap = 16.dp
+private val CardFileRailTravel = 16.dp
 
 /**
  * The A to Z strip: every letter of [CardFileRailLetters], the ones [letters] has no games under
@@ -83,6 +85,18 @@ internal fun LibraryCardFileRail(letters: CardFileLetters, focusedLetter: String
                 CardFileRailLetter(letter, on = letter == focusedLetter, present = letters.has(letter), row = row, style = style)
             }
         }
+    }
+}
+
+/** Slides the rail out to the right and fades it while it isn't [shown], and back in when it is. */
+@Composable
+internal fun Modifier.cardFileRailAway(shown: Boolean): Modifier {
+    val motion = JarnTheme.motion
+    val away by animateFloatAsState(if (shown) 0f else 1f, if (shown) motion.panel.spec() else motion.markLeave.spec(), label = "cardFileRail")
+    val travel = with(LocalDensity.current) { CardFileRailTravel.toPx() }
+    return graphicsLayer {
+        alpha = 1f - away
+        translationX = travel * away
     }
 }
 

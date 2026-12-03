@@ -90,7 +90,9 @@ private data class CardFileMove(val index: Int, val token: JarnMotionToken?)
  * [letterTabs] off hides only the tabs. [behindCount] is the most strips behind the front card;
  * the box's height may allow fewer. [idleMotion] lets the settled cards bob and sway gently.
  * [panelHeader] fills the top of the side panel for the card the drum settles on, in place of the
- * big letter (systems show their logo, name and play stats there).
+ * big letter (systems show their logo, name and play stats there). With [drawer] (a list that
+ * jumps by letter) the Drawer is offered to the Deck's Now tab, and while it shows there the A to
+ * Z rail slides away, since the Drawer's grid takes its place.
  */
 @Composable
 internal fun <T : Any> LibraryCardFile(
@@ -109,6 +111,7 @@ internal fun <T : Any> LibraryCardFile(
     behindCount: Int = CARD_FILE_BEHIND,
     letterTabs: Boolean = true,
     panelHeader: (@Composable ColumnScope.(T) -> Unit)? = null,
+    drawer: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val keys = remember(items) { items.map(content.itemKey) }
@@ -188,6 +191,12 @@ internal fun <T : Any> LibraryCardFile(
         derivedStateOf { letters.groups[cardFileIndexAt(if (spinning) position.value else move.index.toFloat(), items.size)] }
     }
     val idle = rememberCardFileIdle(idleMotion && !motion.reduced, settled = { !position.isRunning && !spinning && !fast })
+    val drawerShown = if (drawer && letterJumpEnabled) {
+        CardFileDrawerHost(letters, items.size, settled = { move.index }) { target -> moveTo(target, motion.listSpin) }
+    } else {
+        false
+    }
+    val railShown = cardFileRailVisible(letterJumpEnabled, drawerShown)
     val source = remember { MutableInteractionSource() }
     val latestOpen by rememberUpdatedState { content.onOpen(items[index]) }
     val latestTap by rememberUpdatedState<(Int) -> Unit> { tapped ->
@@ -232,7 +241,8 @@ internal fun <T : Any> LibraryCardFile(
                 focusedLetter = focusLetter,
                 modifier = Modifier
                     .offset(x = rail.left.dp, y = layout.sideTop.dp)
-                    .size(rail.width.dp, rail.height.dp),
+                    .size(rail.width.dp, rail.height.dp)
+                    .cardFileRailAway(railShown),
             )
         }
         side.panel?.let { panel ->
