@@ -43,7 +43,7 @@ internal class StacksMetrics(
 
 /** The room kept under the covers: the caption's lines, or just enough for the focus border. */
 internal fun stacksReserveDp(showsCaption: Boolean): Float =
-    if (showsCaption) SHELF_TWO_LINE_CAPTION else SHELF_NO_CAPTION
+    if (showsCaption) SHELF_TWO_LINE_CAPTION else STACKS_NO_CAPTION_DP
 
 @Composable
 internal fun rememberStacksMetrics(

@@ -308,9 +308,14 @@ internal val ListArtSystems = ViewSpec(
     ),
 )
 
-private val StacksSystemsBox = ThemeRect(0.03f, 0.40f, 0.94f, 0.50f)
-/** As low as it can run and still clear the hint bar full screen (0.91 of 1080px). */
-private val StacksGamesBox = ThemeRect(0.03f, 0.26f, 0.94f, 0.65f)
+/**
+ * Starts right under the game count, so the focused cover's lift and ring stay clear of the
+ * system's name and count, and runs to 0.91, as low as it can and still clear the hint bar full screen.
+ */
+private val StacksSystemsBox = ThemeRect(0.03f, 0.375f, 0.94f, 0.535f)
+
+/** Ends at 0.91 like the systems box; its height sets the game covers (about 136 by 195dp on the Thor). */
+private val StacksGamesBox = ThemeRect(0.03f, 0.267f, 0.94f, 0.643f)
 private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
 private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
 private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)

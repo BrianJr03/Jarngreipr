@@ -1,13 +1,18 @@
 package jr.brian.jarnfe.library
 
+import jr.brian.core.ui.focus.jarnFocusBorderReach
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 private const val ANCHOR = 302f
 private const val EPS = 0.01f
 private const val THOR_DENSITY = 369f / 160f
+
+/** The Stacks template boxes' heights: games on the 860px game list, systems on the 805px stage. */
+private const val GAMES_BOX = 0.643f
+private const val SYSTEMS_BOX = 0.535f
 
 class LibraryStacksGeometryTest {
     @Test
@@ -220,21 +225,21 @@ class LibraryStacksGeometryTest {
     @Test
     fun `on the Thor the games shelf keeps 22dp spines under 16dp tabs`() {
         val bare = thorGames(minSpineDp = 0f)
-        assertEquals(0.662f, bare.unit / THOR_DENSITY, 0.001f)
-        assertEquals(19.5f, bare.shape.spine * bare.unit / THOR_DENSITY, 0.1f)
-        assertEquals(11 to 24, bare.before to bare.after)
+        assertEquals(0.696f, bare.unit / THOR_DENSITY, 0.001f)
+        assertEquals(20.5f, bare.shape.spine * bare.unit / THOR_DENSITY, 0.1f)
+        assertEquals(11 to 23, bare.before to bare.after)
         val fitted = thorGames(minSpineDp = STACKS_MIN_SPINE_DP)
         assertEquals(STACKS_MIN_SPINE_DP, fitted.shape.spine * fitted.unit / THOR_DENSITY, 0.01f)
         assertEquals(bare.unit, fitted.unit, EPS)
-        assertEquals(185.4f, STACKS_COVER_HEIGHT * fitted.unit / THOR_DENSITY, 0.5f)
-        assertEquals(129.8f, STACKS_COVER * fitted.unit / THOR_DENSITY, 0.5f)
+        assertEquals(194.8f, STACKS_COVER_HEIGHT * fitted.unit / THOR_DENSITY, 0.5f)
+        assertEquals(136.3f, STACKS_COVER * fitted.unit / THOR_DENSITY, 0.5f)
         assertEquals(10 to 22, fitted.before to fitted.after)
     }
 
     @Test
     fun `tabs off gives their height back to the covers`() {
-        val withTabs = thorFit(860f * 0.65f, STACKS_MIN_SPINE_DP, letterTabs = true)
-        val without = thorFit(860f * 0.65f, STACKS_MIN_SPINE_DP, letterTabs = false)
+        val withTabs = thorFit(860f * GAMES_BOX, STACKS_MIN_SPINE_DP, letterTabs = true)
+        val without = thorFit(860f * GAMES_BOX, STACKS_MIN_SPINE_DP, letterTabs = false)
         val grown = (without.unit - withTabs.unit) * STACKS_COVER_HEIGHT / THOR_DENSITY
         assertEquals(stacksTabRoomDp(letterTabs = true) * STACKS_COVER_HEIGHT / tall(), grown, 0.1f)
         assertEquals(0f, stacksTabRoomDp(letterTabs = false), EPS)
@@ -243,17 +248,26 @@ class LibraryStacksGeometryTest {
 
     @Test
     fun `the reserve under the covers fits the caption, never the letter`() {
-        assertEquals(SHELF_NO_CAPTION, stacksReserveDp(showsCaption = false), EPS)
+        assertEquals(STACKS_NO_CAPTION_DP, stacksReserveDp(showsCaption = false), EPS)
         assertEquals(SHELF_TWO_LINE_CAPTION, stacksReserveDp(showsCaption = true), EPS)
     }
 
     @Test
     fun `on the Thor the systems shelf has no tabs and keeps 22dp spines`() {
-        val bare = thorFit(805f * 0.5f, minSpineDp = 0f, letterTabs = false)
-        assertEquals(0.480f, bare.unit / THOR_DENSITY, 0.001f)
-        assertEquals(15 to 33, bare.before to bare.after)
-        val fitted = thorFit(805f * 0.5f, minSpineDp = STACKS_MIN_SPINE_DP, letterTabs = false)
-        assertEquals(11 to 22, fitted.before to fitted.after)
+        val bare = thorFit(805f * SYSTEMS_BOX, minSpineDp = 0f, letterTabs = false)
+        assertEquals(0.567f, bare.unit / THOR_DENSITY, 0.001f)
+        assertEquals(13 to 28, bare.before to bare.after)
+        val fitted = thorFit(805f * SYSTEMS_BOX, minSpineDp = STACKS_MIN_SPINE_DP, letterTabs = false)
+        assertEquals(158.7f, STACKS_COVER_HEIGHT * fitted.unit / THOR_DENSITY, 0.5f)
+        assertEquals(111.1f, STACKS_COVER * fitted.unit / THOR_DENSITY, 0.5f)
+        assertEquals(10 to 22, fitted.before to fitted.after)
+    }
+
+    @Test
+    fun `the focused cover's border stays inside the room kept under it`() {
+        listOf(136.3f to 194.8f, 111.1f to 158.7f).forEach { (width, height) ->
+            assertTrue(jarnFocusBorderReach(width, height).bottom <= STACKS_NO_CAPTION_DP)
+        }
     }
 
     @Test
@@ -265,8 +279,8 @@ class LibraryStacksGeometryTest {
 
     private fun tall() = STACKS_COVER_HEIGHT
 
-    /** The Stacks games box on the Thor's game list: 860px tall at 369 dpi, the box 0.65 of it. */
-    private fun thorGames(minSpineDp: Float) = thorFit(860f * 0.65f, minSpineDp, letterTabs = true)
+    /** The Stacks games box on the Thor's game list: 860px tall at 369 dpi, the box GAMES_BOX of it. */
+    private fun thorGames(minSpineDp: Float) = thorFit(860f * GAMES_BOX, minSpineDp, letterTabs = true)
 
     /** A Stacks template box [heightPx] tall on the Thor's 1920px wide screen, 94% of its width. */
     private fun thorFit(heightPx: Float, minSpineDp: Float, letterTabs: Boolean) = stacksFit(

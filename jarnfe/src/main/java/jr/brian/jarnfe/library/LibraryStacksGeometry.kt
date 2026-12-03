@@ -121,9 +121,14 @@ internal const val STACKS_RAPID_MS = 200L
 /** Only spines this close to the focus lean against the scroll speed; further ones stay upright. */
 internal const val STACKS_SPEED_LEAN_REACH = 4f
 
-/** The outlined letter's font and the box it stands in, in sp and dp. */
+/** The outlined letter's font, in sp. */
 internal const val STACKS_LETTER_FONT_SP = 56f
-internal const val STACKS_LETTER_HEIGHT_DP = 44f
+
+/**
+ * The room kept under the covers with no caption: the focused cover's border and focus scale reach
+ * about 7.25dp below it at Thor sizes (see jarnFocusBorderReach), so 8dp keeps it inside the box.
+ */
+internal const val STACKS_NO_CAPTION_DP = 8f
 
 /** A focused cover's tab rises to sit 4dp over the focus ring: 6dp lift, 5dp ring and gap, 4dp, 16dp tab. */
 internal const val STACKS_FOCUS_TAB_RISE_DP = 31f
