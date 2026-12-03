@@ -28,7 +28,6 @@ internal fun SystemBoxColorRows(systemId: String) {
     JarnText(stringResource(R.string.jarnfe_stacks_box_color_hint), JarnTheme.type.body, JarnTheme.colors.textMid, maxLines = 2)
     StacksBoxColorRows(
         current = boxes.value.systems[systemId],
-        systemId = systemId,
         defaultHintRes = R.string.jarnfe_stacks_box_color_default_system_hint,
         onChange = { store.setForSystem(systemId, it) },
     )
