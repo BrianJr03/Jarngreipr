@@ -31,6 +31,7 @@ import jr.brian.core.ui.components.JarnButton
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.deck.JarnDeckEntryTarget
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.input.JarnScreen
@@ -157,6 +158,7 @@ private fun LaneMapGame(game: JarnLibraryGame, map: LaneMapState, focus: LaneMap
 @Composable
 private fun LaneMapEntry(entry: FocusRequester, target: () -> FocusRequester) {
     val latestTarget by rememberUpdatedState(target)
+    JarnDeckEntryTarget(entry)
     Box(
         Modifier
             .size(1.dp)

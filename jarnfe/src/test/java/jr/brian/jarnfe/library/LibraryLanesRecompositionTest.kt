@@ -46,7 +46,7 @@ private const val FRAMES_AFTER_SWITCH = 60
 /** Most covers (tiles and strip thumbnails) one frame may build after a switch. */
 private const val PEAK_COVERS_PER_FRAME = 8
 
-private class SweepCounts(val tilesBuilt: Int, val tilesComposed: Int, val minisBuilt: Int)
+private class LanesSweepCounts(val tilesBuilt: Int, val tilesComposed: Int, val minisBuilt: Int)
 
 /**
  * Off-device profile of the jank check's between-lanes sweep: the open lane steps down and back up
@@ -138,7 +138,7 @@ class LibraryLanesRecompositionTest {
         return library
     }
 
-    private fun sweep(stepMs: Long): SweepCounts {
+    private fun sweep(stepMs: Long): LanesSweepCounts {
         var tilesBuilt = 0
         var tilesComposed = 0
         var minisBuilt = 0
@@ -186,7 +186,7 @@ class LibraryLanesRecompositionTest {
             rule.mainClock.advanceTimeBy(stepMs)
         }
         rule.mainClock.advanceTimeBy(1000)
-        val counts = SweepCounts(tilesBuilt, tilesComposed, minisBuilt)
+        val counts = LanesSweepCounts(tilesBuilt, tilesComposed, minisBuilt)
         println(
             "lanes profile ${stepMs}ms: per switch tiles built=${tilesBuilt / STEPS.toFloat()} " +
                 "composed=${tilesComposed / STEPS.toFloat()} minis=${minisBuilt / STEPS.toFloat()}",

@@ -31,6 +31,7 @@ import jr.brian.core.ui.components.JarnButton
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.deck.JarnDeckEntryTarget
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.launch.GameActionsHost
@@ -126,6 +127,7 @@ private fun CardFileDrawerBack(
 @Composable
 internal fun CardFileDrawerEntry(entry: FocusRequester, target: () -> FocusRequester) {
     val latestTarget by rememberUpdatedState(target)
+    JarnDeckEntryTarget(entry)
     Box(
         Modifier
             .size(1.dp)
