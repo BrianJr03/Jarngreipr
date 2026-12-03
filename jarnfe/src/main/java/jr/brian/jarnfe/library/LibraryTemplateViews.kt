@@ -314,10 +314,8 @@ private val StacksGamesBox = ThemeRect(0.03f, 0.26f, 0.94f, 0.65f)
 private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
 private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
 private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)
-private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.62f, 0.84f)
-private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.62f, 0.90f - SYSTEMS_TOP)
-private const val CARD_FILE_DETAIL_X = 0.685f
-private const val CARD_FILE_DETAIL_WIDTH = 0.27f
+private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.80f, 0.84f)
+private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.80f, 0.90f - SYSTEMS_TOP)
 
 /** Systems stand as spines with their logos; tabs mark letters only where there are many items. */
 internal val StacksSystems = ViewSpec(
@@ -366,51 +364,16 @@ internal val LanesSystems = ViewSpec(primary = ThemePrimary.Lanes(box = LanesSys
 
 internal val LanesGames = ViewSpec(primary = ThemePrimary.Lanes(box = LanesGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover)))
 
+/**
+ * Card file's list box leaves room beside the drum for its side panel (the letter, its count and
+ * the card's place), so the view needs no detail layers of its own.
+ */
 internal val CardFileSystems = ViewSpec(
     primary = ThemePrimary.Drum(box = CardFileSystemsBox, letterTabs = false, itemAspect = 1.6f),
-    layers = listOf(
-        text(
-            "title",
-            ThemeRect(CARD_FILE_DETAIL_X, SYSTEMS_TOP + 0.02f, CARD_FILE_DETAIL_WIDTH, 0.175f),
-            systemText(SystemTextField.Title),
-            ThemeTextRole.Heading,
-            maxLines = 2,
-            stack = INFO_STACK,
-        ),
-        text(
-            "count",
-            ThemeRect(CARD_FILE_DETAIL_X, 0.44f, CARD_FILE_DETAIL_WIDTH, 0.075f),
-            systemText(SystemTextField.GameCount),
-            ThemeTextRole.Label,
-            ThemeColorRole.TextMid,
-            stack = INFO_STACK,
-        ),
-    ),
 )
 
 internal val CardFileGames = ViewSpec(
     primary = ThemePrimary.Drum(box = CardFileGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover), itemAspect = 0.70f),
-    layers = listOf(
-        text(
-            "title",
-            ThemeRect(CARD_FILE_DETAIL_X, 0.08f, CARD_FILE_DETAIL_WIDTH, 0.175f),
-            gameText(GameTextField.Title),
-            ThemeTextRole.Heading,
-            maxLines = 2,
-            stack = INFO_STACK,
-        ),
-        ThemeLayer.Rating(id = "rating", rect = ThemeRect(CARD_FILE_DETAIL_X, 0.27f, 0.13f, 0.075f), z = 2, stack = INFO_STACK),
-        year("year", ThemeRect(0.84f, 0.27f, 0.12f, 0.075f), ThemeAlign.End, INFO_STACK),
-        text(
-            "description",
-            ThemeRect(CARD_FILE_DETAIL_X, 0.36f, CARD_FILE_DETAIL_WIDTH, 0.2775f),
-            gameText(GameTextField.Description),
-            ThemeTextRole.Body,
-            ThemeColorRole.TextMid,
-            maxLines = COVER_DESCRIPTION_LINES,
-            stack = INFO_STACK,
-        ),
-    ),
 )
 
 private fun gameText(field: GameTextField) = ThemeText.Game(field)

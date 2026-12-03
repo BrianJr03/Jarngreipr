@@ -122,7 +122,7 @@ internal fun playSummary(metadata: JarnGameMetadata): String? =
     playStats(metadata).joinToString(PLAY_SUMMARY_SEPARATOR).ifEmpty { null }
 
 @Composable
-private fun playtimeText(minutes: Long): String = if (minutes >= MINUTES_PER_HOUR) {
+internal fun playtimeText(minutes: Long): String = if (minutes >= MINUTES_PER_HOUR) {
     stringResource(R.string.jarnfe_library_playtime_hours, minutes / MINUTES_PER_HOUR)
 } else {
     stringResource(R.string.jarnfe_library_playtime_minutes, minutes)

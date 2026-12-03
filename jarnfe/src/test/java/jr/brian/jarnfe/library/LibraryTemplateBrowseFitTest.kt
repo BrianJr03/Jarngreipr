@@ -118,7 +118,14 @@ class LibraryTemplateBrowseFitTest {
 
     private fun checkUsable(name: String, view: ViewSpec, width: Int, height: Int, kind: LibraryShelfKind) {
         val box = resolveThemeView(view, ThemeScreen(width, height)).primary.toDp()
-        when (val primary = view.forArea(width, height).primary.drawnAs()) {
+        val own = view.forArea(width, height).primary
+        if (own is ThemePrimary.Drum) {
+            val layout = cardFileLayout(box.w, box.h, own.behindCount)
+            assertTrue("$name: card file ${layout.drumHeight}dp tall in ${box.h}dp", layout.drumHeight <= box.h + 0.01f)
+            assertTrue("$name: front card ${layout.cardWidth}dp wide", layout.cardWidth >= MIN_CARD_FILE_WIDTH)
+            return
+        }
+        when (val primary = own.drawnAs()) {
             is ThemePrimary.Shelf -> {
                 val geometry = libraryShelfGeometry(primary, kind)
                 val fit = shelfFit(box.w, box.h, geometry, box.w < SHELF_NARROW_WIDTH.value, space.focusEdge.value, SHELF_NO_CAPTION)
@@ -148,6 +155,7 @@ class LibraryTemplateBrowseFitTest {
     private fun ThemePxRect.toDp() = DpBox(width / density, height / density)
 
     private companion object {
+        const val MIN_CARD_FILE_WIDTH = 280f
         const val MIN_SHELF_CARD = 110f
         const val MIN_GRID_ROWS = 1.5f
         const val MIN_GRID_CELL = 64f

@@ -31,6 +31,11 @@ private const val ITEM_GAP = 0.02f
 private const val MIN_ASPECT = 0.1f
 private const val SHELF_FOCUSED_WIDTH = 0.3f
 private const val SHELF_FOCUSED_HEIGHT = 0.8f
+private const val DRUM_CARD_WIDTH = 0.9f
+private const val DRUM_CARD_HEIGHT = 0.45f
+private const val DRUM_CARD_ASPECT = 196f / 420f
+private const val DRUM_STRIP = 31f / 196f
+private const val DRUM_STEP_INSET = 0.02f
 
 /**
  * A small picture of [spec]'s [view], drawn from the theme itself so every saved version has one
@@ -63,7 +68,8 @@ private fun DrawScope.drawPrimary(primary: ThemePrimary, colors: JarnColors) {
         is ThemePrimary.Grid -> drawGridItems(area, primary.columns.coerceAtLeast(1), primary.itemAspect, colors)
         is ThemePrimary.Shelf -> drawShelfItems(area, primary.itemsBefore, primary.itemsAfter, primary.focusedScale, colors)
         is ThemePrimary.List -> drawListRows(area, primary.rows.coerceAtLeast(1), colors)
-        is ThemePrimary.Lanes, is ThemePrimary.Drum -> drawPrimary(primary.drawnAs(), colors)
+        is ThemePrimary.Drum -> drawDrumCards(area, primary.behindCount, colors)
+        is ThemePrimary.Lanes -> drawPrimary(primary.drawnAs(), colors)
     }
 }
 
@@ -100,6 +106,22 @@ private fun DrawScope.drawShelfItems(area: Rect, before: Int, after: Int, focuse
     }
     repeat(before) { side(it, -1) }
     repeat(after) { side(it, 1) }
+}
+
+/** A card file as its front card low in the box, with the cards behind it rising as strips above. */
+private fun DrawScope.drawDrumCards(area: Rect, behindCount: Int, colors: JarnColors) {
+    val cardWidth = area.width * DRUM_CARD_WIDTH
+    val cardHeight = minOf(area.height * DRUM_CARD_HEIGHT, cardWidth * DRUM_CARD_ASPECT)
+    val strip = cardHeight * DRUM_STRIP
+    val left = area.center.x - cardWidth / 2
+    val frontTop = area.bottom - cardHeight
+    val behind = behindCount.coerceIn(0, ((frontTop - area.top) / strip).toInt().coerceAtLeast(0))
+    (behind downTo 0).forEach { step ->
+        val inset = cardWidth * DRUM_STEP_INSET * step
+        val top = frontTop - strip * step
+        drawItem(Rect(left + inset, top, left + cardWidth - inset, top + cardHeight), colors, focused = step == 0)
+        drawLine(colors.line, Offset(left + inset, top), Offset(left + cardWidth - inset, top), 1.dp.toPx())
+    }
 }
 
 private fun DrawScope.drawListRows(area: Rect, rows: Int, colors: JarnColors) {

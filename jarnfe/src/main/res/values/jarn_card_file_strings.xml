@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_card_file_position">Card %1$d of %2$d</string>
+    <string name="jarnfe_card_file_last_played">Last played: %1$s</string>
+    <plurals name="jarnfe_card_file_letter_count">
+        <item quantity="one">%1$d game under %2$s</item>
+        <item quantity="other">%1$d games under %2$s</item>
+    </plurals>
+</resources>

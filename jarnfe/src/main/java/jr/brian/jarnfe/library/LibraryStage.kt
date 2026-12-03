@@ -39,6 +39,7 @@ import jr.brian.core.ui.library.JarnSystemTile
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.frontend.look.JarnContinuePlaying
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.wallpaper.rememberJarnIdleMotionAllowed
 import jr.brian.jarnfe.input.LocalJarnScreen
 import jr.brian.jarnfe.launch.JarnGameFileStatus
 import jr.brian.jarnfe.look.rememberJarnDisplay
@@ -107,6 +108,8 @@ private fun LibrarySystems(
     val display = rememberJarnDisplay()
     val cellMinSize = SystemCellMinSize * display.systemTileScale
     val onFocused: (String) -> Unit = { id -> library.update { focusSystem(id) } }
+    val openSystem: (JarnLibrarySystem) -> Unit = remember(onOpenSystem) { { onOpenSystem(it.id) } }
+    val idleMotion = rememberJarnIdleMotionAllowed()
     val stripHero = state.heroFor(display.continuePlaying.forLayouts()) as? LibraryHero.ContinuePlaying
     LibraryHeroFocusDrop(display.continuePlaying)
     LibraryFeedContent(
@@ -125,6 +128,19 @@ private fun LibrarySystems(
             shelf = { geometry -> LibrarySystemShelf(library, onFocused, onOpenSystem, geometry) },
             list = { geometry -> LibrarySystemRows(library, geometry, onFocused, onOpenSystem) },
             header = stripHero?.let { hero -> { LibraryContinueStrip(library, hero.game) } },
+            drum = { geometry ->
+                LibraryCardFile(
+                    items = library.state.systems.items,
+                    content = rememberSystemCardFileContent(openSystem, geometry.itemAspect),
+                    focusedKey = library.state.focusedSystem?.id,
+                    onFocused = onFocused,
+                    letterJumpEnabled = false,
+                    idleMotion = idleMotion.value,
+                    panelHeader = { system -> LibraryCardFileSystemPanel(system, library.state.lastPlayedIn(system.id)) },
+                    behindCount = geometry.behindCount,
+                    letterTabs = geometry.letterTabs,
+                )
+            },
         )
     }
 }
@@ -366,6 +382,7 @@ internal fun LibraryGames(
     val cellMinSize = GameCellMinSize * display.gameTileScale
     val letterJumpEnabled = feed.letterJumpEnabled()
     val letterJumpKey = feed.letterJumpKey()
+    val idleMotion = rememberJarnIdleMotionAllowed()
     LibraryFeedContent(
         feed = feed,
         cellMinSize = cellMinSize,
@@ -430,6 +447,22 @@ internal fun LibraryGames(
                     onLanded = library::landJump,
                     letterJumpEnabled = letterJumpEnabled,
                     titleKey = letterJumpKey,
+                )
+            },
+            drum = { geometry ->
+                LibraryCardFile(
+                    items = feed.items,
+                    content = rememberGameCardFileContent(library::play, geometry.itemAspect),
+                    focusedKey = focusedKey,
+                    onFocused = onFocused,
+                    refocusSignal = library.stageRefocus,
+                    jump = jump,
+                    onLanded = library::landJump,
+                    letterJumpEnabled = letterJumpEnabled,
+                    titleKey = letterJumpKey,
+                    idleMotion = idleMotion.value,
+                    behindCount = geometry.behindCount,
+                    letterTabs = geometry.letterTabs,
                 )
             },
         )

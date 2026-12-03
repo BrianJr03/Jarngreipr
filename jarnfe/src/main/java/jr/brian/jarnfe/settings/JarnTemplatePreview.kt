@@ -38,7 +38,11 @@ import jr.brian.jarnfe.library.LibraryShelfSlotCard
 import jr.brian.jarnfe.library.LibraryShelfPreview
 import jr.brian.jarnfe.library.LibrarySystemArt
 import jr.brian.jarnfe.library.LibrarySystemCard
+import jr.brian.jarnfe.library.LibraryCardFilePreview
 import jr.brian.jarnfe.library.drawnAs
+import jr.brian.jarnfe.library.libraryDrumGeometry
+import jr.brian.jarnfe.library.rememberGameCardFileContent
+import jr.brian.jarnfe.library.rememberSystemCardFileContent
 import jr.brian.jarnfe.library.libraryShelfGeometry
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themekit.JarnThemeDecorView
@@ -116,9 +120,25 @@ private fun PreviewPrimary(primary: ThemePrimary, entry: JarnThemeEntry, view: T
         is ThemePrimary.Shelf -> PreviewTemplateShelf(primary, entry, view, items)
         is ThemePrimary.Grid -> PreviewTemplateGrid(primary, view, items)
         is ThemePrimary.List -> PreviewTemplateList(primary, view, items)
-        is ThemePrimary.Lanes, is ThemePrimary.Drum -> PreviewPrimary(primary.drawnAs(), entry, view, items)
+        is ThemePrimary.Drum -> PreviewTemplateDrum(primary, entry, view, items)
+        is ThemePrimary.Lanes -> PreviewPrimary(primary.drawnAs(), entry, view, items)
     }
 }
+
+/** The real card file, still, when there are items to show; the stand-in until then. */
+@Composable
+private fun PreviewTemplateDrum(primary: ThemePrimary.Drum, entry: JarnThemeEntry, view: ThemeView, items: JarnTemplatePreviewItems) {
+    val geometry = libraryDrumGeometry(primary)
+    when {
+        view == ThemeView.Games && items.games.isNotEmpty() ->
+            LibraryCardFilePreview(items.games, rememberGameCardFileContent(NoOpen, geometry.itemAspect), geometry)
+        view == ThemeView.Systems && items.systems.isNotEmpty() ->
+            LibraryCardFilePreview(items.systems, rememberSystemCardFileContent(NoOpen, geometry.itemAspect), geometry)
+        else -> PreviewPrimary(primary.drawnAs(), entry, view, items)
+    }
+}
+
+private val NoOpen: (Any) -> Unit = {}
 
 @Composable
 private fun PreviewTemplateShelf(primary: ThemePrimary.Shelf, entry: JarnThemeEntry, view: ThemeView, items: JarnTemplatePreviewItems) {

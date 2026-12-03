@@ -20,6 +20,7 @@ import jr.brian.jarnfe.dock.JarnDockApp
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themes.rememberJarnActiveTheme
+import jr.brian.jarnfe.wallpaper.rememberJarnIdleMotionAllowed
 
 private const val APP_ICON_FRACTION = 0.5f
 
@@ -104,6 +105,29 @@ internal fun CollectionItemCaption(item: JarnCollectionItem): String? = when (it
     is JarnCollectionItem.App -> null
 }
 
+/** A collection item's card: a game's cover, year, genre and play stats, or an app's icon. */
+@Composable
+private fun rememberCollectionCardFileContent(onOpen: (JarnCollectionItem) -> Unit, artAspect: Float?) =
+    remember(onOpen, artAspect) {
+        LibraryCardFileContent<JarnCollectionItem>(
+            itemKey = JarnCollectionItem::key,
+            itemTitle = JarnCollectionItem::title,
+            onOpen = onOpen,
+            body = { item, size, narrow ->
+                val game = (item as? JarnCollectionItem.Game)?.game
+                LibraryCardFileDetails(
+                    size = size,
+                    narrow = narrow,
+                    chips = game?.let(::gameCardChips).orEmpty(),
+                    blurb = game?.metadata?.description?.takeIf { it.isNotBlank() },
+                    fact = CollectionItemCaption(item),
+                    artAspect = artAspect,
+                    rating = game?.let(::gameCardRating),
+                ) { CollectionItemArt(item) }
+            },
+        )
+    }
+
 private fun collectionShelfContent(onOpen: (JarnCollectionItem) -> Unit) = LibraryShelfContent<JarnCollectionItem>(
     itemKey = JarnCollectionItem::key,
     itemTitle = JarnCollectionItem::title,
@@ -155,6 +179,7 @@ internal fun LibraryCollectionItems(
     val cellMinSize = GameCellMinSize * rememberJarnDisplay().gameTileScale
     val letterJumpEnabled = feed.letterJumpEnabled()
     val letterJumpKey = feed.letterJumpKey()
+    val idleMotion = rememberJarnIdleMotionAllowed()
     val onOpen: (JarnCollectionItem) -> Unit = remember(library, onOpenApp) {
         { item -> item.open(library::play, onOpenApp) }
     }
@@ -220,6 +245,20 @@ internal fun LibraryCollectionItems(
                     refocusSignal = library.stageRefocus,
                     letterJumpEnabled = letterJumpEnabled,
                     titleKey = letterJumpKey,
+                )
+            },
+            drum = { geometry ->
+                LibraryCardFile(
+                    items = feed.items,
+                    content = rememberCollectionCardFileContent(onOpen, geometry.itemAspect),
+                    focusedKey = focusedKey,
+                    onFocused = onFocused,
+                    refocusSignal = library.stageRefocus,
+                    letterJumpEnabled = letterJumpEnabled,
+                    titleKey = letterJumpKey,
+                    idleMotion = idleMotion.value,
+                    behindCount = geometry.behindCount,
+                    letterTabs = geometry.letterTabs,
                 )
             },
         )
