@@ -68,7 +68,7 @@ class JarnPreviewConfigImportTest {
 
     @Test
     fun `schema version covers the preview`() {
-        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(92, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

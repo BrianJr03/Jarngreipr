@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +35,15 @@ import jr.brian.jarnfe.R
 private const val SWATCH_ASPECT = 1.6f
 private val DOT_SIZE = 24.dp
 
+/** One swatch in the box colour grid: what it is called, how it looks now, and what picking it saves. */
+private data class StacksBoxSwatch(@param:StringRes val nameRes: Int, val shown: JarnBoxColor, val picks: JarnBoxColor, val chosen: Boolean)
+
 /**
  * A Stacks box's colour, for a game or a system: Default shows [fallback], the colour it falls back
- * to (the system's), with its swatch and name in [defaultHintRes]; or one of the [StacksBoxPreset]
- * colours, which sets its own text colour that the player can still flip. A colour saved before
- * presets keeps showing, with no preset checked. [firstModifier] goes on Default, for the page's
- * first focus.
+ * to (the system's), with its swatch and name in [defaultHintRes]; LED, which follows Command
+ * Panel's accent; or one of the [StacksBoxPreset] colours, which sets its own text colour that the
+ * player can still flip. Any other saved colour keeps showing as Custom, with nothing checked.
+ * [firstModifier] goes on Default, for the page's first focus.
  */
 @Composable
 internal fun StacksBoxColorRows(
@@ -49,21 +53,32 @@ internal fun StacksBoxColorRows(
     onChange: (JarnBoxColor?) -> Unit,
     firstModifier: Modifier = Modifier,
 ) {
-    BoxColorDefaultRow(fallback, defaultHintRes, current == null, firstModifier) { onChange(null) }
+    val led by rememberStacksLedArgb(enabled = true)
+    BoxColorDefaultRow(fallback?.resolved(led), fallback?.let(StacksBoxPreset::nameResOf), defaultHintRes, current == null, firstModifier) {
+        onChange(null)
+    }
     JarnText(stringResource(R.string.jarnfe_stacks_box_color_presets), JarnTheme.type.label, JarnTheme.colors.textMid, maxLines = 2)
-    StacksBoxPresetGrid(StacksBoxPreset.of(current)) { onChange(it.picked()) }
+    StacksBoxSwatchGrid(stacksBoxSwatches(current, led)) { onChange(it) }
+    JarnText(stringResource(R.string.jarnfe_stacks_box_led_hint), JarnTheme.type.label, JarnTheme.colors.textLow, maxLines = 2)
     if (current != null) {
-        BoxTextColorRows(current.darkText) { dark -> onChange(current.copy(darkText = dark)) }
+        BoxTextColorRows(current.resolved(led).darkText) { dark -> onChange(current.withText(dark)) }
     }
 }
 
+/** LED first, showing [ledArgb], then every preset, with [current]'s checked. */
+private fun stacksBoxSwatches(current: JarnBoxColor?, ledArgb: Int): List<StacksBoxSwatch> {
+    val chosenPreset = StacksBoxPreset.of(current)
+    val led = StacksBoxSwatch(R.string.jarnfe_stacks_box_preset_led, JarnBoxColor.Led.resolved(ledArgb), JarnBoxColor.Led, current?.led == true)
+    return listOf(led) + StacksBoxPreset.entries.map { StacksBoxSwatch(it.nameRes, it.picked(), it.picked(), it == chosenPreset) }
+}
+
 @Composable
-private fun StacksBoxPresetGrid(chosen: StacksBoxPreset?, onPick: (StacksBoxPreset) -> Unit) {
+private fun StacksBoxSwatchGrid(swatches: List<StacksBoxSwatch>, onPick: (JarnBoxColor) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
-        StacksBoxPreset.entries.chunked(STACKS_BOX_PRESET_COLUMNS).forEach { row ->
+        swatches.chunked(STACKS_BOX_PRESET_COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
-                row.forEach { preset ->
-                    StacksBoxPresetSwatch(preset, preset == chosen, Modifier.weight(1f)) { onPick(preset) }
+                row.forEach { swatch ->
+                    StacksBoxSwatchCell(swatch, Modifier.weight(1f)) { onPick(swatch.picks) }
                 }
             }
         }
@@ -71,32 +86,33 @@ private fun StacksBoxPresetGrid(chosen: StacksBoxPreset?, onPick: (StacksBoxPres
 }
 
 @Composable
-private fun StacksBoxPresetSwatch(preset: StacksBoxPreset, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun StacksBoxSwatchCell(swatch: StacksBoxSwatch, modifier: Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = JarnTheme.radius.smShape
-    val text = if (preset.darkText) JarnCaseDark else JarnCaseLight
+    val text = if (swatch.shown.darkText) JarnCaseDark else JarnCaseLight
     Box(
         modifier = modifier
             .aspectRatio(SWATCH_ASPECT)
-            .semantics { selected = chosen }
+            .semantics { selected = swatch.chosen }
             .jarnInteractive(shape, source, role = Role.RadioButton, onClick = onClick)
-            .background(Color(preset.argb), shape)
+            .background(Color(swatch.shown.argb), shape)
             .padding(JarnTheme.space.xs),
     ) {
-        JarnText(stringResource(preset.nameRes), JarnTheme.type.label, text, maxLines = 1, modifier = Modifier.align(Alignment.BottomStart))
-        if (chosen) JarnCheckGlyph(text, Modifier.align(Alignment.TopEnd))
+        JarnText(stringResource(swatch.nameRes), JarnTheme.type.label, text, maxLines = 1, modifier = Modifier.align(Alignment.BottomStart))
+        if (swatch.chosen) JarnCheckGlyph(text, Modifier.align(Alignment.TopEnd))
     }
 }
 
 @Composable
 private fun BoxColorDefaultRow(
     fallback: JarnBoxColor?,
+    @StringRes fallbackNameRes: Int?,
     @StringRes hintRes: Int,
     chosen: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val name = fallback?.let { stringResource(StacksBoxPreset.nameResOf(it)) }
+    val name = fallbackNameRes?.let { stringResource(it) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
         fallback?.let { BoxColorDot(Color(it.argb)) }
         JarnChoiceRow(

@@ -300,6 +300,11 @@ data class JarngreiprConfig(
         // v91: added JarnBoxColorsConfig.assigned, the Stacks box colour each system was given once at
         //      random. Restore keeps assignments: the backup's win for its systems and the device keeps
         //      the rest. Null on older blobs keeps the device's.
-        const val CONFIG_VERSION = 91
+        // v92: a Stacks box colour can be "led" in place of #RRGGBB: it follows Command Panel's accent live,
+        //      so it is saved as that marker, never a frozen colour. Its text can be "auto" (worked out
+        //      from the colour as it is now) as well as "white" or "black". Older apps drop an LED entry.
+        //      White left the presets: a v91 player pick of White restores as a Custom colour, and a
+        //      system assigned White at random is re-rolled once from the 9 presets left.
+        const val CONFIG_VERSION = 92
     }
 }

@@ -70,7 +70,8 @@ internal fun <T : Any> LibraryShelfAsStacks(
 
 /**
  * Spines in their box colour (see [JarnBoxColors.forItem]): the game's own, its system's own, or
- * the preset its system was given at first sight. Only a spine with none of those is coloured by
+ * the preset its system was given at first sight. An LED box shows Command Panel's accent as it
+ * is now (see [rememberStacksLedArgb]). Only a spine with none of those is coloured by
  * its cover, sampled from the cover colour cache once the shelf settles; anything but games keeps
  * the hashed hue. The Shelf map's bars read the same colours. The top band wears the system's real
  * case (see [jarnSystemCase]) with its logo when the library has one.
@@ -85,14 +86,17 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
     val logos = remember { { latestLogos } }
     val games = remember(items) { items.mapNotNull { item -> (item as? JarnLibraryGame)?.let { itemKey(item) to it } }.toMap() }
     val boxes = rememberJarnBoxColors()
+    val led = rememberStacksLedArgb(enabled = boxes?.value?.usesLed == true)
     val seenSystems = remember(systems, items) { stacksSystemIds(systems, items) }
     AssignStacksBoxPresets(seenSystems)
     SideEffect {
         map.coverTint = { key ->
-            games[key]?.let { game -> boxes?.value?.forItem(game)?.let { Color(it.argb) } ?: stacksMapCaseColor(game, colors.colorOf(game.artPath)) }
+            games[key]?.let { game ->
+                boxes?.value?.forItem(game)?.resolved(led.value)?.let { Color(it.argb) } ?: stacksMapCaseColor(game, colors.colorOf(game.artPath))
+            }
         }
     }
-    return remember(colors, scope, boxes) {
+    return remember(colors, scope, boxes, led) {
         LibraryStacksSpine(
             tint = { item -> colors.colorOf((item as? JarnLibraryGame)?.artPath) },
             sample = { shown ->
@@ -102,7 +106,7 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
                 if (wanted.isNotEmpty()) scope.launch { colors.request(wanted) }
             },
             caseBand = { item -> stacksCaseBandFor(item, logos) },
-            boxColor = { item -> boxes?.value?.forItem(item) },
+            boxColor = { item -> boxes?.value?.forItem(item)?.resolved(led.value) },
         )
     }
 }

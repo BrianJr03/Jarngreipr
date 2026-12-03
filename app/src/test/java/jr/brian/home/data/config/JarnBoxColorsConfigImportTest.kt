@@ -69,7 +69,7 @@ class JarnBoxColorsConfigImportTest {
 
     @Test
     fun `schema version covers box colours`() {
-        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(92, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
@@ -148,6 +148,46 @@ class JarnBoxColorsConfigImportTest {
         importBackup(json.encodeToString(JarngreiprConfig.serializer(), exported))
 
         assertEquals(before, boxColors.state.value.assigned)
+    }
+
+    @Test
+    fun `LED boxes are exported as a marker and restore live, with auto or pinned text`() = runTest {
+        boxColors.setForGame("snes-1", JarnBoxColor.Led)
+        boxColors.setForSystem("snes", JarnBoxColor.Led.withText(dark = true))
+        boxColors.setForSystem("gba", JarnBoxColor.Led.withText(dark = false))
+
+        val exported = testBackupExtras(boxColors = boxColors).addTo(JarngreiprConfig())
+        val expected = JarnBoxColorsConfig(
+            games = mapOf("snes-1" to JarnBoxColorConfig("led", "auto")),
+            systems = mapOf("snes" to JarnBoxColorConfig("led", "black"), "gba" to JarnBoxColorConfig("led", "white")),
+            assigned = emptyMap(),
+        )
+        assertEquals(expected, exported.feature.jarnBoxColors)
+        val before = boxColors.state.value
+        boxColors.restore(JarnBoxColors())
+
+        importBackup(json.encodeToString(JarngreiprConfig.serializer(), exported))
+
+        assertEquals(before, boxColors.state.value)
+    }
+
+    @Test
+    fun `a v91 backup's white pick restores as a custom colour and a white assignment is re-rolled once`() = runTest {
+        val white = JarnBoxColor(0xFFF4F4F4.toInt(), darkText = true)
+        importBackup(
+            """{ "version": 91, "feature": { "jarnBoxColors": {
+                "games": { "snes-1": { "color": "#F4F4F4", "text": "black" } },
+                "assigned": { "snes": { "color": "#F4F4F4", "text": "black" }, "gba": { "color": "#C0392B" } } } } }""",
+        )
+        assertEquals(white, boxColors.state.value.games["snes-1"])
+
+        boxColors.assign(listOf("gba"), listOf(Red, Blue))
+        val rerolled = boxColors.state.value.assigned
+        boxColors.assign(listOf("snes", "gba"), listOf(Red, Blue))
+
+        assertEquals(mapOf("snes" to Blue, "gba" to Red), rerolled)
+        assertEquals(rerolled, boxColors.state.value.assigned)
+        assertEquals(white, boxColors.state.value.games["snes-1"])
     }
 
     private val json = kotlinx.serialization.json.Json { encodeDefaults = true }
