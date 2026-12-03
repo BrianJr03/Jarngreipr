@@ -8,6 +8,8 @@
 #   --file PATH             Baseline file (default: scripts/jarnfe-verify/jank-baseline.txt).
 #   --presses N             Taps each way per sweep (default 30, or JARNFE_GFX_PRESSES).
 #   --threshold PCT         Janky percent that fails a sweep (default 5, or JARNFE_GFX_THRESHOLD).
+#   --hold                  Run the hold sweeps even without 'input keyevent --duration' (fast taps).
+#   --install APK           adb install -r this APK first, skipped when the device already has it.
 #   --out DIR               Where gfxinfo dumps and logs go (default: a new temp folder).
 #   --allow-app-focus-sync  Run even if the app's Focus Lock mode could rewrite screen_focus_lock
 #                           when Jarn FE restarts. screen_focus_lock and the Focus Lock mode are
@@ -41,9 +43,9 @@ source "$LIB_DIR/browse.sh"
 # shellcheck source=lib/focuslock.sh
 source "$LIB_DIR/focuslock.sh"
 
-MODE="" BASELINE_FILE="$VERIFY_DIR/jank-baseline.txt"
+INSTALL_APK="" MODE="" BASELINE_FILE="$VERIFY_DIR/jank-baseline.txt"
 
-usage_664() { sed -n '2,29p' "$VERIFY_DIR/verify-664-jank.sh" | sed 's/^# \{0,1\}//'; }
+usage_664() { sed -n '2,31p' "$VERIFY_DIR/verify-664-jank.sh" | sed 's/^# \{0,1\}//'; }
 
 parse_664_args() {
   while [ $# -gt 0 ]; do
@@ -53,6 +55,8 @@ parse_664_args() {
       --file) BASELINE_FILE="${2:?--file needs a path}"; shift ;;
       --presses) GFX_PRESSES="${2:?--presses needs a number}"; shift ;;
       --threshold) GFX_THRESHOLD="${2:?--threshold needs a percent}"; shift ;;
+      --hold) GFX_FORCE_HOLD=1 ;;
+      --install) INSTALL_APK="${2:?--install needs a path}"; shift ;;
       --allow-app-focus-sync) ALLOW_SYNC=1 ;;
       --out) OUT_DIR="${2:?--out needs a path}"; shift ;;
       -h|--help) usage_664; exit 0 ;;
@@ -98,6 +102,7 @@ main_664() {
   fi
   UI_XML="$OUT_DIR/ui.xml"
   select_device
+  [ -z "$INSTALL_APK" ] || install_if_changed "$INSTALL_APK" || exit 2
   trap restore_664 EXIT
   trap 'restore_664; exit 130' INT TERM
   preflight_664 || { echo "Preflight failed, nothing was changed." >&2; exit 2; }

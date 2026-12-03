@@ -139,8 +139,12 @@ write_baseline() {
     echo "# Carousel jank baseline for #664. Written by verify-664-jank.sh --baseline, do not edit."
     if [ -z "$(jank_line games)" ]; then
       echo "# Empty games lines: the game-list sweeps need the focused item, which uiautomator cannot read"
-      echo "# while Stage animates nonstop, so A is never pressed. Held sweeps are fast taps on Android 13,"
-      echo "# which has no 'input keyevent --duration', so they never reach letter jump."
+      echo "# while Stage animates nonstop, so A is never pressed."
+    fi
+    if [ "$GFX_FORCE_HOLD" = 1 ] && ! gfx_can_hold; then
+      echo "# Hold lines are fast taps (--hold on Android 13, no 'input keyevent --duration')."
+    elif [ -z "$(jank_line systems-hold)" ]; then
+      echo "# Empty hold lines: no 'input keyevent --duration' here, pass --hold to run them as fast taps."
     fi
     device_line
     for part in $JANK_PARTS; do echo "$part: $(jank_line "$part")"; done
