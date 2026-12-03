@@ -336,6 +336,16 @@ class LibraryCardFileMathTest {
         assertNull(state.lastPlayedIn("gba"))
     }
 
+    @Test
+    fun `the systems panel has no rail and runs to the box's edge`() {
+        val box = 0.94f * 1920f / (369f / 160f)
+        val layout = cardFileLayout(box, 241f)
+        val side = cardFileSide(box, layout, rail = false)
+        assertNull(side.rail)
+        assertEquals(box - layout.sideLeft, side.panel!!.width, 0.01f)
+        assertTrue("panel ${side.panel!!.width}dp", side.panel!!.width > 280f)
+    }
+
     private val thorStage = 805f / (369f / 160f)
     private val thorWidth = 0.62f * 1920f / (369f / 160f)
 }

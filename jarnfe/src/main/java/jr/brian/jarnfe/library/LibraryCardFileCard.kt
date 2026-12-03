@@ -69,8 +69,9 @@ internal data class CardFileCardSize(val width: Dp, val height: Dp) {
 
 /**
  * One card in the file: a title header, a ruled body holding [body], and a letter [tab] above its
- * top edge when it starts a letter. The [front] card's title is larger and centred in its header;
- * a card behind keeps its title in the strip that shows, clear of the tabs on the card in front.
+ * top edge when it starts a letter. The [front] card's title is larger and centred in its header,
+ * with [trailing] (such as a system's game count) at the header's far end; a card behind keeps only
+ * its title, in the strip that shows, clear of the tabs on the card in front.
  * [dim] and [ring] are read while drawing, so the drum turning never recomposes a card, and the
  * card itself sits in its own layer under them, so redrawing the shade and ring each frame of a
  * turn replays it instead of drawing its text, art and rules again.
@@ -84,6 +85,7 @@ internal fun LibraryCardFileCard(
     dim: () -> Float,
     ring: () -> Float,
     modifier: Modifier = Modifier,
+    trailing: String? = null,
     body: @Composable BoxScope.() -> Unit,
 ) {
     val colors = JarnTheme.colors
@@ -98,7 +100,7 @@ internal fun LibraryCardFileCard(
             .border(1.dp, colors.line, shape),
     ) {
         tab?.let { CardFileLetterTab(it, size.width) }
-        CardFileTitleHeader(title, front, size.width)
+        CardFileTitleHeader(title, front, size.width, trailing)
         Box(
             Modifier
                 .fillMaxSize()
@@ -110,7 +112,7 @@ internal fun LibraryCardFileCard(
 }
 
 @Composable
-private fun CardFileTitleHeader(title: String, front: Boolean, cardWidth: Dp) {
+private fun CardFileTitleHeader(title: String, front: Boolean, cardWidth: Dp, trailing: String?) {
     val line = JarnTheme.colors.line
     Box(
         Modifier
@@ -123,7 +125,7 @@ private fun CardFileTitleHeader(title: String, front: Boolean, cardWidth: Dp) {
         contentAlignment = if (front) Alignment.CenterStart else Alignment.TopStart,
     ) {
         if (front) {
-            JarnText(title, cardFileTitleStyle(CardFileFrontTitleSize, CardFileFrontTitleLine), JarnTheme.colors.textHigh, maxLines = 1)
+            CardFileFrontTitle(title, trailing)
         } else {
             JarnText(
                 text = title,
@@ -134,6 +136,26 @@ private fun CardFileTitleHeader(title: String, front: Boolean, cardWidth: Dp) {
                     .padding(top = CardFileStripTitleTop)
                     .widthIn(max = cardFileStripTitleWidth(cardWidth.value).dp),
             )
+        }
+    }
+}
+
+/** The front card's title, cut short before it ever reaches the [trailing] text at the header's far end. */
+@Composable
+private fun CardFileFrontTitle(title: String, trailing: String?) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm),
+    ) {
+        JarnText(
+            text = title,
+            style = cardFileTitleStyle(CardFileFrontTitleSize, CardFileFrontTitleLine),
+            color = JarnTheme.colors.textHigh,
+            maxLines = 1,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+        )
+        trailing?.let {
+            JarnText(it, JarnTheme.type.labelStrong, JarnTheme.colors.textMid, maxLines = 1, modifier = Modifier.alignByBaseline())
         }
     }
 }

@@ -61,7 +61,8 @@ private const val CARD_FILE_IDLE_SETTLE_MS = 180
 private const val CARD_FILE_SWIPE_STRIPS = 1.5f
 
 /**
- * What the card file shows for one item. [onOpen] runs for A, or a tap on the front card. [body]
+ * What the card file shows for one item. [itemTrailing] is optional text at the far end of the front
+ * card's header (a system's game count). [onOpen] runs for A, or a tap on the front card. [body]
  * fills a card of the [CardFileCardSize] it is handed under its title header, and a narrow card
  * passes true so it can drop what won't fit (see [LibraryCardFileDetails]).
  */
@@ -70,6 +71,7 @@ internal class LibraryCardFileContent<T>(
     val itemTitle: (T) -> String,
     val onOpen: (T) -> Unit,
     val body: @Composable BoxScope.(item: T, size: CardFileCardSize, narrow: Boolean) -> Unit,
+    val itemTrailing: (@Composable (T) -> String?)? = null,
 )
 
 /** Where the drum is turning to: [index], gliding when [token] is null, else on that token (instant at 0 ms). */
@@ -90,7 +92,7 @@ private data class CardFileMove(val index: Int, val token: JarnMotionToken?)
  * [letterTabs] off hides only the tabs. [behindCount] is the most strips behind the front card;
  * the box's height may allow fewer. [idleMotion] lets the settled cards bob and sway gently.
  * [panelHeader] fills the top of the side panel for the card the drum settles on, in place of the
- * big letter (systems show their logo, name and play stats there). With [drawer] (a list that
+ * big letter (systems show their play stats there). With [drawer] (a list that
  * jumps by letter) the Drawer is offered to the Deck's Now tab, and while it shows there the A to
  * Z rail slides away, since the Drawer's grid takes its place.
  */
@@ -313,6 +315,7 @@ private fun <T : Any> CardFilePoolCard(
             .zIndex(-index.toFloat())
             .cardFileLayer(view.cardHeightPx, frame)
             .pointerInput(index) { detectTapGestures { onTap(index) } },
+        trailing = content.itemTrailing?.invoke(item),
     ) {
         content.body(this, item, view.size, cardFileNarrow(view.size.width.value))
     }
