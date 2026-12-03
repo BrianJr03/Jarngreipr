@@ -51,6 +51,7 @@ internal fun libraryShelfGeometry(
         artKind = primary.systemArtKind,
         plate = primary.itemPlate,
         pitchFraction = primary.maxItemCount?.takeIf { it.isFinite() && it >= 1f }?.let { 1f / it },
+        stacks = primary.spine?.let(::libraryStacksLook),
     )
 }
 

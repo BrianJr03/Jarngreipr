@@ -309,7 +309,8 @@ internal val ListArtSystems = ViewSpec(
 )
 
 private val StacksSystemsBox = ThemeRect(0.03f, 0.40f, 0.94f, 0.50f)
-private val StacksGamesBox = ThemeRect(0.03f, 0.26f, 0.94f, 0.64f)
+/** As low as it can run and still clear the hint bar full screen (0.91 of 1080px). */
+private val StacksGamesBox = ThemeRect(0.03f, 0.26f, 0.94f, 0.65f)
 private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
 private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
 private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)

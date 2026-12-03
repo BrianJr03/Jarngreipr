@@ -49,7 +49,7 @@ key_allowed() {
 }
 
 # Only navigation keys are allowed, and only while Jarn FE holds top focus.
-key() {
+key_guard() {
   local code="$1" display app
   key_allowed "$code" || { fail "refused key $code (not on the allow list)"; ABORTED=1; return 1; }
   [ "$ABORTED" = 0 ] || return 1
@@ -63,8 +63,26 @@ key() {
       return 1
       ;;
   esac
-  sh_dev input -d 0 keyevent "$code" >/dev/null
+}
+
+key() {
+  key_guard "$1" || return 1
+  sh_dev input -d 0 keyevent "$1" >/dev/null
   KEYS_SENT=1
+  pause
+}
+
+# Holds key $1 for $2 ms, repeats and all, under the same guard as key. Needs Android 13's
+# keyevent --duration; an older build refuses it, and this fails rather than sending a tap.
+key_hold() {
+  local code="$1" ms="$2" out
+  key_guard "$code" || return 1
+  out="$(adb shell input -d 0 keyevent --duration "$ms" "$code" 2>&1 | tr -d '\r')"
+  KEYS_SENT=1
+  if text_matches "$out" '[Ee]rror|[Uu]nknown|[Ii]nvalid|[Uu]sage'; then
+    fail "this device can't hold a key (input keyevent --duration): $out"
+    return 1
+  fi
   pause
 }
 
