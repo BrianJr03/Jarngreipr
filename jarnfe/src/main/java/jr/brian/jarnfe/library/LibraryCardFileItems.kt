@@ -54,7 +54,7 @@ internal fun rememberGameCardFileContent(onOpen: (JarnLibraryGame) -> Unit, artA
         )
     }
 
-/** A system's card: its art with the logo on it, and its game count. */
+/** A system's card: its art with the logo on it, and its game count in the header. */
 @Composable
 internal fun rememberSystemCardFileContent(onOpen: (JarnLibrarySystem) -> Unit, artAspect: Float?): LibraryCardFileContent<JarnLibrarySystem> =
     remember(onOpen, artAspect) {
@@ -66,12 +66,13 @@ internal fun rememberSystemCardFileContent(onOpen: (JarnLibrarySystem) -> Unit, 
                 LibraryCardFileDetails(
                     size = size,
                     narrow = narrow,
-                    chips = listOf(gameCountText(system.gameCount)),
+                    chips = emptyList(),
                     blurb = null,
                     fact = null,
                     artAspect = artAspect,
                 ) { LibrarySystemArt(system, logoAlignment = Alignment.Center) }
             },
+            itemTrailing = { system -> gameCountText(system.gameCount) },
         )
     }
 
@@ -115,6 +116,7 @@ internal fun <T : Any> LibraryCardFilePreview(
                         .offset(y = layout.cardTop.dp)
                         .zIndex(-index.toFloat())
                         .cardFileLayer(cardHeightPx) { slot },
+                    trailing = content.itemTrailing?.invoke(item),
                 ) { content.body(this, item, size, cardFileNarrow(layout.cardWidth)) }
             }
         }
