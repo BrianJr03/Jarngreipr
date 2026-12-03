@@ -655,7 +655,7 @@ class JarnLookConfigImportTest {
 
     @Test
     fun `schema version covers app names`() {
-        assertEquals(89, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
     }
 
     private companion object {

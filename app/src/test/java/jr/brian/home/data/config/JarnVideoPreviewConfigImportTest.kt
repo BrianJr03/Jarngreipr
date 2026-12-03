@@ -67,7 +67,7 @@ class JarnVideoPreviewConfigImportTest {
 
     @Test
     fun `schema version covers video previews`() {
-        assertEquals(89, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

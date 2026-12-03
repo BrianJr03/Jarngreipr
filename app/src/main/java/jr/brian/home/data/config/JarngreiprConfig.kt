@@ -293,6 +293,10 @@ data class JarngreiprConfig(
         // v89: added JarnDisplayConfig.layoutCompanion, whether the bottom screen's Now tab shows the
         //      active Jarn FE layout's own companion when it has one. One switch for every layout.
         //      Null on older blobs keeps the current value (off for a fresh install).
-        const val CONFIG_VERSION = 89
+        // v90: added JarnCollectionConfig.shownWhenHidden, the members a Jarn FE collection lists while
+        //      they are hidden elsewhere (a hidden game, or an app hidden on Classic's pages). Their
+        //      hidden state elsewhere is saved and restored as before. Empty on older blobs, so nothing
+        //      is marked. Import only turns the mark on, never off.
+        const val CONFIG_VERSION = 90
     }
 }
