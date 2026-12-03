@@ -76,6 +76,8 @@ internal fun <T : Any> StacksRow(
     val motion by rememberUpdatedState(JarnTheme.motion)
     val pick by rememberUpdatedState(onPick)
     val raised = JarnTheme.colors.raised
+    val title = JarnTheme.colors.textHigh
+    spine.sample?.let { sample -> StacksSettledSampling(window, rapid, scroll) { sample(window.map { items[it] }) } }
     Layout(
         modifier = modifier,
         content = {
@@ -88,7 +90,7 @@ internal fun <T : Any> StacksRow(
                         metrics = metrics,
                         title = content.itemTitle(item),
                         label = spine.label(item),
-                        colors = stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised),
+                        colors = stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised, title),
                         tab = tabs?.takeIf { stacksStartsGroup(index, it) }?.invoke(index)?.let { StacksTabMark(it, it == focusGroup) },
                         onPick = remember(index) { { pick(index) } },
                     )

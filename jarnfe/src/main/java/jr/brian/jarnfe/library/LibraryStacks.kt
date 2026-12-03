@@ -22,12 +22,15 @@ import jr.brian.core.ui.theme.JarnTheme
 
 /**
  * What a spine shows besides the title: an optional short [label] at its foot, such as the
- * system on a mixed list, and its [tint]. No scrape has spine art, so by default each game gets
- * a steady hue from its key (see [stacksSpineHue]), mixed into the theme's raised colour.
+ * system on a mixed list, and its [tint], or null while it has none yet. No scrape has spine art,
+ * so a spine without a tint gets a steady hue from its key (see [stacksSpineHue]), mixed into the
+ * theme's raised colour. [sample] is asked for the items in view once the shelf settles, so tints
+ * can be worked out for them.
  */
 internal class LibraryStacksSpine<T>(
     val label: (T) -> String? = { null },
-    val tint: ((T) -> Color)? = null,
+    val tint: ((T) -> Color?)? = null,
+    val sample: ((List<T>) -> Unit)? = null,
 )
 
 /**

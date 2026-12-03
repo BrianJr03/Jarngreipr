@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 
 /** The layout id the Stacks companion is offered under. */
 internal const val STACKS_COMPANION_ID = "stacks"
@@ -33,6 +34,9 @@ internal class StacksShelfMap {
     var center by mutableIntStateOf(0)
         private set
     private var scroll by mutableStateOf<StacksScroll?>(null)
+
+    /** A game's cover colour by its key, as its spine shows it, or null to keep the hashed hue. */
+    var coverTint by mutableStateOf<(String) -> Color?>({ null })
     private var mover: (Int, Boolean) -> Unit = { _, _ -> }
 
     val count: Int get() = keys.size
