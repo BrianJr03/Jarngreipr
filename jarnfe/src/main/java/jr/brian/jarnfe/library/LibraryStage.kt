@@ -141,6 +141,7 @@ private fun LibrarySystems(
                     letterTabs = geometry.letterTabs,
                 )
             },
+            lanes = { primary -> LibraryLanes(library, primary) },
         )
     }
 }

@@ -67,6 +67,7 @@ internal fun LibraryThemedBrowse(
     list: @Composable (LibraryListGeometry) -> Unit,
     header: (@Composable () -> Unit)? = null,
     drum: (@Composable (LibraryDrumGeometry) -> Unit)? = null,
+    lanes: (@Composable (ThemePrimary.Lanes) -> Unit)? = null,
 ) {
     val seen = remember { mutableMapOf<String, JarnThemeEntry>() }
     seen[theme.id] = theme
@@ -79,7 +80,7 @@ internal fun LibraryThemedBrowse(
             Box(Modifier.fillMaxSize()) {
                 val placed = if (!headerInPrimary && header != null) spec.clearingHeaderBand() else spec
                 LibraryAreaView(placed) { view ->
-                    val primary: @Composable () -> Unit = { LibraryThemePrimary(view.primary, pins, kind, cellMinSize, grid, shelf, list, drum) }
+                    val primary: @Composable () -> Unit = { LibraryThemePrimary(view.primary, pins, kind, cellMinSize, LibraryPrimaryRenderers(grid, shelf, list, lanes, drum)) }
                     if (view.layers.isEmpty()) {
                         JarnThemeLayout(view = view, primary = primary, layer = {}, insets = BrowseInsets)
                     } else {
@@ -123,31 +124,39 @@ private fun <T> LibraryBrowseCrossfade(target: T, content: @Composable (T) -> Un
     Crossfade(targetState = target, animationSpec = token.spec(), label = "browseView", content = content)
 }
 
+/** How each list type draws. [lanes] is set only where Lanes can browse (the Systems tab). */
+private class LibraryPrimaryRenderers(
+    val grid: @Composable (LibraryGridGeometry) -> Unit,
+    val shelf: @Composable (LibraryShelfGeometry) -> Unit,
+    val list: @Composable (LibraryListGeometry) -> Unit,
+    val lanes: (@Composable (ThemePrimary.Lanes) -> Unit)?,
+    val drum: (@Composable (LibraryDrumGeometry) -> Unit)?,
+)
+
 @Composable
 private fun LibraryThemePrimary(
     primary: ThemePrimary,
     pins: LibraryPrimaryPins,
     kind: LibraryShelfKind,
     cellMinSize: Dp,
-    grid: @Composable (LibraryGridGeometry) -> Unit,
-    shelf: @Composable (LibraryShelfGeometry) -> Unit,
-    list: @Composable (LibraryListGeometry) -> Unit,
-    drum: (@Composable (LibraryDrumGeometry) -> Unit)?,
+    renderers: LibraryPrimaryRenderers,
 ) {
     when (primary) {
         is ThemePrimary.Shelf -> CompositionLocalProvider(LocalThemeArtLook provides primary.artLook()) {
-            shelf(libraryShelfGeometry(primary, kind, pins.shelf))
+            renderers.shelf(libraryShelfGeometry(primary, kind, pins.shelf))
         }
         is ThemePrimary.Grid -> CompositionLocalProvider(LocalThemeArtLook provides primary.artLook()) {
-            LibraryThemeGrid(primary, pins.grid, cellMinSize, grid)
+            LibraryThemeGrid(primary, pins.grid, cellMinSize, renderers.grid)
         }
-        is ThemePrimary.List -> list(libraryListGeometry(primary))
-        is ThemePrimary.Drum -> if (drum != null) {
-            drum(libraryDrumGeometry(primary))
-        } else {
-            LibraryThemePrimary(primary.drawnAs(), pins, kind, cellMinSize, grid, shelf, list, null)
+        is ThemePrimary.List -> renderers.list(libraryListGeometry(primary))
+        is ThemePrimary.Lanes -> {
+            val lanes = renderers.lanes
+            if (lanes != null) lanes(primary) else LibraryThemePrimary(primary.drawnAs(), pins, kind, cellMinSize, renderers)
         }
-        is ThemePrimary.Lanes -> LibraryThemePrimary(primary.drawnAs(), pins, kind, cellMinSize, grid, shelf, list, drum)
+        is ThemePrimary.Drum -> {
+            val drum = renderers.drum
+            if (drum != null) drum(libraryDrumGeometry(primary)) else LibraryThemePrimary(primary.drawnAs(), pins, kind, cellMinSize, renderers)
+        }
     }
 }
 

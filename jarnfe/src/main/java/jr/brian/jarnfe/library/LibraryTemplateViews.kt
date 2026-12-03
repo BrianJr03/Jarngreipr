@@ -316,6 +316,8 @@ private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTE
 private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)
 private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.80f, 0.84f)
 private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.80f, 0.90f - SYSTEMS_TOP)
+private const val LANE_OPEN = 0.6f
+private const val LANE_CLOSED = 0.1f
 
 /** Systems stand as spines with their logos; tabs mark letters only where there are many items. */
 internal val StacksSystems = ViewSpec(
@@ -359,8 +361,12 @@ internal val StacksGames = ViewSpec(
     narrow = ShelfOneNeighbor,
 )
 
-/** Lanes holds the whole library in one view, so both views are the same lanes. */
-internal val LanesSystems = ViewSpec(primary = ThemePrimary.Lanes(box = LanesSystemsBox))
+/**
+ * Lanes browses the whole library from the Systems tab, so its games view only shows inside a
+ * system opened some other way. The open lane takes most of the room and closed lanes stay one
+ * bar tall, as in Peach's design.
+ */
+internal val LanesSystems = ViewSpec(primary = ThemePrimary.Lanes(box = LanesSystemsBox, openHeight = LANE_OPEN, closedHeight = LANE_CLOSED))
 
 internal val LanesGames = ViewSpec(primary = ThemePrimary.Lanes(box = LanesGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover)))
 
