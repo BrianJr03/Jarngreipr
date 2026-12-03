@@ -290,6 +290,9 @@ data class JarngreiprConfig(
         // v88: added JarnDisplayConfig.idleMotion, whether Jarn FE layouts move gently while idle
         //      (a cover's bob, a drifting glow, a panning backdrop). Null on older blobs keeps the
         //      current value (on for a fresh install).
-        const val CONFIG_VERSION = 88
+        // v89: added JarnDisplayConfig.layoutCompanion, whether the bottom screen's Now tab shows the
+        //      active Jarn FE layout's own companion when it has one. One switch for every layout.
+        //      Null on older blobs keeps the current value (off for a fresh install).
+        const val CONFIG_VERSION = 89
     }
 }

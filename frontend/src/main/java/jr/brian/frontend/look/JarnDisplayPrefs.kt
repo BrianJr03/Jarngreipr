@@ -136,6 +136,8 @@ data class JarnDisplayPrefs(
     val spotlightArtView: Boolean = false,
     /** Layouts may move gently while idle (a cover's bob, a drifting glow, a panning backdrop). */
     val idleMotion: Boolean = true,
+    /** Now on the bottom screen shows the active layout's own companion, when that layout has one. */
+    val layoutCompanion: Boolean = false,
 ) {
     fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
 

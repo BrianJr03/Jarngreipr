@@ -72,7 +72,7 @@ private fun LibrarySelection.isResume(): Boolean = this is LibrarySelection.Game
  * row, focus lands back inside the panel instead of disappearing from the active screen.
  */
 @Composable
-private fun NowFocusKeeper(selection: LibrarySelection, content: @Composable () -> Unit) {
+internal fun NowFocusKeeper(selection: LibrarySelection, content: @Composable () -> Unit) {
     val requester = remember { FocusRequester() }
     val holdsFocus = remember { booleanArrayOf(false) }
     val selectionKey = selection.focusKey()

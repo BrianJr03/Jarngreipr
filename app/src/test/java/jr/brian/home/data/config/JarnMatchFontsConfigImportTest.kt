@@ -65,7 +65,7 @@ class JarnMatchFontsConfigImportTest {
 
     @Test
     fun `schema version covers matching fonts`() {
-        assertEquals(88, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(89, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

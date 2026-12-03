@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
-class JarnIdleMotionPrefsTest {
+class JarnMotionAndCompanionPrefsTest {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
 
     @Test
@@ -21,5 +21,14 @@ class JarnIdleMotionPrefsTest {
         JarnLookStore(context).updateDisplay { it.copy(idleMotion = false) }
 
         assertFalse(JarnLookStore(context).display.idleMotion)
+    }
+
+    @Test
+    fun `layout companion starts off and on survives a restart`() {
+        assertFalse(JarnLookStore(context).display.layoutCompanion)
+
+        JarnLookStore(context).updateDisplay { it.copy(layoutCompanion = true) }
+
+        assertTrue(JarnLookStore(context).display.layoutCompanion)
     }
 }

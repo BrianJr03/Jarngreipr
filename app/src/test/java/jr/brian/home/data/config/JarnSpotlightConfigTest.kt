@@ -19,7 +19,7 @@ class JarnSpotlightConfigTest {
 
     @Test
     fun `schema version covers the Spotlight setting`() {
-        assertEquals(88, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(89, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

@@ -65,6 +65,17 @@ class JarngreiprConfigRoundTripTest {
     }
 
     @Test
+    fun `layout companion survives an encode-decode round trip`() {
+        val original = JarngreiprConfig(
+            feature = FeatureConfig(jarnDisplay = JarnDisplayConfig(layoutCompanion = true)),
+        )
+
+        val decoded = json.decodeFromString<JarngreiprConfig>(json.encodeToString(original))
+
+        assertEquals(true, decoded.feature.jarnDisplay?.layoutCompanion)
+    }
+
+    @Test
     fun `legacy config without the new frontend fields decodes to defaults`() {
         // Simulates a pre-frontend backup: RomSearchConfig only carries hintsKbVisible.
         // ignoreUnknownKeys + data-class defaults are what keep older exports importable

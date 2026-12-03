@@ -37,8 +37,8 @@ private const val THEME_BLURB_LINES = 3
 private const val ESDE_NAME_LINES = 2
 
 /**
- * Look > Layout: the layout cards (imports from ES-DE grouped under the rest), a row per view that can override the layout, then Continue
- * Playing. Both screens follow the focused card until it loses focus.
+ * Look > Layout: the layout cards (imports from ES-DE grouped under the rest), the Layout companion
+ * switch, a row per view that can override the layout, then Continue Playing. Both screens follow the focused card until it loses focus.
  */
 @Composable
 internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit) {
@@ -66,6 +66,7 @@ internal fun JarnThemeSection(store: JarnLookStore, onOpenCopyScript: () -> Unit
             onPick = { store.applyThemeChoice(it.choice) },
             onFocusChanged = { key, isFocused -> focusedKey = nextFocusedLook(focusedKey, key, isFocused) },
         )
+        JarnLayoutCompanionSetting(store)
         ThemeView.entries.forEach { view ->
             ViewOverrideRow(view, saved.override(view)) {
                 store.applyThemeChoice(saved.withOverride(view, saved.override(view).nextOverride()))
