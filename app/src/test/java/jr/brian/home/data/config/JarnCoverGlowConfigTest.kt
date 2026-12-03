@@ -17,7 +17,7 @@ class JarnCoverGlowConfigTest {
 
     @Test
     fun `schema version covers the cover glow setting`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

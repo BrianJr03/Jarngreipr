@@ -16,7 +16,7 @@ class JarnFocusBorderConfigTest {
 
     @Test
     fun `schema version covers the focus border options`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

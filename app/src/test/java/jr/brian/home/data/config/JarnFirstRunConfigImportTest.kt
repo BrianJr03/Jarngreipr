@@ -65,7 +65,7 @@ class JarnFirstRunConfigImportTest {
 
     @Test
     fun `schema version covers first run`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

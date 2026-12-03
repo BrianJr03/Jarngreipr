@@ -297,6 +297,9 @@ data class JarngreiprConfig(
         //      chose per game and per system (games and systems maps of #RRGGBB plus "white" or "black").
         //      A backup's colours replace the current ones. Null on older blobs keeps them, and an entry
         //      whose colour can't be read is dropped.
-        const val CONFIG_VERSION = 90
+        // v91: added JarnBoxColorsConfig.assigned, the Stacks box colour each system was given once at
+        //      random. Restore keeps assignments: the backup's win for its systems and the device keeps
+        //      the rest. Null on older blobs keeps the device's.
+        const val CONFIG_VERSION = 91
     }
 }

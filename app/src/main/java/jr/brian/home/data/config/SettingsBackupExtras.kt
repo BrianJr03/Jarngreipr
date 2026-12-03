@@ -66,7 +66,7 @@ class SettingsBackupExtras @Inject constructor(
         rssFeeds.restore(config.feature.rssFeeds)
         jingles.restore(config.feature.jingles.enabled, config.feature.jingles.repos)
         config.feature.jarnSystemSorts?.let(gameSorts::restore)
-        config.feature.jarnBoxColors?.let { boxColors.restore(it.toBoxColors()) }
+        config.feature.jarnBoxColors?.let { boxColors.restore(it.toBoxColors(boxColors.state.value.assigned)) }
         config.feature.jarnCollections?.let { list -> collections.restore(list.map { it.toBackedUpCollection() }) }
         config.feature.jarnFavorites?.let { list -> favorites.restore(list.map { it.toBackedUpFavorite() }) }
         restoreEsdeOffer(config.feature.jarnTheme, themesRoot, esdeRestoreOfferFile(context.filesDir))

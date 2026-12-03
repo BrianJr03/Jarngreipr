@@ -36,7 +36,7 @@ internal fun GameBoxColorRow(game: JarnLibraryGame, onOpen: () -> Unit) {
     )
 }
 
-/** The game's own box colour. Default falls back to its system's colour, then the real case. */
+/** The game's own box colour. Default falls back to its system's own colour, then its assigned preset. */
 @Composable
 internal fun GameBoxColorPage(game: JarnLibraryGame, firstFocus: FocusRequester) {
     val context = LocalContext.current
@@ -46,6 +46,7 @@ internal fun GameBoxColorPage(game: JarnLibraryGame, firstFocus: FocusRequester)
     JarnText(game.title, JarnTheme.type.body, JarnTheme.colors.textMid, maxLines = 2)
     StacksBoxColorRows(
         current = boxes.value.games[game.id],
+        fallback = boxes.value.forSystem(game.systemId),
         defaultHintRes = R.string.jarnfe_stacks_box_color_default_game_hint,
         onChange = { store.setForGame(game.id, it) },
         firstModifier = Modifier.focusRequester(firstFocus),

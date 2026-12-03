@@ -48,6 +48,27 @@ class LibraryStacksBoxColorTest {
     }
 
     @Test
+    fun `a system's assigned preset colours its own spine and all its games' unless they have their own`() {
+        val navy = StacksBoxPreset.Navy.picked()
+        val colors = JarnBoxColors(games = mapOf("snes-1" to Pale), assigned = mapOf("snes" to navy, "gba" to navy))
+            .withSystem("gba", Red)
+
+        assertEquals(navy, colors.forItem(JarnLibrarySystem("snes", "Super Nintendo", gameCount = 2)))
+        assertEquals(navy, colors.forItem(JarnLibraryGame("snes-2", "snes", "Two")))
+        assertEquals(Pale, colors.forItem(JarnLibraryGame("snes-1", "snes", "One")))
+        assertEquals(Red, colors.forItem(JarnLibraryGame("gba-1", "gba", "Three")))
+        assertEquals(JarnCaseLight, auto.withBoxColor(colors.forItem(JarnLibraryGame("snes-2", "snes", "Two"))).title)
+    }
+
+    @Test
+    fun `a shelf's systems are its own and its games', each once, in order`() {
+        val systems = listOf(JarnLibrarySystem("snes", "Super Nintendo", gameCount = 1), JarnLibrarySystem("gba", "Game Boy Advance", gameCount = 1))
+        val items = listOf(JarnLibraryGame("n64-1", "n64", "One"), JarnLibraryGame("snes-1", "snes", "Two"))
+
+        assertEquals(listOf("snes", "gba", "n64"), stacksSystemIds(systems, items))
+    }
+
+    @Test
     fun `box colours show only while a view draws Stacks`() {
         val layout = JarnDisplayPrefs(systemView = JarnBrowseView.SameAsLayout, gameView = JarnBrowseView.SameAsLayout)
         val stacks = resolveJarnThemeChoice("template.stacks", layout).activeTheme()

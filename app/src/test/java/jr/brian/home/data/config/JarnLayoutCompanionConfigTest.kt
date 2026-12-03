@@ -18,7 +18,7 @@ class JarnLayoutCompanionConfigTest {
 
     @Test
     fun `schema version covers the layout companion setting`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
