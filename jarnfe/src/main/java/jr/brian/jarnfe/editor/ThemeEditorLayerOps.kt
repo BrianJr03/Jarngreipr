@@ -9,6 +9,8 @@ import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemeRect
 import jr.brian.core.model.theme.ThemeText
 import jr.brian.core.model.theme.ThemeVisibleWhen
+import jr.brian.core.model.theme.withArt
+import jr.brian.core.model.theme.withBox
 
 /** The kinds of piece the player can add, each with a sensible first look. */
 internal enum class ThemeEditorNewLayer { Picture, Text, Rating, Date, Panel, Video }
@@ -76,7 +78,19 @@ internal fun ThemePrimary.asType(next: ThemePrimary): ThemePrimary = when (next)
     is ThemePrimary.Shelf -> ThemePrimary.Shelf(box = box, art = art)
     is ThemePrimary.Grid -> ThemePrimary.Grid(box = box, art = art, columns = GRID_COLUMNS)
     is ThemePrimary.List -> ThemePrimary.List(box = box, art = art, rows = LIST_ROWS)
+    is ThemePrimary.Lanes, is ThemePrimary.Drum -> next.withBox(box).withArt(art)
 }
+
+/**
+ * Whether the editor can change this list. Lanes, card files and spine shelves can be picked but
+ * not edited yet.
+ */
+internal val ThemePrimary.editable: Boolean
+    get() = when (this) {
+        is ThemePrimary.Shelf -> spine == null
+        is ThemePrimary.Grid, is ThemePrimary.List -> true
+        is ThemePrimary.Lanes, is ThemePrimary.Drum -> false
+    }
 
 /** One of each list type, in the order A steps through them. */
 internal val PrimaryTypes: List<ThemePrimary> = listOf(

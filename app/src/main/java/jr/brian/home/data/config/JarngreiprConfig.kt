@@ -287,6 +287,12 @@ data class JarngreiprConfig(
         // v87: added JarnDisplayConfig.spotlightArtView, whether Spotlight shows only the art or video
         //      (no details, no dim) after the player holds Select. Null on older blobs keeps the
         //      current value (details shown for a fresh install).
-        const val CONFIG_VERSION = 87
+        // v88: added JarnDisplayConfig.idleMotion, whether Jarn FE layouts move gently while idle
+        //      (a cover's bob, a drifting glow, a panning backdrop). Null on older blobs keeps the
+        //      current value (on for a fresh install).
+        // v89: added JarnDisplayConfig.layoutCompanion, whether the bottom screen's Now tab shows the
+        //      active Jarn FE layout's own companion when it has one. One switch for every layout.
+        //      Null on older blobs keeps the current value (off for a fresh install).
+        const val CONFIG_VERSION = 89
     }
 }

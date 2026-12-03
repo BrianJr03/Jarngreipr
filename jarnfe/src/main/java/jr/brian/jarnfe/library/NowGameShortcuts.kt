@@ -18,6 +18,14 @@ import kotlinx.coroutines.launch
 internal val LocalNowShortcutUp = staticCompositionLocalOf { FocusRequester.Default }
 
 /**
+ * A layout companion hosting the game view: Up from Play and Favourite goes to [up], and
+ * [playEntry] reaches Play from outside. Null in Now itself.
+ */
+internal class NowCompanionFocus(val up: FocusRequester, val playEntry: FocusRequester)
+
+internal val LocalNowCompanionFocus = staticCompositionLocalOf<NowCompanionFocus?> { null }
+
+/**
  * Random and Last Played for a game picked from a list, using the game's own system. Hidden for
  * Continue playing and Search results, where the game isn't being browsed from its system.
  */

@@ -1,6 +1,7 @@
 package jr.brian.jarnfe.editor
 
 import jr.brian.core.model.theme.JarnThemeSpec
+import jr.brian.core.model.theme.ThemeView
 import jr.brian.jarnfe.library.withSystemsBelowHeader
 import jr.brian.jarnfe.themes.JarnImportedThemes
 import jr.brian.jarnfe.themes.JarnThemeEntry
@@ -12,6 +13,10 @@ import kotlinx.coroutines.withContext
 /** Built-ins and templates live in code, so they can only be copied, never edited in place. */
 internal val JarnThemeEntry.editableInPlace: Boolean
     get() = kind != JarnThemeKind.BuiltIn && kind != JarnThemeKind.Template
+
+/** Whether the editor can open [this] layout at all, in place or as a copy. See [ThemePrimary.editable]. */
+internal val JarnThemeEntry.editorCanOpen: Boolean
+    get() = ThemeView.entries.all { viewSpec(it)?.primary?.editable != false }
 
 /** The theme [entry] as the editor should open it: its draft when there is one, else the saved theme. */
 internal fun JarnUserThemeStore.editableSpec(entry: JarnThemeEntry): JarnThemeSpec =

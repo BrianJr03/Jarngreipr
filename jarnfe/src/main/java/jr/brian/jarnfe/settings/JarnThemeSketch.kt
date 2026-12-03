@@ -32,6 +32,16 @@ private const val BIG_ART_WEIGHT = 2.2f
 private const val SIDE_PANEL_WEIGHT = 0.8f
 private const val LIST_WEIGHT = 1.2f
 private const val RAIL_LINE_WIDTH = 0.7f
+private const val STACK_SPINES_EACH_SIDE = 3
+private const val STACK_SPINE_WEIGHT = 0.22f
+private const val STACK_SPINE_HEIGHT = 0.85f
+private const val LANES_CLOSED_ABOVE = 1
+private const val LANES_CLOSED_BELOW = 2
+private const val LANE_OPEN_WEIGHT = 2.6f
+private const val LANE_ITEMS = 5
+private const val CARD_FILE_BEHIND = 3
+private const val CARD_FILE_FRONT_WEIGHT = 3f
+private const val CARD_FILE_INSET_STEP = 0.06f
 
 /** The colors a layout's sketch uses: its own when it has them, else the player's. */
 @Composable
@@ -59,6 +69,9 @@ internal fun JarnThemeSketch(entry: JarnThemeEntry, modifier: Modifier = Modifie
             JarnThemeSketchKind.BigShelf -> BigShelfSketch(colors)
             JarnThemeSketchKind.CoverGrid -> CoverGridSketch(colors)
             JarnThemeSketchKind.ListWithArt -> ListWithArtSketch(colors)
+            JarnThemeSketchKind.Stacks -> StacksSketch(colors)
+            JarnThemeSketchKind.Lanes -> LanesSketch(colors)
+            JarnThemeSketchKind.CardFile -> CardFileSketch(colors)
         }
     }
 }
@@ -88,6 +101,50 @@ private fun ListWithArtSketch(colors: JarnColors) {
     SketchRow(Modifier.fillMaxSize()) {
         ListSketch(colors, Modifier.weight(LIST_WEIGHT).fillMaxHeight())
         SketchPanel(colors, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** Narrow spines either side of one cover facing out. */
+@Composable
+private fun StacksSketch(colors: JarnColors) {
+    SketchRow(Modifier.fillMaxSize()) {
+        repeat(STACK_SPINES_EACH_SIDE) { SketchSpine(colors) }
+        SketchItem(colors, focused = true, Modifier.weight(1f).fillMaxHeight())
+        repeat(STACK_SPINES_EACH_SIDE) { SketchSpine(colors) }
+    }
+}
+
+@Composable
+private fun RowScope.SketchSpine(colors: JarnColors) {
+    SketchItem(colors, focused = false, Modifier.weight(STACK_SPINE_WEIGHT).fillMaxHeight(STACK_SPINE_HEIGHT))
+}
+
+/** Closed lanes as thin bars around the open one, which shows its row of games. */
+@Composable
+private fun LanesSketch(colors: JarnColors) {
+    SketchColumn(Modifier.fillMaxSize()) {
+        repeat(LANES_CLOSED_ABOVE) { SketchItem(colors, focused = false, Modifier.fillMaxWidth().weight(1f)) }
+        SketchRow(Modifier.fillMaxWidth().weight(LANE_OPEN_WEIGHT)) {
+            repeat(LANE_ITEMS) { index ->
+                SketchItem(colors, focused = index == 1, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        repeat(LANES_CLOSED_BELOW) { SketchItem(colors, focused = false, Modifier.fillMaxWidth().weight(1f)) }
+    }
+}
+
+/** Card tops stacked behind the front card, each a little narrower, beside a details rail. */
+@Composable
+private fun CardFileSketch(colors: JarnColors) {
+    SketchRow(Modifier.fillMaxSize()) {
+        SketchColumn(Modifier.weight(LIST_WEIGHT).fillMaxHeight()) {
+            repeat(CARD_FILE_BEHIND) { index ->
+                val width = 1f - (CARD_FILE_BEHIND - index) * CARD_FILE_INSET_STEP
+                SketchItem(colors, focused = false, Modifier.fillMaxWidth(width).weight(1f).align(Alignment.CenterHorizontally))
+            }
+            SketchItem(colors, focused = true, Modifier.fillMaxWidth().weight(CARD_FILE_FRONT_WEIGHT))
+        }
+        RailSketch(colors, Modifier.weight(SIDE_PANEL_WEIGHT).fillMaxHeight())
     }
 }
 

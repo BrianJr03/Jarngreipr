@@ -37,7 +37,7 @@ class LibraryTemplateThemesTest {
     @Test
     fun `templates keep their stable ids in picker order`() {
         assertEquals(
-            listOf("template.big-shelf", "template.cover-grid", "template.list-art"),
+            listOf("template.big-shelf", "template.cover-grid", "template.list-art", "template.stacks", "template.lanes", "template.card-file"),
             LibraryTemplateThemes.All.map { it.id },
         )
         LibraryTemplateThemes.All.forEach { assertEquals(it, LibraryTemplateThemes.byId(it.id)) }
@@ -47,7 +47,7 @@ class LibraryTemplateThemesTest {
     fun `every template survives the theme format`() {
         LibraryTemplateThemes.All.forEach { theme ->
             val decoded = JarnThemeFormat.decode(JarnThemeFormat.encode(theme.spec))
-            assertEquals(theme.id, JarnThemeDecodeResult.Decoded(theme.spec), decoded)
+            assertEquals(theme.id, JarnThemeDecodeResult.Decoded(theme.spec.copy(schema = theme.spec.minSchema)), decoded)
         }
     }
 

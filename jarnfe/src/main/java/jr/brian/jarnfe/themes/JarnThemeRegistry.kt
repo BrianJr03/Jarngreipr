@@ -9,12 +9,13 @@ import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.LibraryBuiltInTheme
 import jr.brian.jarnfe.library.LibraryBuiltInThemes
 import jr.brian.jarnfe.library.LibraryTemplateThemes
+import jr.brian.jarnfe.library.drawnAs
 import java.io.File
 
 internal enum class JarnThemeKind { BuiltIn, Template, Imported, User }
 
 /** The picture a layout card draws. Imports set none and draw their systems list's shape. */
-internal enum class JarnThemeSketchKind { Grid, Carousel, List, BigShelf, CoverGrid, ListWithArt }
+internal enum class JarnThemeSketchKind { Grid, Carousel, List, BigShelf, CoverGrid, ListWithArt, Stacks, Lanes, CardFile }
 
 /**
  * A theme the player can pick: a layout plus where its colors come from. With [ownColors] off the
@@ -34,9 +35,11 @@ internal data class JarnThemeEntry(
     val fromEsde: Boolean = false,
 ) {
     val sketchKind: JarnThemeSketchKind
-        get() = sketch ?: when (viewSpec(ThemeView.Systems)?.primary) {
-            is ThemePrimary.Shelf -> JarnThemeSketchKind.Carousel
+        get() = sketch ?: when (val primary = viewSpec(ThemeView.Systems)?.primary) {
+            is ThemePrimary.Shelf -> if (primary.spine != null) JarnThemeSketchKind.Stacks else JarnThemeSketchKind.Carousel
             is ThemePrimary.List -> JarnThemeSketchKind.List
+            is ThemePrimary.Lanes -> JarnThemeSketchKind.Lanes
+            is ThemePrimary.Drum -> JarnThemeSketchKind.CardFile
             is ThemePrimary.Grid, null -> JarnThemeSketchKind.Grid
         }
 
@@ -44,7 +47,7 @@ internal data class JarnThemeEntry(
 
     /** The Jarn list closest to [view]'s primary, for previews and tile size settings. */
     fun browseView(view: ThemeView): JarnBrowseView =
-        if (viewSpec(view)?.primary is ThemePrimary.Shelf) JarnBrowseView.Carousel else JarnBrowseView.Grid
+        if (viewSpec(view)?.primary?.drawnAs() is ThemePrimary.Shelf) JarnBrowseView.Carousel else JarnBrowseView.Grid
 }
 
 /**
@@ -55,6 +58,9 @@ private val TemplateSketches = mapOf(
     LibraryTemplateThemes.BigShelf.id to JarnThemeSketchKind.BigShelf,
     LibraryTemplateThemes.CoverGrid.id to JarnThemeSketchKind.CoverGrid,
     LibraryTemplateThemes.ListWithArt.id to JarnThemeSketchKind.ListWithArt,
+    LibraryTemplateThemes.Stacks.id to JarnThemeSketchKind.Stacks,
+    LibraryTemplateThemes.Lanes.id to JarnThemeSketchKind.Lanes,
+    LibraryTemplateThemes.CardFile.id to JarnThemeSketchKind.CardFile,
 )
 
 internal object JarnThemeRegistry {

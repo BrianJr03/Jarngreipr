@@ -55,6 +55,7 @@ internal fun JarnShellRoot(screen: JarnScreen) {
     JarnTheme(
         look = appearance.look,
         reducedMotion = appearance.reducedMotion,
+        idleMotion = display.idleMotion,
         screenActive = state.isLit(screen),
         switchCue = switchCue,
         type = appearance.type,

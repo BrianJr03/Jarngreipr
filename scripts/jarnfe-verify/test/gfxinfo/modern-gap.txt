@@ -1,0 +1,52 @@
+Applications Graphics Acceleration Info:
+Uptime: 81234567 Realtime: 81234567
+
+** Graphics info for pid 4321 [jr.brian.home.debug] **
+
+Stats since: 81000000000000ns
+Total frames rendered: 28
+Janky frames: 2 (7.14%)
+Janky frames (legacy): 3 (10.71%)
+50th percentile: 5ms
+90th percentile: 7ms
+95th percentile: 12ms
+99th percentile: 20ms
+Number Missed Vsync: 1
+Number High input latency: 0
+Number Slow UI thread: 2
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 1
+Number Frame deadline missed: 2
+Number Frame deadline missed (legacy): 2
+HISTOGRAM: 5ms=11 6ms=7 7ms=2 8ms=0 9ms=0 10ms=0 11ms=0 12ms=1 13ms=0 20ms=1
+50th gpu percentile: 3ms
+90th gpu percentile: 5ms
+95th gpu percentile: 6ms
+99th gpu percentile: 9ms
+GPU HISTOGRAM: 1ms=4 2ms=6 3ms=8 4ms=3 5ms=2
+Pipeline=Skia (OpenGL)
+CPU Caches:
+GPU Caches:
+Total GPU memory usage:
+  12582912 bytes, 12.00 MB (8388608 bytes is purgeable)
+
+Profile data in ms:
+
+	jr.brian.home.debug/jr.brian.jarnfe.shell.JarnStageActivity/android.view.ViewRootImpl@5d0a3c1 (visibility=0)
+---PROFILEDATA---
+Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,InputEventId,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,FrameDeadline,FrameInterval,FrameStartTime,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,GpuCompleted,SwapBuffersCompleted,DisplayPresentTime,CommandSubmissionCompleted,
+0,140,1333333320,1333333320,0,1333433320,1333533320,1333833320,1334333320,1341666653,8333333,1333333320,1337333320,1337333320,1337333320,1337833320,1338333320,0,0,1338083320,1338083320,0,1338083320,
+0,141,1341666653,1341666653,0,1341766653,1341866653,1342166653,1342666653,1349999986,8333333,1341666653,1345666653,1345666653,1345666653,1346166653,1346666653,0,0,1346416653,1346416653,0,1346416653,
+0,142,1349999986,1349999986,0,1350099986,1350199986,1350499986,1350999986,1358333319,8333333,1349999986,1353999986,1353999986,1353999986,1354499986,1354999986,0,0,1354749986,1354749986,0,1354749986,
+0,143,1358333319,1358333319,0,1358433319,1358533319,1358833319,1359333319,1366666652,8333333,1358333319,1362333319,1362333319,1362333319,1362833319,1363333319,0,0,1363083319,1363083319,0,1363083319,
+0,144,1366666652,1366666652,0,1366766652,1366866652,1367166652,1367666652,1374999985,8333333,1366666652,1370666652,1370666652,1370666652,1371166652,1371666652,0,0,1371416652,1371416652,0,1371416652,
+---PROFILEDATA---
+
+View hierarchy:
+
+  jr.brian.home.debug/jr.brian.jarnfe.shell.JarnStageActivity/android.view.ViewRootImpl@5d0a3c1
+  41 views, 63.12 kB of render nodes
+
+Total ViewRootImpl   : 2
+Total attached Views : 82
+Total RenderNode     : 126.25 kB (used) / 512.00 kB (capacity)

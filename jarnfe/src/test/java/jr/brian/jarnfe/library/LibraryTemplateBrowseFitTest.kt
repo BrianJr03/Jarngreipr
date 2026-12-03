@@ -11,6 +11,7 @@ import jr.brian.jarnfe.themekit.ThemePxRect
 import jr.brian.jarnfe.themekit.ThemeScreen
 import jr.brian.jarnfe.themekit.resolveThemeView
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -92,9 +93,9 @@ class LibraryTemplateBrowseFitTest {
     }
 
     @Test
-    fun `nothing a systems view shows on top starts under the strip`() {
+    fun `nothing a systems view shows on top starts under the strip when the strip shows`() {
         LibraryTemplateThemes.All.forEach { theme ->
-            val view = requireNotNull(theme.spec.views.systems)
+            val view = requireNotNull(theme.spec.views.systems).clearingHeaderBand()
             widths.forEach { w ->
                 val placed = resolveThemeView(view, ThemeScreen(w, systemsHeight))
                 assertTrue("${theme.id} primary at ${placed.primary.top}px", placed.primary.top >= stripBottomPx)
@@ -117,7 +118,14 @@ class LibraryTemplateBrowseFitTest {
 
     private fun checkUsable(name: String, view: ViewSpec, width: Int, height: Int, kind: LibraryShelfKind) {
         val box = resolveThemeView(view, ThemeScreen(width, height)).primary.toDp()
-        when (val primary = view.forArea(width, height).primary) {
+        val own = view.forArea(width, height).primary
+        if (own is ThemePrimary.Drum) {
+            val layout = cardFileLayout(box.w, box.h, own.behindCount)
+            assertTrue("$name: card file ${layout.drumHeight}dp tall in ${box.h}dp", layout.drumHeight <= box.h + 0.01f)
+            assertTrue("$name: front card ${layout.cardWidth}dp wide", layout.cardWidth >= MIN_CARD_FILE_WIDTH)
+            return
+        }
+        when (val primary = own.drawnAs()) {
             is ThemePrimary.Shelf -> {
                 val geometry = libraryShelfGeometry(primary, kind)
                 val fit = shelfFit(box.w, box.h, geometry, box.w < SHELF_NARROW_WIDTH.value, space.focusEdge.value, SHELF_NO_CAPTION)
@@ -135,6 +143,7 @@ class LibraryTemplateBrowseFitTest {
                 val shown = row * geometry.rows + space.xs * (geometry.rows - 1) + space.focusEdge * 2
                 assertTrue("$name: ${geometry.rows} rows need $shown of ${box.h}dp", shown.value <= box.h + 0.01f)
             }
+            is ThemePrimary.Lanes, is ThemePrimary.Drum -> fail("$name: no fallback list for ${primary::class.simpleName}")
         }
     }
 
@@ -146,6 +155,7 @@ class LibraryTemplateBrowseFitTest {
     private fun ThemePxRect.toDp() = DpBox(width / density, height / density)
 
     private companion object {
+        const val MIN_CARD_FILE_WIDTH = 280f
         const val MIN_SHELF_CARD = 110f
         const val MIN_GRID_ROWS = 1.5f
         const val MIN_GRID_CELL = 64f

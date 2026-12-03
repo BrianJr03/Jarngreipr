@@ -27,7 +27,7 @@ import jr.brian.jarnfe.dock.JarnDockRow
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.library.JarnLibrary
-import jr.brian.jarnfe.library.LibraryNowPanel
+import jr.brian.jarnfe.library.NowTabContent
 import jr.brian.jarnfe.library.NowHiddenUiTouch
 import jr.brian.jarnfe.library.NowShortcutControls
 import jr.brian.jarnfe.library.NowVideoPreview
@@ -191,7 +191,7 @@ private fun DeckTabStrip(
 @Composable
 private fun DeckTabContent(state: JarnSessionState, preview: NowVideoPreview = NowVideoPreview.Off) {
     when (state.deckTab) {
-        DeckTab.Now -> LibraryNowPanel(
+        DeckTab.Now -> NowTabContent(
             selection = JarnLibrary.nowSelection(state.stageRoute, state.librarySection),
             preview = preview,
         )

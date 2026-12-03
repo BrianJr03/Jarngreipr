@@ -42,4 +42,6 @@ data class JarnDisplayConfig(
     val spotlightVisible: Boolean? = null,
     val spotlightPreview: String? = null,
     val spotlightArtView: Boolean? = null,
+    val idleMotion: Boolean? = null,
+    val layoutCompanion: Boolean? = null,
 )

@@ -308,8 +308,20 @@ test_settings_query() {
   if grep -q '^first' <<<"$out"; then bad "query ignores a later row"; else ok "query ignores a later row"; fi
 }
 
+# The #664 jank parser on the committed gfxinfo fixtures.
+test_gfx_jank() {
+  local out
+  if out="$("$BASH" "$TEST_DIR/../verify-664-jank.sh" --self-test --out "$WORK/gfx" 2>&1)"; then
+    ok "gfx jank self-test ($(grep -c '^ok' <<<"$out") checks)"
+  else
+    bad "gfx jank self-test"
+    printf '%s\n' "$out" | grep '^FAIL'
+  fi
+}
+
 test_parsers
 test_settings_query
+test_gfx_jank
 test_clean_run
 test_restores_start
 test_focus_lock_gate

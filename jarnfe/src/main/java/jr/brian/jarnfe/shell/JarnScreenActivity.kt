@@ -16,11 +16,6 @@ import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import jr.brian.core.ui.focus.JarnHaptics
 import jr.brian.core.ui.theme.LocalJarnTouchMode
@@ -28,6 +23,8 @@ import jr.brian.frontend.look.JarnTapControl
 import jr.brian.jarnfe.audio.JarnAudio
 import jr.brian.jarnfe.audio.JarnStickMute
 import jr.brian.jarnfe.audio.jarnAudioDataOrNull
+import jr.brian.jarnfe.deck.JarnDeckEntry
+import jr.brian.jarnfe.deck.JarnScreenEntryFocus
 import jr.brian.jarnfe.input.JarnScreen
 import jr.brian.jarnfe.input.JarnTouchMode
 import jr.brian.jarnfe.input.endsTouchMode
@@ -85,20 +82,22 @@ abstract class JarnScreenActivity : ComponentActivity() {
             val role = JarnSession.state.roleOn(screen)
             val needsHandoff = JarnSession.state.needsFocusHandoff(role)
             val isActive = JarnSession.state.activeScreen == role
-            val focusManager = LocalFocusManager.current
             val deckMissing = JarnSession.state.deckWindowLost
             LaunchedEffect(deckMissing) { installGlobalBindings(deckMissing) }
             LaunchedEffect(needsHandoff) {
                 if (needsHandoff && !JarnHomeEntry.isCoveredByGame(screen)) bringToFront()
             }
             JarnGameFocusEffect(window, screen, isActive)
-            LaunchedEffect(isActive) { if (isActive) takeContentFocus(focusManager) }
             LaunchedEffect(swap) {
                 swap?.swapped?.collect { JarnSession.update { withSwapRequested(it) } }
             }
             JarnTapControlEffects(role)
             CompositionLocalProvider(LocalJarnTouchMode provides JarnTouchMode.Shared.stateFor(screen)) {
-                JarnShellRoot(role)
+                JarnScreenEntryFocus(
+                    isActive = isActive,
+                    entry = { JarnDeckEntry.current.takeIf { role == JarnScreen.Deck } },
+                    requestViewFocus = ::requestContentViewFocus,
+                ) { JarnShellRoot(role) }
             }
         }
         enterImmersive()
@@ -224,15 +223,6 @@ abstract class JarnScreenActivity : ComponentActivity() {
 
     private fun requestContentViewFocus() {
         findViewById<ViewGroup>(android.R.id.content).getChildAt(0)?.requestFocus()
-    }
-
-    /** Gives a newly active screen a focused item, so its ring has something to land on. */
-    @OptIn(ExperimentalComposeUiApi::class)
-    private suspend fun takeContentFocus(focusManager: FocusManager) {
-        withFrameNanos { }
-        withFrameNanos { }
-        requestContentViewFocus()
-        focusManager.moveFocus(FocusDirection.Enter)
     }
 
     /** Sticks reach a layer that opted in; otherwise Android turns them into D-pad keys as before. */
