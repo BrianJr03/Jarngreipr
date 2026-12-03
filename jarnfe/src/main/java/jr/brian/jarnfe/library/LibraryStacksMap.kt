@@ -35,7 +35,7 @@ internal class StacksShelfMap {
         private set
     private var scroll by mutableStateOf<StacksScroll?>(null)
 
-    /** A game's cover colour by its key, as its spine shows it, or null to keep the hashed hue. */
+    /** A game spine's body colour by its key, as its case shows it, or null to keep the hashed hue. */
     var coverTint by mutableStateOf<(String) -> Color?>({ null })
     private var mover: (Int, Boolean) -> Unit = { _, _ -> }
 

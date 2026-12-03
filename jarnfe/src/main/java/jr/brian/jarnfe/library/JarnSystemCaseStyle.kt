@@ -2,10 +2,14 @@ package jr.brian.jarnfe.library
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import jr.brian.core.ui.theme.jarnContrastRatio
 
-/** The text on a case band must read at least this well, or it falls back to light or dark. */
+/** A spine's title must read at least this well. */
 internal const val JARN_CASE_TEXT_CONTRAST = 4.5
+
+/** A band's logo or short name counts as a large graphic, so it reads at this lower bar. */
+internal const val JARN_CASE_BAND_CONTRAST = 3.0
 
 /** Longest short name a band shows, so it fits across a narrow spine. */
 internal const val JARN_CASE_SHORT_MAX = 6
@@ -13,98 +17,164 @@ internal const val JARN_CASE_SHORT_MAX = 6
 internal val JarnCaseLight = Color(0xFFFFFFFF)
 internal val JarnCaseDark = Color(0xFF0A0908)
 
+/** A translucent case shows this much of its plastic over the cover behind it. */
+internal const val JARN_TRANSLUCENT_PLASTIC = 0.72f
+
 private const val UNKNOWN_SATURATION = 0.5f
 private const val UNKNOWN_LIGHTNESS = 0.42f
 
+/** What a system's retail case is made of, which decides how its spine's body looks. */
+internal enum class JarnCaseBody {
+    /** Solid plastic: the body is the plastic colour. */
+    Opaque,
+
+    /** Tinted plastic over the cover: mostly plastic, a little of the cover. */
+    Translucent,
+
+    /** Clear plastic: the cover shows through whole, with a sheen and a pale outline. */
+    Clear,
+
+    /** A printed box: the cover colour, matte, with dark edges. */
+    Cardboard,
+}
+
 /**
- * How a system's real game case looks at the top of a spine: the [band] colour, the [text]
- * colour for its logo or name, and the [short] name shown when there is no logo. With
- * [prefersShort] the band shows the short name even when the system has a logo, for logos too
- * thin to read at spine size.
+ * A system's North American retail case at spine size. [body] says what it is made of, [plastic]
+ * its plastic colour (for a clear case, the lid's tint; null for a printed box), [band] and [text]
+ * the band at the top of the spine, and [short] the name shown when there is no logo, or always
+ * when [prefersShort] (a logo too thin to read at spine size). [bandScale] grows the band (Switch 2
+ * prints a much taller one) and [trayEdge] is a jewel case's dark tray seen along the spine.
  */
 @Immutable
-internal data class JarnSystemCase(val band: Color, val text: Color, val short: String, val prefersShort: Boolean = false)
-
-private fun case(band: Long, text: Color, short: String, prefersShort: Boolean = false) =
-    JarnSystemCase(Color(band), text, short, prefersShort)
-
-private fun case(band: Long, text: Long, short: String) = JarnSystemCase(Color(band), Color(text), short)
-
-/** Systems in Jarn's ES-DE list that the spec's table doesn't cover, following the same approach. */
-private val JarnMoreSystemCases: Map<String, JarnSystemCase> = mapOf(
-    "switch2" to case(0xFFC8001E, JarnCaseLight, "NS2"),
-    "psvita" to case(0xFF1F4E9A, JarnCaseLight, "VITA"),
-    "segacd" to case(0xFF141414, JarnCaseLight, "MCD"),
-    "mastersystem" to case(0xFF121212, 0xFFE1251B, "SMS"),
-    "gamegear" to case(0xFF1A1A1A, JarnCaseLight, "GG"),
-    "neogeo" to case(0xFF0E0E0E, 0xFFE0B12A, "NEOGEO"),
-    "arcade" to case(0xFF1A1A1A, 0xFFF5C400, "ARC"),
-    "3do" to case(0xFF101010, JarnCaseLight, "3DO"),
-    "atari2600" to case(0xFF1A1A1A, JarnCaseLight, "2600"),
-    "atarijaguar" to case(0xFF111111, 0xFFE1251B, "JAG"),
-    "atarilynx" to case(0xFF1E1E1E, JarnCaseLight, "LYNX"),
-    "wonderswan" to case(0xFF2B3A8C, JarnCaseLight, "WS"),
-    "c64" to case(0xFF6B5B4B, JarnCaseLight, "C64"),
-    "amiga" to case(0xFFE8E2D0, JarnCaseDark, "AMIGA"),
-    "dos" to case(0xFF2A2A2A, JarnCaseLight, "DOS"),
-    "pcengine" to case(0xFF151515, JarnCaseLight, "PCE"),
-    "pokemini" to case(0xFFF7D02C, JarnCaseDark, "PMINI"),
-    "virtualboy" to case(0xFF8B0000, JarnCaseLight, "VB"),
-    "scummvm" to case(0xFF3B7A3B, JarnCaseLight, "SCUMM"),
+internal data class JarnSystemCase(
+    val body: JarnCaseBody,
+    val plastic: Color?,
+    val band: Color,
+    val text: Color,
+    val short: String,
+    val prefersShort: Boolean = false,
+    val bandScale: Float = 1f,
+    val trayEdge: Color? = null,
 )
 
+private fun case(
+    body: JarnCaseBody,
+    plastic: Long?,
+    band: Long,
+    text: Long,
+    short: String,
+    prefersShort: Boolean = false,
+    bandScale: Float = 1f,
+    trayEdge: Long? = null,
+) = JarnSystemCase(body, plastic?.let(::Color), Color(band), Color(text), short, prefersShort, bandScale, trayEdge?.let(::Color))
+
+private const val WHITE = 0xFFFFFFFF
+private const val BLACK = 0xFF000000
+private const val DARK = 0xFF0A0908
+private const val TRAY = 0xFF111111
+private const val CLEAR_LID = 0xFFE8EEF2
+
 /**
- * Real case colours by ES-DE system id, from Talanah's #677 spec, plus the other systems Jarn
- * knows. Aliases (genesis and megadrive, android and androidgames, 3ds and n3ds, psx and ps1, gc
- * and gamecube) share a row.
+ * Talanah's real-case table (North American retail; hex values are visual estimates). Aliases
+ * share a row. Provisional, to check against real boxes: n64, gb, gbc, gba band, nds band, psvita
+ * band, xbox band, virtualboy, pokemini, segacd, saturn size, gamegear, neogeo band, pcengine, 3do,
+ * atari*, wonderswan, c64, amiga.
  */
 private val JarnSystemCases: Map<String, JarnSystemCase> = buildMap {
-    put("ps2", case(0xFF0B0B0D, JarnCaseLight, "PS2"))
-    put("ps3", case(0xFF101418, JarnCaseLight, "PS3", prefersShort = true))
-    put("psp", case(0xFF1A1A1C, JarnCaseLight, "PSP"))
-    case(0xFF121212, JarnCaseLight, "PS1").let { put("psx", it); put("ps1", it) }
-    put("xbox", case(0xFF1C1C1C, 0xFF7CC242, "XBOX"))
-    put("xbox360", case(0xFF5DC21E, JarnCaseDark, "360"))
-    case(0xFF2B2340, JarnCaseLight, "GC").let { put("gc", it); put("gamecube", it) }
-    put("wii", case(0xFFF2F2F2, JarnCaseDark, "Wii"))
-    put("wiiu", case(0xFF0094D8, JarnCaseLight, "Wii U"))
-    put("switch", case(0xFFE60012, JarnCaseLight, "Switch"))
-    put("saturn", case(0xFF1C1C1C, JarnCaseLight, "SAT"))
-    put("steam", case(0xFF171A21, 0xFF66C0F4, "STEAM"))
-    put("n64", case(0xFF1E1E22, JarnCaseLight, "N64"))
-    put("nds", case(0xFFE6E6E8, JarnCaseDark, "DS"))
-    case(0xFFF0F0F0, 0xFFC8102E, "3DS").let { put("3ds", it); put("n3ds", it) }
-    put("gba", case(0xFF4B2D84, JarnCaseLight, "GBA"))
-    put("gb", case(0xFF9A9EA6, JarnCaseDark, "GB"))
-    put("gbc", case(0xFFF3C300, JarnCaseDark, "GBC"))
-    put("snes", case(0xFF6E6E78, JarnCaseLight, "SNES"))
-    put("nes", case(0xFF141414, 0xFFE1251B, "NES"))
-    case(0xFF111111, 0xFFE1251B, "MD").let { put("genesis", it); put("megadrive", it) }
-    put("dreamcast", case(0xFFF5F5F5, 0xFFF26B21, "DC"))
-    case(0xFF3DDC84, JarnCaseDark, "APK").let { put("android", it); put("androidgames", it) }
-    putAll(JarnMoreSystemCases)
+    fun put(ids: List<String>, case: JarnSystemCase) = ids.forEach { put(it, case) }
+    put("ps2", case(JarnCaseBody.Opaque, 0xFF141414, BLACK, WHITE, "PS2"))
+    put("ps3", case(JarnCaseBody.Translucent, 0xFFE6ECF0, BLACK, WHITE, "PS3", prefersShort = true))
+    put("psp", case(JarnCaseBody.Clear, 0xFFEEF2F5, BLACK, WHITE, "PSP"))
+    put(listOf("psx", "ps1"), case(JarnCaseBody.Clear, CLEAR_LID, BLACK, WHITE, "PS1", trayEdge = TRAY))
+    put("psvita", case(JarnCaseBody.Translucent, 0xFF4A8FD6, 0xFF003791, WHITE, "VITA"))
+    put("xbox", case(JarnCaseBody.Opaque, 0xFF3B7A2A, 0xFF2F6B1E, WHITE, "XBOX"))
+    put("xbox360", case(JarnCaseBody.Translucent, 0xFF4FA83D, 0xFFF2F2F2, 0xFF3F8F22, "360"))
+    put(listOf("gc", "gamecube"), case(JarnCaseBody.Opaque, 0xFF141414, BLACK, WHITE, "GC"))
+    put("wii", case(JarnCaseBody.Opaque, 0xFFF4F4F4, 0xFFD9D9D9, 0xFF6E6E6E, "Wii"))
+    put("wiiu", case(JarnCaseBody.Opaque, 0xFF0095DA, 0xFF0086C8, WHITE, "Wii U"))
+    put("switch", case(JarnCaseBody.Clear, 0xFFEDEFF1, 0xFFE60012, WHITE, "Switch"))
+    put("switch2", case(JarnCaseBody.Translucent, 0xFFD4001C, 0xFFE60012, WHITE, "NS2", bandScale = 1.6f))
+    put("nds", case(JarnCaseBody.Opaque, 0xFF1A1A1A, 0xFFE8E8E8, BLACK, "DS"))
+    put(listOf("3ds", "n3ds"), case(JarnCaseBody.Opaque, 0xFFF5F5F5, WHITE, 0xFFCE181E, "3DS"))
+    put("gb", case(JarnCaseBody.Cardboard, null, 0xFF2B2B8C, WHITE, "GB"))
+    put("gbc", case(JarnCaseBody.Cardboard, null, BLACK, WHITE, "GBC"))
+    put("gba", case(JarnCaseBody.Cardboard, null, 0xFF2E2A86, WHITE, "GBA"))
+    put("nes", case(JarnCaseBody.Cardboard, null, BLACK, WHITE, "NES"))
+    put("snes", case(JarnCaseBody.Cardboard, null, 0xFF3C3C3C, WHITE, "SNES"))
+    put("n64", case(JarnCaseBody.Cardboard, null, BLACK, WHITE, "N64"))
+    put(listOf("genesis", "megadrive"), case(JarnCaseBody.Opaque, 0xFF121212, 0xFFD2141E, WHITE, "MD"))
+    put("mastersystem", case(JarnCaseBody.Opaque, 0xFF121212, WHITE, BLACK, "SMS"))
+    put("segacd", case(JarnCaseBody.Clear, CLEAR_LID, BLACK, WHITE, "MCD", trayEdge = TRAY))
+    put("saturn", case(JarnCaseBody.Clear, CLEAR_LID, BLACK, WHITE, "SAT", trayEdge = TRAY))
+    put("dreamcast", case(JarnCaseBody.Clear, CLEAR_LID, WHITE, 0xFFF26722, "DC"))
+    put("neogeo", case(JarnCaseBody.Opaque, 0xFF111111, BLACK, WHITE, "NEOGEO"))
+    put("virtualboy", case(JarnCaseBody.Cardboard, null, BLACK, 0xFFE60012, "VB"))
+    put("pokemini", case(JarnCaseBody.Cardboard, null, 0xFFFFCB05, 0xFF2A6BB0, "PMINI"))
+    put("gamegear", case(JarnCaseBody.Cardboard, null, BLACK, WHITE, "GG"))
+    put("pcengine", case(JarnCaseBody.Cardboard, null, BLACK, 0xFFFF6600, "PCE"))
+    put("3do", case(JarnCaseBody.Cardboard, null, BLACK, WHITE, "3DO"))
+    put("atari2600", case(JarnCaseBody.Cardboard, null, 0xFFC0C0C0, BLACK, "2600"))
+    put("atarilynx", case(JarnCaseBody.Cardboard, null, BLACK, 0xFFFFD100, "LYNX"))
+    put("atarijaguar", case(JarnCaseBody.Cardboard, null, BLACK, 0xFFE60012, "JAG"))
+    put("wonderswan", case(JarnCaseBody.Cardboard, null, WHITE, BLACK, "WS"))
+    put("c64", case(JarnCaseBody.Cardboard, null, 0xFF3E31A2, 0xFFA99FF0, "C64"))
+    put("amiga", case(JarnCaseBody.Cardboard, null, 0xFF0055AA, WHITE, "AMIGA"))
+    put(listOf("dos", "scummvm"), case(JarnCaseBody.Opaque, 0xFF2B2B2B, 0xFF3A3A3A, 0xFFC0C0C0, "DOS"))
+    put(listOf("android", "androidgames"), case(JarnCaseBody.Opaque, 0xFF2E2E2E, 0xFF3DDC84, DARK, "APK"))
+    put("steam", case(JarnCaseBody.Opaque, 0xFF1B2838, 0xFF2A475E, 0xFFC7D5E0, "STEAM"))
+    put("arcade", case(JarnCaseBody.Opaque, 0xFF1A1A1A, BLACK, WHITE, "ARC"))
 }
 
 /** The ids with a known case, for tests and the PM's review. */
 internal val jarnKnownCaseIds: Set<String> get() = JarnSystemCases.keys
 
 /**
- * [systemId]'s case: its row in the table, or for an unknown system a band in a hue hashed from
- * its id with white text and the id cut to [JARN_CASE_SHORT_MAX] as its name. Either way the text
- * colour is checked against the band and falls back to light or dark when it would not read.
+ * [systemId]'s case: its row in the table, or for an unknown system a printed box (the cover's
+ * colour) with a band in a hue hashed from its id, white text and the id cut to
+ * [JARN_CASE_SHORT_MAX]. Either way the band text is checked against the band at
+ * [JARN_CASE_BAND_CONTRAST] and falls back to light or dark when it would not read.
  */
 internal fun jarnSystemCase(systemId: String): JarnSystemCase {
-    val case = JarnSystemCases[systemId.lowercase()] ?: JarnSystemCase(
-        band = Color.hsl(Math.floorMod(systemId.lowercase().hashCode(), 360).toFloat(), UNKNOWN_SATURATION, UNKNOWN_LIGHTNESS),
+    val id = systemId.lowercase()
+    val case = JarnSystemCases[id] ?: JarnSystemCase(
+        body = JarnCaseBody.Cardboard,
+        plastic = null,
+        band = Color.hsl(Math.floorMod(id.hashCode(), 360).toFloat(), UNKNOWN_SATURATION, UNKNOWN_LIGHTNESS),
         text = JarnCaseLight,
         short = systemId.uppercase().take(JARN_CASE_SHORT_MAX),
     )
     return case.copy(text = jarnCaseText(case.band, case.text))
 }
 
-/** [wanted] when it reads on [band] at [JARN_CASE_TEXT_CONTRAST], otherwise light or dark, whichever reads better. */
+/**
+ * The title printed down a spine: a system's own spine shows its case's short name (PS3, GBA,
+ * NS2), since the focused system's full name already shows above the shelf. A game keeps [full].
+ */
+internal fun jarnSpineTitle(full: String, case: JarnSystemCase?, forGame: Boolean): String =
+    if (case != null && !forGame) case.short else full
+
+/** [wanted] when it reads on [band] at [JARN_CASE_BAND_CONTRAST], otherwise light or dark, whichever reads better. */
 internal fun jarnCaseText(band: Color, wanted: Color): Color = when {
-    jarnContrastRatio(wanted, band) >= JARN_CASE_TEXT_CONTRAST -> wanted
-    jarnContrastRatio(JarnCaseLight, band) >= jarnContrastRatio(JarnCaseDark, band) -> JarnCaseLight
-    else -> JarnCaseDark
+    jarnContrastRatio(wanted, band) >= JARN_CASE_BAND_CONTRAST -> wanted
+    else -> jarnLightOrDarkOn(band)
+}
+
+/** White or near-black, whichever reads better on [background]. */
+internal fun jarnLightOrDarkOn(background: Color): Color =
+    if (jarnContrastRatio(JarnCaseLight, background) >= jarnContrastRatio(JarnCaseDark, background)) JarnCaseLight else JarnCaseDark
+
+/**
+ * A spine's body colour for [case]: the plastic for solid plastic, plastic over a little of the
+ * [cover] for translucent plastic, and the [cover] itself for a clear case or a printed box. Until
+ * the cover's colour is known, a translucent case shows its plastic, a clear case its lid tint,
+ * and a printed box [fallback].
+ */
+internal fun jarnCaseBodyColor(case: JarnSystemCase, cover: Color?, fallback: Color): Color = when (case.body) {
+    JarnCaseBody.Opaque -> case.plastic ?: fallback
+    JarnCaseBody.Translucent -> {
+        val plastic = case.plastic ?: fallback
+        cover?.let { lerp(it, plastic, JARN_TRANSLUCENT_PLASTIC) } ?: plastic
+    }
+    JarnCaseBody.Clear -> cover ?: case.plastic ?: fallback
+    JarnCaseBody.Cardboard -> cover ?: fallback
 }

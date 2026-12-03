@@ -222,7 +222,7 @@ private fun BoxScope.StacksMapBars(map: StacksShelfMap) {
                 val rects = (0 until bars).map { bar ->
                     val key = keys[stacksMapBucketStart(bar, bars, keys.size)]
                     val height = stacksMapBarHeightDp(key).dp.toPx()
-                    val tint = map.coverTint(key)?.copy(alpha = STACKS_COVER_MIX)
+                    val tint = map.coverTint(key)
                         ?: Color.hsl(stacksSpineHue(key), BAR_SATURATION, BAR_LIGHTNESS, BAR_TINT_ALPHA)
                     Triple(Offset(bar * slot, floor - height), Size(slot - gap, height), tint)
                 }

@@ -84,16 +84,19 @@ internal fun <T : Any> StacksRow(
             composed.forEach { index ->
                 val item = items[index]
                 val itemKey = content.itemKey(item)
+                val caseBand = spine.caseBand?.invoke(item)
                 key(itemKey) {
                     StacksItem(
                         pull = remember(scroll, index) { { scroll.pullOf(index) } },
                         metrics = metrics,
                         title = content.itemTitle(item),
                         label = spine.label(item),
-                        colors = stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised, title),
+                        colors = caseBand.let { band ->
+                            stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised, title, band?.case, band?.forGame ?: true)
+                        },
                         tab = tabs?.takeIf { stacksStartsGroup(index, it) }?.invoke(index)?.let { StacksTabMark(it, it == focusGroup) },
                         onPick = remember(index) { { pick(index) } },
-                        caseBand = spine.caseBand?.invoke(item),
+                        caseBand = caseBand,
                     )
                 }
             }
