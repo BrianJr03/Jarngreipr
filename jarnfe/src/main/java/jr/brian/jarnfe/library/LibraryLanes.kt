@@ -75,10 +75,17 @@ private val ReadoutHeight = 56.dp
 private val RailWidth = 3.dp
 private const val LETTER_FLASH_MS = 650L
 
-/** The lane the player last had open, kept across tab switches. */
+/**
+ * The lane the player last had open, kept across tab switches, and a letter jump the Deck's lane
+ * map asked for. The Stage and the Deck are separate windows in one process, so they share it here.
+ */
 internal object LibraryLanesMemory {
     var laneKey by mutableStateOf<String?>(null)
+    var jump by mutableStateOf<LaneJump?>(null)
 }
+
+/** A letter jump from the lane map: lane [laneKey] moves to game [gameId] and shows the letter bubble. */
+internal data class LaneJump(val laneKey: String, val gameId: String)
 
 /**
  * Lanes: every system with games as a lane, Recent first, all on one screen. Up and Down open the
@@ -131,6 +138,8 @@ internal fun LibraryLanes(library: JarnLibraryStore, primary: ThemePrimary.Lanes
     actions.play = library::play
     val leftOffs = lanes.map { laneFocusIndex(it, rememberedId(it)) }
 
+    LanesTakeJump(lane, browse) { key, gameId -> chosen[key] = gameId }
+    OfferLanesCompanion()
     LanesReportFocus(lane.games[focused], lane.isRecent, browse.fast, library)
     LanesLetterInput(browse.hasFocus, letters && !lane.isRecent) { forward -> letterJump(forward) }
     Column(
@@ -308,6 +317,18 @@ private fun LaneReadout(state: JarnLibraryState, lane: LibraryLane, focused: Int
             color = JarnTheme.colors.textLow,
             maxLines = 1,
         )
+    }
+}
+
+/** Applies the lane map's letter jump to the open lane, with the letter bubble, then clears it. */
+@Composable
+private fun LanesTakeJump(lane: LibraryLane, browse: LanesBrowse, choose: (laneKey: String, gameId: String) -> Unit) {
+    val jump = LibraryLanesMemory.jump
+    LaunchedEffect(jump, lane.key) {
+        if (jump == null || jump.laneKey != lane.key) return@LaunchedEffect
+        choose(jump.laneKey, jump.gameId)
+        browse.flashLetter()
+        LibraryLanesMemory.jump = null
     }
 }
 

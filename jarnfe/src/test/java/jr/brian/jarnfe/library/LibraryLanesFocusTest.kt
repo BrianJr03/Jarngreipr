@@ -50,6 +50,7 @@ class LibraryLanesFocusTest {
     @Before
     fun forgetLane() {
         LibraryLanesMemory.laneKey = null
+        LibraryLanesMemory.jump = null
     }
 
     private fun show(): JarnLibraryStore {
@@ -92,6 +93,15 @@ class LibraryLanesFocusTest {
         press(Key.DirectionDown)
         assertFocusedOn("Charlie")
         assert(library.state.focusedLaneGame?.id == "c")
+    }
+
+    @Test
+    fun `a letter jump from the lane map moves the open lane to its game`() {
+        show()
+        rule.runOnUiThread { LibraryLanesMemory.jump = LaneJump("snes", "b") }
+        rule.waitForIdle()
+        assertFocusedOn("Bravo")
+        assert(LibraryLanesMemory.jump == null)
     }
 
     @Test

@@ -27,6 +27,9 @@
     <string name="jarnfe_lanes_left_off">Left off: %1$s</string>
     <string name="jarnfe_lanes_recent_count">Last %1$d</string>
     <string name="jarnfe_lanes_hint_letter">Letter</string>
+    <string name="jarnfe_lanes_map_jump_title">Jump to letter</string>
+    <string name="jarnfe_lanes_map_hint_open">Open on Stage</string>
+    <string name="jarnfe_lanes_map_hint_jump">Jump</string>
     <string name="jarnfe_theme_template_card_file_blurb">Flip through cards, with a tab where each letter starts.</string>
     <string name="jarnfe_theme_share_license">This theme\'s license doesn\'t allow sharing.</string>
     <string name="jarnfe_theme_share_built_in">This layout comes with Jarn, so everyone has it already.</string>
