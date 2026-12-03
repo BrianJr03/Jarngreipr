@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +37,7 @@ import androidx.compose.ui.unit.sp
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 
-private const val SPINE_HUE_MIX = 0.42f
+internal const val SPINE_HUE_MIX = 0.42f
 private const val SPINE_SATURATION = 0.55f
 private const val SPINE_LIGHTNESS = 0.38f
 private const val BAND_SATURATION = 0.7f
@@ -69,14 +71,16 @@ internal fun stacksBandHue(hue: Float): Float = (hue + BAND_HUE_TURN) % 360f
 @Immutable
 internal data class StacksSpineColors(val body: Color, val band: Color)
 
-/** A spine's body: [tint], or [hue] mixed into the theme's [raised] colour so every Look keeps its tone. */
-internal fun stacksSpineColors(hue: Float, tint: Color?, raised: Color): StacksSpineColors {
-    val own = tint ?: Color.hsl(hue, SPINE_SATURATION, SPINE_LIGHTNESS)
-    return StacksSpineColors(
-        body = lerp(raised, own, SPINE_HUE_MIX),
+/**
+ * A spine's body, mixed into the theme's [raised] colour so every Look keeps its tone: its cover's
+ * [tint] when one is sampled, kept readable under the [title] colour (see [stacksCoverBody]),
+ * otherwise a steady [hue]. The band keeps the hue either way.
+ */
+internal fun stacksSpineColors(hue: Float, tint: Color?, raised: Color, title: Color): StacksSpineColors =
+    StacksSpineColors(
+        body = tint?.let { stacksCoverBody(it, raised, title) } ?: lerp(raised, Color.hsl(hue, SPINE_SATURATION, SPINE_LIGHTNESS), SPINE_HUE_MIX),
         band = Color.hsl(stacksBandHue(hue), BAND_SATURATION, BAND_LIGHTNESS),
     )
-}
 
 @Composable
 private fun unitStyle(base: TextStyle, metrics: StacksMetrics, units: Float, minSp: Float = 0f): TextStyle {
@@ -91,19 +95,27 @@ internal fun StacksSpine(
     colors: StacksSpineColors,
     pull: () -> Float,
     metrics: StacksMetrics,
+    caseBand: StacksCaseBand? = null,
 ) {
     val shape = RoundedCornerShape(metrics.dp(SPINE_RADIUS))
+    val body by animateColorAsState(colors.body, JarnTheme.motion.small.spec(), label = "spineBody")
     Box(
         Modifier
             .size(metrics.dp(metrics.shape.spine), metrics.dp(STACKS_COVER_HEIGHT))
             .graphicsLayer { alpha = stacksSpineAlpha(pull()) }
             .clip(shape)
-            .background(colors.body)
+            .background(body)
             .background(spineSheen())
             .border(1.dp, JarnTheme.colors.line.copy(alpha = SPINE_EDGE_ALPHA), shape),
     ) {
-        Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
-        StacksSpineTitle(title, metrics)
+        val titleTop = if (caseBand != null) {
+            StacksCaseBandStrip(caseBand)
+            STACKS_CASE_BAND_DP.dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
+        } else {
+            Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
+            metrics.dp(SPINE_TITLE_TOP)
+        }
+        StacksSpineTitle(title, metrics, titleTop)
         label?.let { StacksSpineLabel(it, metrics) }
     }
 }
@@ -116,11 +128,11 @@ private fun spineSheen(): Brush = Brush.horizontalGradient(
 
 /** The title runs up the spine from its foot, cut short with an ellipsis when it is too long. */
 @Composable
-private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics) {
+private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics, top: Dp) {
     Box(
         Modifier
             .matchParentSize()
-            .padding(top = metrics.dp(SPINE_TITLE_TOP), bottom = metrics.dp(SPINE_TITLE_BOTTOM)),
+            .padding(top = top, bottom = metrics.dp(SPINE_TITLE_BOTTOM)),
         contentAlignment = Alignment.BottomCenter,
     ) {
         JarnText(
@@ -151,7 +163,7 @@ private fun BoxScope.StacksSpineLabel(label: String, metrics: StacksMetrics) {
 }
 
 /** Lays text out along the spine's length, then turns it to read from the foot up. */
-private fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxWidth))
     layout(placeable.height, placeable.width) {
         placeable.placeWithLayer((placeable.height - placeable.width) / 2, (placeable.width - placeable.height) / 2) {
