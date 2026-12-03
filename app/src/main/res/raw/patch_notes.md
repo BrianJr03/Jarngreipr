@@ -31,6 +31,15 @@ Jarn Updates
 - Hold Select on a game to hide the details and see just the art and its name
 - Turn Spotlight off, or pick video or art only, in Settings
 
+**New layouts**
+- Three new layouts in Look, Layout: Stacks, Lanes and Card File
+- Stacks shows your games as box spines on a shelf, and the focused game turns to face you
+- Lanes puts every system in its own row, with Recently played on top and a marker where you left off
+- Card File flips through your games like a card drawer, with a tab where each letter starts
+- Turn on Layout companion in Look, Layout to add a shelf map, lane map or letter drawer to the bottom screen
+- Idle motion gives covers and backgrounds a gentle drift, and you can turn it off in Display, Feedback
+- Pressing X to switch to the bottom screen now lands on Play instead of the tabs
+
 **RSS**
 - Press A on a podcast in RSS to play it right away, and use the Play button on the top screen
 
