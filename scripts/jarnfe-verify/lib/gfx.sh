@@ -12,6 +12,10 @@ GFX_THRESHOLD="${JARNFE_GFX_THRESHOLD:-5}"
 # Short enough that a window rendering every frame at 120 Hz stays under the 120 frame buffer.
 GFX_SETTLE="${JARNFE_GFX_SETTLE:-0.6}"
 GFX_HOLD_MS="${JARNFE_GFX_HOLD_MS:-3000}"
+# Hold sweeps run only where `input keyevent --duration` exists, since elsewhere they are just
+# fast taps. 1 (or --hold in the scripts) forces them anyway.
+GFX_FORCE_HOLD="${JARNFE_GFX_FORCE_HOLD:-0}"
+GFX_CAN_HOLD=""
 GFX_LINE=""
 
 gfx_py() { python3 -I "$LIB_DIR/gfxjank.py" "$@"; }
@@ -21,7 +25,13 @@ gfx_dump() { sh_dev dumpsys gfxinfo "$PKG" "$@" >"$OUT_DIR/gfx-$GFX_LABEL-last.t
 gfx_collect() { gfx_dump framestats && gfx_py collect "$GFX_STATE" "$OUT_DIR/gfx-$GFX_LABEL-last.txt"; }
 
 # Holds go through `input keyevent --duration` (key repeats included), added in newer Android.
-gfx_can_hold() { text_has "$(sh_dev input 2>&1)" "--duration"; }
+gfx_can_hold() {
+  if [ -z "$GFX_CAN_HOLD" ]; then
+    GFX_CAN_HOLD=0
+    text_has "$(sh_dev input 2>&1)" "--duration" && GFX_CAN_HOLD=1
+  fi
+  [ "$GFX_CAN_HOLD" = 1 ]
+}
 
 # Jarn FE must hold top focus before any burst. The focus check is left out between presses so
 # dumpsys window does not compete with the frames being measured; it runs again after the burst.
@@ -99,6 +109,11 @@ gfx_finish() {
 # same back with KEY_B so focus ends where it started. Records a pass or fail against GFX_THRESHOLD.
 gfx_jank() {
   local label="$1" mode="${2:-taps}" there="${3:-$KEY_RIGHT}" back="${4:-$KEY_LEFT}" code
+  GFX_LINE=""
+  if [ "$mode" = hold ] && [ "$GFX_FORCE_HOLD" != 1 ] && ! gfx_can_hold; then
+    echo "  info  $label: skipped, no 'input keyevent --duration' here (--hold runs it as fast taps)"
+    return 0
+  fi
   gfx_start "$label" || { fail "$label: could not read gfxinfo"; return 1; }
   if [ "$mode" = hold ]; then
     gfx_hold "$there" && gfx_hold "$back"
@@ -162,6 +177,15 @@ gfx_self_test() {
   out="$(gfx_py report "$work/none.json" "$fixtures/legacy.txt" JarnStageActivity 5)"
   code=$?
   check "no frames exits 2" 2 "$code"
+  UI_READABLE=0
+  ui_dump
+  check "an unreadable UI makes ui_dump return at once" 1 "$?"
+  ui_wait_role stage
+  check "an unreadable UI makes ui_wait_role return at once" 1 "$?"
+  UI_READABLE=""
   rm -rf "$work"
   return "$failed"
 }
+
+# shellcheck source=fastrun.sh
+source "$(dirname "${BASH_SOURCE[0]}")/fastrun.sh"

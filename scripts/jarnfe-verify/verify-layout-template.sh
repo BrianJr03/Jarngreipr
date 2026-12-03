@@ -9,6 +9,8 @@
 #   --baseline-file PATH    Carousel numbers (default: scripts/jarnfe-verify/jank-baseline.txt).
 #   --presses N             Taps each way per jank sweep (default 30, or JARNFE_GFX_PRESSES).
 #   --threshold PCT         Janky percent that fails a sweep (default 5, or JARNFE_GFX_THRESHOLD).
+#   --hold                  Run the hold sweeps even without 'input keyevent --duration' (fast taps).
+#   --install APK           adb install -r this APK first, skipped when the device already has it.
 #   --out DIR               Where screenshots and logs go (default: a new temp folder).
 #   --allow-app-focus-sync  Run even if the app's Focus Lock mode could rewrite screen_focus_lock
 #                           when Jarn FE restarts. screen_focus_lock and the Focus Lock mode are
@@ -30,8 +32,10 @@
 #   - uiautomator cannot dump Stage while it animates nonstop ("could not get idle state"), so
 #     checks that read the focused item (1, 2, 3 and the game-list jank sweeps) fail or skip.
 #     Opening Systems falls back to window focus; A is never pressed without a readable focus.
-#   - There is no 'input keyevent --duration', so held sweeps are fast taps and the letter jump
-#     check skips. Hold in a game list by hand.
+#   - There is no 'input keyevent --duration', so the hold sweeps are skipped (--hold runs them
+#     as fast taps) and the letter jump check skips. Hold in a game list by hand.
+#   - One uiautomator probe per run (8s, JARNFE_UI_PROBE_TIMEOUT) decides if focus can be read;
+#     after a failed probe every focus read returns at once instead of retrying.
 #
 # Safety: never uninstalls or launches a game. Writes screen_focus_lock only to put it back after
 # --allow-app-focus-sync. A is pressed on a system only. Keys stop as soon as Jarn FE loses focus.
@@ -82,10 +86,10 @@ NEXT_KEY=$KEY_RIGHT PREV_KEY=$KEY_LEFT
 # ----------------------------------------------------------------------------------------------
 
 SWEEP_STEPS=6
-SKIP_BACKUP=0 SKIP_JANK=0 BASELINE_FILE="$VERIFY_DIR/jank-baseline.txt" DATA_DIR=""
+INSTALL_APK="" SKIP_BACKUP=0 SKIP_JANK=0 BASELINE_FILE="$VERIFY_DIR/jank-baseline.txt" DATA_DIR=""
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}" .sh)"
 
-usage_layout() { sed -n '2,47p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage_layout() { sed -n '2,51p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 parse_layout_args() {
   while [ $# -gt 0 ]; do
@@ -95,6 +99,8 @@ parse_layout_args() {
       --baseline-file) BASELINE_FILE="${2:?--baseline-file needs a path}"; shift ;;
       --presses) GFX_PRESSES="${2:?--presses needs a number}"; shift ;;
       --threshold) GFX_THRESHOLD="${2:?--threshold needs a percent}"; shift ;;
+      --hold) GFX_FORCE_HOLD=1 ;;
+      --install) INSTALL_APK="${2:?--install needs a path}"; shift ;;
       --allow-app-focus-sync) ALLOW_SYNC=1 ;;
       --out) OUT_DIR="${2:?--out needs a path}"; shift ;;
       -h|--help) usage_layout; exit 0 ;;
@@ -260,6 +266,7 @@ main_layout() {
   DATA_DIR="$HOME/jarnfe-verify-backups/$SCRIPT_NAME-$(date +%Y%m%d-%H%M%S)"
   UI_XML="$OUT_DIR/ui.xml"
   select_device
+  [ -z "$INSTALL_APK" ] || install_if_changed "$INSTALL_APK" || exit 2
   trap restore_layout EXIT
   trap 'restore_layout; exit 130' INT TERM
   preflight_layout || { echo "Preflight failed, nothing was changed." >&2; exit 2; }
