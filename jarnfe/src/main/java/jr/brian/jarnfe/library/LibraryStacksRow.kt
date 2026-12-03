@@ -27,9 +27,6 @@ import jr.brian.jarnfe.themekit.LocalThemeArtFocus
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Where a pulled-out cover's art fills from, for the card a theme or the library draws. */
-private const val STACKS_COVER_ASPECT = STACKS_COVER / STACKS_COVER_HEIGHT
-
 /** A turned-out cover draws over its own spine and its neighbours. */
 private const val STACKS_COVER_Z = 0.5f
 
@@ -78,13 +75,16 @@ internal fun <T : Any> StacksRow(
     val raised = JarnTheme.colors.raised
     val title = JarnTheme.colors.textHigh
     spine.sample?.let { sample -> StacksSettledSampling(window, rapid, scroll) { sample(window.map { items[it] }) } }
+    val bandOf = rememberStacksBands(items, spine)
+    val sizeAt = rememberStacksSizes(items, bandOf, metrics)
+    val lane = remember(window, sizeAt) { stacksLane(window.first, window.last, sizeAt) }
     Layout(
         modifier = modifier,
         content = {
             composed.forEach { index ->
                 val item = items[index]
                 val itemKey = content.itemKey(item)
-                val caseBand = spine.caseBand?.invoke(item)
+                val caseBand = bandOf(index)
                 key(itemKey) {
                     StacksItem(
                         pull = remember(scroll, index) { { scroll.pullOf(index) } },
@@ -97,6 +97,7 @@ internal fun <T : Any> StacksRow(
                         tab = tabs?.takeIf { stacksStartsGroup(index, it) }?.invoke(index)?.let { StacksTabMark(it, it == focusGroup) },
                         onPick = remember(index) { { pick(index) } },
                         caseBand = caseBand,
+                        size = sizeAt(index),
                     )
                 }
             }
@@ -108,27 +109,86 @@ internal fun <T : Any> StacksRow(
                         content = content,
                         metrics = metrics,
                         pull = remember(scroll, index) { { scroll.pullOf(index) } },
+                        open = remember(scroll, index) { { scroll.openOf(index) } },
                         requester = centerRequester.takeIf { index == focusTarget },
                         onClick = remember(index) { { pick(index) } },
+                        size = sizeAt(index),
                     )
                 }
             }
         },
     ) { measurables, constraints ->
         val itemSize = Constraints.fixed(metrics.itemWidthPx, metrics.itemHeightPx)
-        val coverSize = Constraints.fixed(metrics.itemWidthPx, metrics.coverHeightPx)
-        val placeables = measurables.mapIndexed { slot, it -> it.measure(if (slot < composed.size) itemSize else coverSize) }
+        val placeables = measurables.mapIndexed { slot, it ->
+            if (slot < composed.size) {
+                it.measure(itemSize)
+            } else {
+                val size = sizeAt(covers[slot - composed.size])
+                it.measure(Constraints.fixed(metrics.px(size.cover).roundToInt(), metrics.px(size.height).roundToInt()))
+            }
+        }
         layout(constraints.maxWidth, constraints.maxHeight) {
             val position = scroll.position.value
-            val lefts = stacksLefts(position, window.first, window.last, metrics.anchorUnits, metrics.shape)
+            val lefts = stacksFrameLefts(lane, position, metrics, scroll.pullScale.value, sizeAt)
             val xOf = { index: Int ->
                 if (index in window) metrics.px(lefts[index - window.first]) else stacksOffscreenX(index > window.last, metrics)
             }
             placeables.forEachIndexed { slot, placeable ->
                 val isItem = slot < composed.size
                 val index = if (isItem) composed[slot] else covers[slot - composed.size]
-                placeStacksItem(placeable, xOf(index), index, scroll, metrics, motion.reduced, cover = !isItem)
+                placeStacksItem(placeable, xOf(index), index, scroll, metrics, motion.reduced, cover = !isItem, size = sizeAt(index))
             }
+        }
+    }
+}
+
+/**
+ * This frame's left edges for the window: from the window's lane, built once per window, unless
+ * the glide has run past it for a frame before the window catches up.
+ */
+private fun stacksFrameLefts(
+    lane: StacksLane,
+    position: Float,
+    metrics: StacksMetrics,
+    openScale: Float,
+    sizeAt: (Int) -> StacksItemSize,
+): FloatArray {
+    val base = floor(position).toInt()
+    val inLane = lane.covers(base) && (position == base.toFloat() || lane.covers(base + 1))
+    return if (inLane) {
+        lane.lefts(position, metrics.anchorUnits, openScale)
+    } else {
+        stacksLefts(position, lane.first, lane.last, metrics.anchorUnits, openScale, sizeAt)
+    }
+}
+
+/**
+ * Each item's case band, worked out once per item list rather than on every step. A shelf's
+ * spine settings never change while it shows, so the latest ones are read without starting over.
+ */
+@Composable
+private fun <T : Any> rememberStacksBands(items: List<T>, spine: LibraryStacksSpine<T>): (Int) -> StacksCaseBand? {
+    val latest by rememberUpdatedState(spine)
+    val bands = remember(items) { HashMap<Int, StacksCaseBand?>() }
+    return remember(bands) {
+        { index ->
+            if (bands.containsKey(index)) {
+                bands[index]
+            } else {
+                latest.caseBand?.invoke(items[index]).also { bands[index] = it }
+            }
+        }
+    }
+}
+
+/** Each item's size, worked out once per item list and shelf size rather than on every frame. */
+@Composable
+private fun <T : Any> rememberStacksSizes(items: List<T>, bandOf: (Int) -> StacksCaseBand?, metrics: StacksMetrics): (Int) -> StacksItemSize {
+    val sizes = remember(items, bandOf, metrics) { HashMap<Int, StacksItemSize>() }
+    val uniform = metrics.shape.uniformSize()
+    return remember(sizes) {
+        { index ->
+            if (index !in items.indices) uniform else sizes.getOrPut(index) { stacksItemSizeOf(bandOf(index), metrics) ?: uniform }
         }
     }
 }
@@ -158,9 +218,11 @@ private fun Placeable.PlacementScope.placeStacksItem(
     metrics: StacksMetrics,
     reduced: Boolean,
     cover: Boolean,
+    size: StacksItemSize,
 ) {
-    val origin = TransformOrigin(metrics.shape.spine / 2 / STACKS_COVER, 1f)
-    val y = metrics.topPx + if (cover) metrics.tabPx else 0f
+    val origin = TransformOrigin(size.spine / 2 / if (cover) size.cover else STACKS_COVER, 1f)
+    val drop = metrics.px(STACKS_COVER_HEIGHT - size.height)
+    val y = metrics.topPx + drop + if (cover) metrics.tabPx else 0f
     val z = stacksZ(index, scroll.position.value) + if (cover) STACKS_COVER_Z else 0f
     placeable.placeWithLayer(x.roundToInt(), y.roundToInt(), z) {
         transformOrigin = origin
@@ -184,15 +246,23 @@ private fun StacksItem(
     tab: StacksTabMark?,
     onPick: () -> Unit,
     caseBand: StacksCaseBand?,
+    size: StacksItemSize,
 ) {
     val pick by rememberUpdatedState(onPick)
     Box(Modifier.pointerInput(Unit) { detectTapGestures { pick() } }) {
-        tab?.let { StacksTab(it, pull, metrics) }
+        tab?.let { StacksTab(it, pull, metrics, size.spine) }
         Box(Modifier.offset(y = metrics.tabRoom)) {
-            StacksSpine(title, label, colors, pull, metrics, caseBand)
+            StacksSpine(title, label, colors, pull, metrics, caseBand, size)
         }
     }
 }
+
+/**
+ * An item's size: its case's real size when it has one, its spine never narrower than the
+ * shelf's readable minimum, otherwise the shelf's own spine and the full cover slot.
+ */
+internal fun stacksItemSizeOf(band: StacksCaseBand?, metrics: StacksMetrics): StacksItemSize? =
+    band?.size?.let { it.copy(spine = maxOf(it.spine, metrics.shape.spine)) }
 
 @Composable
 private fun <T : Any> StacksItemCover(
@@ -200,24 +270,25 @@ private fun <T : Any> StacksItemCover(
     content: LibraryShelfContent<T>,
     metrics: StacksMetrics,
     pull: () -> Float,
+    open: () -> Float,
     requester: FocusRequester?,
     onClick: () -> Unit,
+    size: StacksItemSize,
 ) {
     Box(
         Modifier
-            .size(metrics.dp(STACKS_COVER), metrics.dp(STACKS_COVER_HEIGHT))
+            .size(metrics.dp(size.cover), metrics.dp(size.height))
             .graphicsLayer {
-                val shown = pull()
                 transformOrigin = TransformOrigin(0f, 0.5f)
-                scaleX = stacksCoverScale(shown, metrics.shape)
-                alpha = stacksCoverAlpha(shown)
+                scaleX = stacksCoverScale(open(), size)
+                alpha = stacksCoverAlpha(pull())
             },
     ) {
         CompositionLocalProvider(LocalThemeArtFocus provides pull) {
             content.card(
                 item,
                 LibraryShelfSlotCard(
-                    aspectRatio = STACKS_COVER_ASPECT,
+                    aspectRatio = size.cover / size.height,
                     modifier = content.itemModifier(item).then(requester?.let { Modifier.focusRequester(it) } ?: Modifier),
                     onClick = onClick,
                     description = content.itemTitle(item),

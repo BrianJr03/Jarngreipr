@@ -47,7 +47,12 @@ private const val CASE_LINE_ALPHA = 0.3f
  * has one. [forGame] is false on a system's own spine, which has no cover to colour its body.
  */
 @Immutable
-internal data class StacksCaseBand(val case: JarnSystemCase, val logoPath: String?, val forGame: Boolean = true)
+internal data class StacksCaseBand(
+    val case: JarnSystemCase,
+    val logoPath: String?,
+    val forGame: Boolean = true,
+    val size: StacksItemSize? = null,
+)
 
 private const val TRANSLUCENT_EDGE_ALPHA = 0.12f
 private const val CLEAR_SHEEN_ALPHA = 0.1f
@@ -92,13 +97,13 @@ internal fun Modifier.stacksCaseFinish(case: JarnSystemCase): Modifier = drawWit
  * A thin line under it marks where the case's band ends.
  */
 @Composable
-internal fun StacksCaseBandStrip(band: StacksCaseBand) {
+internal fun StacksCaseBandStrip(band: StacksCaseBand, heightDp: Float = STACKS_CASE_BAND_DP * band.case.bandScale) {
     val line = JarnTheme.colors.bg.copy(alpha = CASE_LINE_ALPHA)
     var logoFailed by remember(band.logoPath) { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
-            .height((STACKS_CASE_BAND_DP * band.case.bandScale).dp)
+            .height(heightDp.dp)
             .background(band.case.band)
             .drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .padding(CASE_PADDING_DP.dp),

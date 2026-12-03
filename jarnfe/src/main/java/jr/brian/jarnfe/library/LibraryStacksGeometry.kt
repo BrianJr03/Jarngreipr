@@ -146,8 +146,10 @@ internal fun stacksWidth(pull: Float, shape: StacksShape = StacksShape()): Float
     shape.spine + (STACKS_COVER - shape.spine) * pull + STACKS_FOCUS_ROOM * pull
 
 /** The cover's horizontal scale: the spine's width when pushed in, full when facing out. */
-internal fun stacksCoverScale(pull: Float, shape: StacksShape = StacksShape()): Float =
-    (shape.spine + (STACKS_COVER - shape.spine) * pull) / STACKS_COVER
+internal fun stacksCoverScale(pull: Float, shape: StacksShape = StacksShape()): Float = stacksCoverScale(pull, shape.uniformSize())
+
+/** The cover's horizontal scale for an item of [size], as its slot opens by [open]. */
+internal fun stacksCoverScale(open: Float, size: StacksItemSize): Float = (size.spine + (size.cover - size.spine) * open) / size.cover
 
 internal fun stacksCoverAlpha(pull: Float): Float = (pull * STACKS_COVER_FADE).coerceIn(0f, 1f)
 
@@ -160,11 +162,8 @@ internal fun stacksShadeAlpha(pull: Float): Float = 1f - pull
 internal fun stacksZ(index: Int, position: Float): Float = STACKS_Z_TOP - (abs(index - position) * 2f).roundToInt()
 
 /**
- * The left edge of each item from [first] to [last], in design units across the shelf, with the
- * item at [position] centered on [anchor]. The two covers trading places always take the same
- * width together, so the spines either side slide at one steady speed, one spine per item, and
- * never wobble back while a cover turns. Only the given range is worked out, so a list of any
- * length costs the same.
+ * The left edge of each item from [first] to [last], in design units across the shelf, for a
+ * shelf of same-size spines in [shape] (see the sized version).
  */
 internal fun stacksLefts(
     position: Float,
@@ -172,30 +171,100 @@ internal fun stacksLefts(
     last: Int,
     anchor: Float,
     shape: StacksShape = StacksShape(),
+): FloatArray = stacksLefts(position, first, last, anchor) { shape.uniformSize() }
+
+/**
+ * The left edge of each item from [first] to [last], in design units across the shelf, each item
+ * [sizeAt] its own size (see [StacksLane]). Only the given range, and the focus when it lies
+ * outside it, is worked out, so a list of any length costs the same.
+ */
+internal fun stacksLefts(
+    position: Float,
+    first: Int,
+    last: Int,
+    anchor: Float,
+    openScale: Float = 1f,
+    sizeAt: (Int) -> StacksItemSize,
 ): FloatArray {
     if (last < first) return FloatArray(0)
     val base = floor(position).toInt()
-    val fraction = position - base
-    val widthAt = { index: Int -> stacksWidth(stacksPull(index, position), shape) }
-    val leftOfBase = relativeLeftsFrom(base, first, last, widthAt)
-    val offset = anchor - stacksWidth(1f, shape) / 2 - fraction * shape.pitch
-    return FloatArray(last - first + 1) { slot ->
-        val index = first + slot
-        leftOfBase[slot] + offset + STACKS_FOCUS_ROOM / 2 * stacksPull(index, position)
+    val lane = stacksLane(minOf(first, base), maxOf(last, base + 1), sizeAt)
+    val lefts = lane.lefts(position, anchor, openScale)
+    return FloatArray(last - first + 1) { lefts[first + it - lane.first] }
+}
+
+/** How far [index]'s slot is open at [position], 0 to 1, straight rather than eased so slots stay in step. */
+internal fun stacksOpen(index: Int, position: Float): Float = (1f - abs(index - position)).coerceIn(0f, 1f)
+
+/** An item's slot width: its spine growing, as it opens, into its cover plus border room. */
+internal fun stacksSlotWidth(open: Float, size: StacksItemSize): Float =
+    size.spine + (size.cover - size.spine) * open + STACKS_FOCUS_ROOM * open
+
+/** Counts lane builds, so tests can check a glide reuses its lane rather than rebuilding it per frame. */
+internal object StacksLaneStats {
+    @Volatile
+    var builds = 0
+}
+
+/**
+ * The items from [first] to [last] as a lane of slots, built once for a window and reused every
+ * frame. At rest on item b the shelf is laid out with b turned out (its slot as wide as its cover,
+ * plus border room, scaled by the open scale) and centered on the anchor, every other item a
+ * spine. Between two items the shelf moves straight from one rest layout to the next, and the two
+ * turning covers open and close at the same rate, so slots never overlap or gap and spines away
+ * from the focus slide at a steady speed, whatever their sizes. A frame only interpolates: the
+ * spines' running offsets are worked out when the lane is built.
+ */
+internal class StacksLane(val first: Int, val last: Int, private val spine: FloatArray, private val open: FloatArray) {
+    private val closed = FloatArray(spine.size)
+    private val out = FloatArray(spine.size)
+
+    init {
+        var left = 0f
+        for (slot in spine.indices) {
+            closed[slot] = left
+            left += spine[slot] + STACKS_GAP
+        }
+        StacksLaneStats.builds++
+    }
+
+    fun covers(index: Int): Boolean = index in first..last
+
+    /**
+     * Left edges for every item in the lane at [position], written into one reused array, so a
+     * frame allocates nothing. Read it before the next call.
+     */
+    fun lefts(position: Float, anchor: Float, openScale: Float): FloatArray {
+        val base = floor(position).toInt().coerceIn(first, last)
+        val fraction = (position - base).coerceIn(0f, 1f)
+        val next = (base + 1).coerceAtMost(last)
+        for (slot in spine.indices) {
+            val index = first + slot
+            val here = restLeft(slot, base - first, anchor, openScale)
+            val there = if (fraction > 0f) restLeft(slot, next - first, anchor, openScale) else here
+            out[slot] = here + (there - here) * fraction + STACKS_FOCUS_ROOM / 2 * stacksOpen(index, position) * openScale
+        }
+        return out
+    }
+
+    private fun restLeft(slot: Int, focus: Int, anchor: Float, openScale: Float): Float {
+        val grow = (open[focus] - spine[focus]) * openScale
+        val focusWidth = spine[focus] + grow
+        return closed[slot] - closed[focus] + anchor - focusWidth / 2 + if (slot > focus) grow else 0f
     }
 }
 
-/** Left edges from [first] to [last] measured from [base]'s left edge, which may lie outside the range. */
-private fun relativeLeftsFrom(base: Int, first: Int, last: Int, widthAt: (Int) -> Float): FloatArray {
-    val lefts = FloatArray(last - first + 1)
-    val start = base.coerceIn(first, last)
-    var left = 0f
-    for (index in base until start) left += widthAt(index) + STACKS_GAP
-    for (index in base - 1 downTo start) left -= widthAt(index) + STACKS_GAP
-    lefts[start - first] = left
-    for (index in start + 1..last) lefts[index - first] = lefts[index - 1 - first] + widthAt(index - 1) + STACKS_GAP
-    for (index in start - 1 downTo first) lefts[index - first] = lefts[index + 1 - first] - widthAt(index) - STACKS_GAP
-    return lefts
+/** A lane for [first] to [last], each item [sizeAt] its own size. */
+internal fun stacksLane(first: Int, last: Int, sizeAt: (Int) -> StacksItemSize): StacksLane {
+    val count = (last - first + 1).coerceAtLeast(0)
+    val spine = FloatArray(count)
+    val open = FloatArray(count)
+    for (slot in 0 until count) {
+        val size = sizeAt(first + slot)
+        spine[slot] = size.spine
+        open[slot] = stacksSlotWidth(1f, size)
+    }
+    return StacksLane(first, last, spine, open)
 }
 
 /**

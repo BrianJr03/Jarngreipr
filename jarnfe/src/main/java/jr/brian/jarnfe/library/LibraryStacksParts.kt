@@ -108,12 +108,13 @@ internal fun StacksSpine(
     pull: () -> Float,
     metrics: StacksMetrics,
     caseBand: StacksCaseBand? = null,
+    size: StacksItemSize = metrics.shape.uniformSize(),
 ) {
     val shape = RoundedCornerShape(metrics.dp(SPINE_RADIUS))
     val body by animateColorAsState(colors.body, JarnTheme.motion.small.spec(), label = "spineBody")
     Box(
         Modifier
-            .size(metrics.dp(metrics.shape.spine), metrics.dp(STACKS_COVER_HEIGHT))
+            .size(metrics.dp(size.spine), metrics.dp(size.height))
             .graphicsLayer { alpha = stacksSpineAlpha(pull()) }
             .clip(shape)
             .background(body)
@@ -128,8 +129,9 @@ internal fun StacksSpine(
             ),
     ) {
         val titleTop = if (caseBand != null) {
-            StacksCaseBandStrip(caseBand)
-            (STACKS_CASE_BAND_DP * caseBand.case.bandScale).dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
+            val bandDp = jarnCaseBandDp(size.height, caseBand.case.bandScale)
+            StacksCaseBandStrip(caseBand, bandDp)
+            bandDp.dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
         } else {
             Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
             metrics.dp(SPINE_TITLE_TOP)
@@ -196,12 +198,12 @@ internal fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
  * turns out, the tab rises with it to sit just over the focus ring, in from the cover's left edge.
  */
 @Composable
-internal fun StacksTab(mark: StacksTabMark, pull: () -> Float, metrics: StacksMetrics) {
+internal fun StacksTab(mark: StacksTabMark, pull: () -> Float, metrics: StacksMetrics, spine: Float = metrics.shape.spine) {
     val colors = JarnTheme.colors
     val corner = TAB_CORNER_DP.dp
     Box(
         Modifier
-            .size(metrics.dp(metrics.shape.spine), STACKS_TAB_HEIGHT_DP.dp)
+            .size(metrics.dp(spine), STACKS_TAB_HEIGHT_DP.dp)
             .graphicsLayer {
                 val shown = pull()
                 translationX = STACKS_FOCUS_TAB_INSET_DP.dp.toPx() * shown

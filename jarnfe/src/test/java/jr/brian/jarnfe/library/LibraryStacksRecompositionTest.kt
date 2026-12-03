@@ -31,8 +31,8 @@ private const val FAST_STEP_MS = 150L
 /** The jank check's single taps, each left to settle. */
 private const val TAP_STEP_MS = 600L
 
-/** Covers built and cards composed over a sweep, after the shelf has warmed up at rest. */
-private class SweepCounts(val built: Int, val cards: Int)
+/** Covers built, cards composed and shelf lanes laid out over a sweep, after the shelf has warmed up at rest. */
+private class SweepCounts(val built: Int, val cards: Int, val lanes: Int)
 
 /**
  * Off-device profile of the jank check's sweeps on 2,000 games: the focus steps one game at a
@@ -56,6 +56,18 @@ class LibraryStacksRecompositionTest {
         val counts = sweep(TAP_STEP_MS)
         assertEquals("covers built over $STEPS taps", 0, counts.built)
         assertTrue("composed ${counts.cards} cards over $STEPS taps", counts.cards <= STEPS * STACKS_COVER_SLOTS)
+    }
+
+    @Test
+    fun `a fast sweep lays out its lane once per item passed, not once per frame`() {
+        val counts = sweep(FAST_STEP_MS)
+        assertTrue("built ${counts.lanes} lanes over $STEPS fast steps", counts.lanes <= STEPS + 2)
+    }
+
+    @Test
+    fun `taps lay out the lane once per item passed, not once per frame`() {
+        val counts = sweep(TAP_STEP_MS)
+        assertTrue("built ${counts.lanes} lanes over $STEPS taps", counts.lanes <= STEPS + 2)
     }
 
     private fun sweep(stepMs: Long): SweepCounts {
@@ -89,6 +101,7 @@ class LibraryStacksRecompositionTest {
         println("stacks profile ${stepMs}ms: warm-up built=$built cards=$composed")
         built = 0
         composed = 0
+        val lanesBefore = StacksLaneStats.builds
         repeat(STEPS) { step ->
             rule.runOnUiThread {
                 focused = games[101 + step]
@@ -96,8 +109,8 @@ class LibraryStacksRecompositionTest {
             }
             rule.mainClock.advanceTimeBy(stepMs)
         }
-        val counts = SweepCounts(built, composed)
-        println("stacks profile ${stepMs}ms: per step built=${counts.built / STEPS.toFloat()} cards=${counts.cards / STEPS.toFloat()}")
+        val counts = SweepCounts(built, composed, StacksLaneStats.builds - lanesBefore)
+        println("stacks profile ${stepMs}ms: per step built=${counts.built / STEPS.toFloat()} cards=${counts.cards / STEPS.toFloat()} lanes=${counts.lanes / STEPS.toFloat()}")
         return counts
     }
 }
