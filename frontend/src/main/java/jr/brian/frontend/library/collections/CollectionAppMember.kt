@@ -6,5 +6,8 @@ package jr.brian.frontend.library.collections
  */
 const val COLLECTION_APP_SYSTEM_ID = "@app"
 
-/** An installed app in a collection, kept while it is uninstalled so it comes back on reinstall. */
-data class CollectionAppMember(val collectionId: Long, val packageName: String)
+/**
+ * An installed app in a collection, kept while it is uninstalled so it comes back on reinstall.
+ * [shownWhenHidden] lists it in this collection while it is hidden on Classic's pages.
+ */
+data class CollectionAppMember(val collectionId: Long, val packageName: String, val shownWhenHidden: Boolean = false)

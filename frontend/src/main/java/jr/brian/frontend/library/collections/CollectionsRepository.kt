@@ -40,6 +40,16 @@ class CollectionsRepository @Inject constructor(
     /** A to Z, the same order as Favorites. */
     fun games(collectionId: Long): Flow<List<GameEntity>> = dao.observeGames(collectionId)
 
+    /** The `(systemId, relativePath)` of each member shown in [collectionId] while hidden elsewhere. */
+    fun shownWhenHidden(collectionId: Long): Flow<Set<Pair<String, String>>> =
+        dao.observeShownWhenHidden(collectionId)
+            .map { rows -> rows.mapTo(HashSet()) { it.systemId to it.relativePath } }
+            .distinctUntilChanged()
+
+    /** False when the member isn't in the collection. Hidden state elsewhere is never touched. */
+    suspend fun setShownWhenHidden(collectionId: Long, systemId: String, relativePath: String, shown: Boolean): Boolean =
+        writes.withLock { dao.setShownWhenHidden(collectionId, systemId, relativePath, shown) > 0 }
+
     /** Every installed app member, installed or not. The package name is the member's path. */
     val appMembers: Flow<List<CollectionGameEntity>> = dao.observeMembersIn(COLLECTION_APP_SYSTEM_ID)
 

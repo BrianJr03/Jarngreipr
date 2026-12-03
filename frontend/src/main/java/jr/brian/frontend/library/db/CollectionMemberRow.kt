@@ -6,4 +6,5 @@ data class CollectionMemberRow(
     val systemId: String,
     val relativePath: String,
     val absolutePath: String?,
+    val shownWhenHidden: Boolean = false,
 )

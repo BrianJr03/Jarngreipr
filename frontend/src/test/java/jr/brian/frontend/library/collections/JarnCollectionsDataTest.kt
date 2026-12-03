@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import jr.brian.frontend.library.art.LibraryVisibility
 import jr.brian.frontend.library.art.gameKey
+import jr.brian.frontend.library.art.libraryHiddenGameKey
 import jr.brian.frontend.library.db.CollectionEntity
 import jr.brian.frontend.library.db.GameEntity
 import jr.brian.frontend.library.db.GameMerge
@@ -68,6 +69,68 @@ class JarnCollectionsDataTest {
         assertEquals(listOf("A"), titles(id))
         assertEquals(1, collections.games(id).first().hiddenCount)
         assertEquals(1, collections.collections.first().single().gameCount)
+    }
+
+    @Test
+    fun `a hidden game marked shown when hidden is listed and counted only in that collection`() = runBlocking {
+        val party = create("Party")
+        val other = create("Other")
+        val hiddenGame = insert("snes", "B.sfc", "B")
+        val inHiddenSystem = insert("gba", "C.gba", "C")
+        listOf(insert("snes", "A.sfc", "A"), hiddenGame, inHiddenSystem).forEach { collections.add(party, key(it)) }
+        collections.add(other, key(hiddenGame))
+        visibility.value = LibraryVisibility(
+            hiddenSystems = setOf("gba"),
+            hiddenGames = setOf(libraryHiddenGameKey("snes", hiddenGame.absolutePath, "B.sfc")),
+        )
+        assertEquals(listOf("A"), titles(party))
+        assertEquals(2, collections.games(party).first().hiddenCount)
+        assertEquals(listOf("B", "C"), collections.hiddenGames(party).first().items.map { it.title })
+
+        assertTrue(collections.setGameShownWhenHidden(party, key(hiddenGame), shown = true))
+        assertTrue(collections.setGameShownWhenHidden(party, key(inHiddenSystem), shown = true))
+
+        assertEquals(listOf("A", "B", "C"), titles(party))
+        assertEquals(0, collections.games(party).first().hiddenCount)
+        assertTrue(collections.hiddenGames(party).first().items.isEmpty())
+        assertEquals(setOf(key(hiddenGame), key(inHiddenSystem)), collections.gamesShownWhenHidden(party).first())
+        assertEquals(mapOf("Party" to 3, "Other" to 0), collections.collections.first().associate { it.name to it.gameCount })
+        assertTrue(titles(other).isEmpty())
+    }
+
+    @Test
+    fun `a mark on a game that is not hidden changes nothing and can be cleared`() = runBlocking {
+        val id = create("Mix")
+        val game = insert("snes", "A.sfc", "A")
+        collections.add(id, key(game))
+
+        assertTrue(collections.setGameShownWhenHidden(id, key(game), shown = true))
+        assertEquals(listOf("A"), titles(id))
+        assertTrue(collections.gamesShownWhenHidden(id).first().isEmpty())
+
+        visibility.value = LibraryVisibility(hiddenSystems = setOf("snes"))
+        assertEquals(listOf("A"), titles(id))
+        assertTrue(collections.setGameShownWhenHidden(id, key(game), shown = false))
+        assertTrue(titles(id).isEmpty())
+        assertEquals(1, collections.games(id).first().hiddenCount)
+    }
+
+    @Test
+    fun `marking a game that is not a member does nothing`() = runBlocking {
+        val id = create("Mix")
+        val game = insert("snes", "A.sfc", "A")
+        assertFalse(collections.setGameShownWhenHidden(id, key(game), shown = true))
+        assertFalse(collections.setGameShownWhenHidden(id, "not a key", shown = true))
+    }
+
+    @Test
+    fun `an app member carries its mark`() = runBlocking {
+        val id = create("Apps")
+        collections.addApp(id, "com.example")
+        assertEquals(listOf(CollectionAppMember(id, "com.example")), collections.appMembers.first())
+
+        assertTrue(collections.setAppShownWhenHidden(id, "com.example", shown = true))
+        assertEquals(listOf(CollectionAppMember(id, "com.example", shownWhenHidden = true)), collections.appMembers.first())
     }
 
     @Test
