@@ -93,9 +93,9 @@ class LibraryTemplateBrowseFitTest {
     }
 
     @Test
-    fun `nothing a systems view shows on top starts under the strip`() {
+    fun `nothing a systems view shows on top starts under the strip when the strip shows`() {
         LibraryTemplateThemes.All.forEach { theme ->
-            val view = requireNotNull(theme.spec.views.systems)
+            val view = requireNotNull(theme.spec.views.systems).clearingHeaderBand()
             widths.forEach { w ->
                 val placed = resolveThemeView(view, ThemeScreen(w, systemsHeight))
                 assertTrue("${theme.id} primary at ${placed.primary.top}px", placed.primary.top >= stripBottomPx)

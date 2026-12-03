@@ -29,7 +29,8 @@ import jr.brian.core.model.theme.ViewSpec
  * role, on its readable plate, fits the Thor's Library stage (805px tall at 369 dpi), and
  * everything stays above y = 0.90 so a full screen layout clears the hint bar too. Systems views
  * keep the top LIBRARY_HEADER_BAND clear for the Continue playing strip, so nothing below starts
- * above SYSTEMS_TOP.
+ * above SYSTEMS_TOP. Stacks is the one exception: its systems title sits in the band while there
+ * is no strip, and clearingHeaderBand moves it below the strip when there is one.
  */
 
 private const val SYSTEMS_TOP = LIBRARY_HEADER_BAND + 0.01f
@@ -309,10 +310,22 @@ internal val ListArtSystems = ViewSpec(
 )
 
 /**
- * Starts right under the game count, so the focused cover's lift and ring stay clear of the
- * system's name and count, and runs to 0.91, as low as it can and still clear the hint bar full screen.
+ * Runs to 0.91, as low as it can and still clear the hint bar full screen, and is as tall as the
+ * games box less its letter tab room (17dp), so system covers match game covers on the Thor
+ * (about 136 by 195dp). It starts well under the game count, and when the Continue playing strip
+ * shows, the title, count and box all move below it (see clearingHeaderBand).
  */
-private val StacksSystemsBox = ThemeRect(0.03f, 0.375f, 0.94f, 0.535f)
+private val StacksSystemsBox = ThemeRect(0.03f, 0.272f, 0.94f, 0.638f)
+
+/**
+ * The Stacks system title and count sit at the top of the systems area, where the game title sits
+ * in the games view, as long as there is no Continue playing strip to make room for. The systems
+ * area starts 55px lower on the Thor than the game list's (under the tabs rather than the list's
+ * own header), so the title hangs from the top of a slot just above the area: its text then
+ * starts at y168px, the same place as the game title's, and the count keeps its old gap under it.
+ */
+private val StacksSystemsTitle = ThemeRect(0.05f, -0.019f, 0.55f, 0.125f)
+private val StacksSystemsCount = ThemeRect(0.05f, 0.069f, 0.40f, 0.075f)
 
 /** Ends at 0.91 like the systems box; its height sets the game covers (about 136 by 195dp on the Thor). */
 private val StacksGamesBox = ThemeRect(0.03f, 0.267f, 0.94f, 0.643f)
@@ -333,10 +346,16 @@ internal val StacksSystems = ViewSpec(
         spine = ThemeShelfSpine(letterTabs = false),
     ),
     layers = listOf(
-        text("title", ThemeRect(0.05f, SYSTEMS_TOP, 0.55f, 0.125f), systemText(SystemTextField.Title), ThemeTextRole.Title),
+        text(
+            "title",
+            StacksSystemsTitle,
+            systemText(SystemTextField.Title),
+            ThemeTextRole.Title,
+            verticalAlign = ThemeAlign.Start,
+        ),
         text(
             "count",
-            ThemeRect(0.05f, 0.30f, 0.40f, 0.075f),
+            StacksSystemsCount,
             systemText(SystemTextField.GameCount),
             ThemeTextRole.Label,
             ThemeColorRole.TextMid,
@@ -413,6 +432,7 @@ private fun text(
     color: ThemeColorRole = ThemeColorRole.TextHigh,
     maxLines: Int = 1,
     stack: String? = null,
+    verticalAlign: ThemeAlign? = null,
 ) = ThemeLayer.Text(
     id = id,
     rect = rect,
@@ -421,7 +441,7 @@ private fun text(
     style = style,
     color = color,
     maxLines = maxLines,
-    verticalAlign = if (stack != null) ThemeAlign.Start else ThemeAlign.Center,
+    verticalAlign = verticalAlign ?: if (stack != null) ThemeAlign.Start else ThemeAlign.Center,
     stack = stack,
 )
 
