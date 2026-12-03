@@ -25,12 +25,14 @@ import jr.brian.core.ui.theme.JarnTheme
  * system on a mixed list, and its [tint], or null while it has none yet. No scrape has spine art,
  * so a spine without a tint gets a steady hue from its key (see [stacksSpineHue]), mixed into the
  * theme's raised colour. [sample] is asked for the items in view once the shelf settles, so tints
- * can be worked out for them.
+ * can be worked out for them. [caseBand] gives the top band its system's case style; without one
+ * the band takes a hue from the key.
  */
 internal class LibraryStacksSpine<T>(
     val label: (T) -> String? = { null },
     val tint: ((T) -> Color?)? = null,
     val sample: ((List<T>) -> Unit)? = null,
+    val caseBand: ((T) -> StacksCaseBand?)? = null,
 )
 
 /**

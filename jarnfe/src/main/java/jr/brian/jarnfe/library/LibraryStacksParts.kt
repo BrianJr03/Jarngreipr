@@ -95,6 +95,7 @@ internal fun StacksSpine(
     colors: StacksSpineColors,
     pull: () -> Float,
     metrics: StacksMetrics,
+    caseBand: StacksCaseBand? = null,
 ) {
     val shape = RoundedCornerShape(metrics.dp(SPINE_RADIUS))
     val body by animateColorAsState(colors.body, JarnTheme.motion.small.spec(), label = "spineBody")
@@ -107,8 +108,14 @@ internal fun StacksSpine(
             .background(spineSheen())
             .border(1.dp, JarnTheme.colors.line.copy(alpha = SPINE_EDGE_ALPHA), shape),
     ) {
-        Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
-        StacksSpineTitle(title, metrics)
+        val titleTop = if (caseBand != null) {
+            StacksCaseBandStrip(caseBand)
+            STACKS_CASE_BAND_DP.dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
+        } else {
+            Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
+            metrics.dp(SPINE_TITLE_TOP)
+        }
+        StacksSpineTitle(title, metrics, titleTop)
         label?.let { StacksSpineLabel(it, metrics) }
     }
 }
@@ -121,11 +128,11 @@ private fun spineSheen(): Brush = Brush.horizontalGradient(
 
 /** The title runs up the spine from its foot, cut short with an ellipsis when it is too long. */
 @Composable
-private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics) {
+private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics, top: Dp) {
     Box(
         Modifier
             .matchParentSize()
-            .padding(top = metrics.dp(SPINE_TITLE_TOP), bottom = metrics.dp(SPINE_TITLE_BOTTOM)),
+            .padding(top = top, bottom = metrics.dp(SPINE_TITLE_BOTTOM)),
         contentAlignment = Alignment.BottomCenter,
     ) {
         JarnText(
@@ -156,7 +163,7 @@ private fun BoxScope.StacksSpineLabel(label: String, metrics: StacksMetrics) {
 }
 
 /** Lays text out along the spine's length, then turns it to read from the foot up. */
-private fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxWidth))
     layout(placeable.height, placeable.width) {
         placeable.placeWithLayer((placeable.height - placeable.width) / 2, (placeable.width - placeable.height) / 2) {

@@ -93,6 +93,7 @@ internal fun <T : Any> StacksRow(
                         colors = stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised, title),
                         tab = tabs?.takeIf { stacksStartsGroup(index, it) }?.invoke(index)?.let { StacksTabMark(it, it == focusGroup) },
                         onPick = remember(index) { { pick(index) } },
+                        caseBand = spine.caseBand?.invoke(item),
                     )
                 }
             }
@@ -179,12 +180,13 @@ private fun StacksItem(
     colors: StacksSpineColors,
     tab: StacksTabMark?,
     onPick: () -> Unit,
+    caseBand: StacksCaseBand?,
 ) {
     val pick by rememberUpdatedState(onPick)
     Box(Modifier.pointerInput(Unit) { detectTapGestures { pick() } }) {
         tab?.let { StacksTab(it, pull, metrics) }
         Box(Modifier.offset(y = metrics.tabRoom)) {
-            StacksSpine(title, label, colors, pull, metrics)
+            StacksSpine(title, label, colors, pull, metrics, caseBand)
         }
     }
 }

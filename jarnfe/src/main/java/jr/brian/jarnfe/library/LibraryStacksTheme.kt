@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -69,12 +70,17 @@ internal fun <T : Any> LibraryShelfAsStacks(
 /**
  * Spines coloured by their game's cover: tints come from the cover colour cache, and the covers
  * in view are sampled once the shelf settles. Anything but games keeps the hashed hue. The Shelf
- * map's bars read the same colours.
+ * map's bars read the same colours. The top band wears the system's real case (see
+ * [jarnSystemCase]) with its logo when the library has one.
  */
 @Composable
 private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String, map: StacksShelfMap): LibraryStacksSpine<T> {
     val colors = rememberStacksCoverColors()
     val scope = rememberCoroutineScope()
+    val systems = JarnLibrary.state.systems.items
+    val logoMap = remember(systems) { systems.associate { it.id to it.logoPath } }
+    val latestLogos by rememberUpdatedState(logoMap)
+    val logos = remember { { latestLogos } }
     val paths = remember(items) { items.associate { itemKey(it) to (it as? JarnLibraryGame)?.artPath } }
     SideEffect { map.coverTint = { key -> colors.colorOf(paths[key]) } }
     return remember(colors, scope) {
@@ -84,6 +90,14 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
                 val wanted = shown.mapNotNull { (it as? JarnLibraryGame)?.artPath?.takeIf(String::isNotBlank) }
                 if (wanted.isNotEmpty()) scope.launch { colors.request(wanted) }
             },
+            caseBand = { item -> stacksCaseBandFor(item, logos) },
         )
     }
+}
+
+/** A game's spine wears its system's case; a system's spine wears its own. Other items keep the hashed band. */
+private fun stacksCaseBandFor(item: Any, logos: () -> Map<String, String?>): StacksCaseBand? = when (item) {
+    is JarnLibraryGame -> StacksCaseBand(jarnSystemCase(item.systemId), logos()[item.systemId])
+    is JarnLibrarySystem -> StacksCaseBand(jarnSystemCase(item.id), item.logoPath)
+    else -> null
 }
