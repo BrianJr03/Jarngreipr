@@ -55,6 +55,6 @@ class JarnTabOrderConfigTest {
 
     @Test
     fun `the schema version covers tab order`() {
-        assertEquals(89, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
     }
 }

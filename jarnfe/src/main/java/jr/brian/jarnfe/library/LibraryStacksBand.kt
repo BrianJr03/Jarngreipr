@@ -15,6 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -38,9 +42,52 @@ private const val CASE_NAME_SP = 9f
 private const val CASE_NAME_TRACKING_EM = 0.04f
 private const val CASE_LINE_ALPHA = 0.3f
 
-/** A spine's top band in its system's case style: [case] colours, and the system's [logoPath] if it has one. */
+/**
+ * A spine's top band in its system's case style: [case] colours, and the system's [logoPath] if it
+ * has one. [forGame] is false on a system's own spine, which has no cover to colour its body.
+ */
 @Immutable
-internal data class StacksCaseBand(val case: JarnSystemCase, val logoPath: String?)
+internal data class StacksCaseBand(
+    val case: JarnSystemCase,
+    val logoPath: String?,
+    val forGame: Boolean = true,
+    val size: StacksItemSize? = null,
+)
+
+private const val TRANSLUCENT_EDGE_ALPHA = 0.12f
+private const val CLEAR_SHEEN_ALPHA = 0.1f
+private const val CLEAR_SHEEN_DP = 3f
+private const val CLEAR_OUTLINE_ALPHA = 0.4f
+private const val CARDBOARD_EDGE_ALPHA = 0.18f
+private const val TRAY_EDGE_DP = 2f
+private val ClearOutline = Color(0xFFE8EEF2)
+
+/**
+ * How the case's material finishes the spine body: a bright left edge on translucent plastic, a
+ * sheen strip and a pale outline on clear plastic, dark edges on a printed box, nothing on solid
+ * plastic, and a jewel case's dark tray along the right.
+ */
+internal fun Modifier.stacksCaseFinish(case: JarnSystemCase): Modifier = drawWithContent {
+    drawContent()
+    val hair = 1.dp.toPx()
+    when (case.body) {
+        JarnCaseBody.Opaque -> Unit
+        JarnCaseBody.Translucent -> drawRect(Color.White.copy(alpha = TRANSLUCENT_EDGE_ALPHA), size = Size(hair, size.height))
+        JarnCaseBody.Clear -> {
+            drawRect(Color.White.copy(alpha = CLEAR_SHEEN_ALPHA), size = Size(CLEAR_SHEEN_DP.dp.toPx(), size.height))
+            drawRect(ClearOutline.copy(alpha = CLEAR_OUTLINE_ALPHA), style = Stroke(hair))
+        }
+        JarnCaseBody.Cardboard -> {
+            val edge = Color.Black.copy(alpha = CARDBOARD_EDGE_ALPHA)
+            drawRect(edge, size = Size(hair, size.height))
+            drawRect(edge, topLeft = Offset(size.width - hair, 0f), size = Size(hair, size.height))
+        }
+    }
+    case.trayEdge?.let { tray ->
+        val width = TRAY_EDGE_DP.dp.toPx()
+        drawRect(tray, topLeft = Offset(size.width - width, 0f), size = Size(width, size.height))
+    }
+}
 
 /**
  * The band at the top of a spine that looks like the system's real case: its colour, then the
@@ -50,13 +97,13 @@ internal data class StacksCaseBand(val case: JarnSystemCase, val logoPath: Strin
  * A thin line under it marks where the case's band ends.
  */
 @Composable
-internal fun StacksCaseBandStrip(band: StacksCaseBand) {
+internal fun StacksCaseBandStrip(band: StacksCaseBand, heightDp: Float = STACKS_CASE_BAND_DP * band.case.bandScale) {
     val line = JarnTheme.colors.bg.copy(alpha = CASE_LINE_ALPHA)
     var logoFailed by remember(band.logoPath) { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
-            .height(STACKS_CASE_BAND_DP.dp)
+            .height(heightDp.dp)
             .background(band.case.band)
             .drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .padding(CASE_PADDING_DP.dp),

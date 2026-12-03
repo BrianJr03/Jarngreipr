@@ -69,18 +69,30 @@ internal fun stacksSpineHue(key: String): Float = Math.floorMod(key.hashCode(), 
 internal fun stacksBandHue(hue: Float): Float = (hue + BAND_HUE_TURN) % 360f
 
 @Immutable
-internal data class StacksSpineColors(val body: Color, val band: Color)
+internal data class StacksSpineColors(val body: Color, val band: Color, val title: Color)
 
 /**
- * A spine's body, mixed into the theme's [raised] colour so every Look keeps its tone: its cover's
- * [tint] when one is sampled, kept readable under the [title] colour (see [stacksCoverBody]),
- * otherwise a steady [hue]. The band keeps the hue either way.
+ * A spine's colours. With its system's [case] the body is the real case's (see
+ * [jarnCaseBodyColor]): the plastic, or the cover's sampled [tint] for a clear case or a printed
+ * box, and the title is white or near-black, whichever reads on it. A game's box falls back to its
+ * steady [hue] until the cover is sampled; a system's spine ([forGame] false), which has no cover,
+ * falls back to its band. Without a case the body mixes the [tint] or [hue] into the theme's
+ * [raised] colour as before, under the theme's [title] colour.
  */
-internal fun stacksSpineColors(hue: Float, tint: Color?, raised: Color, title: Color): StacksSpineColors =
-    StacksSpineColors(
-        body = tint?.let { stacksCoverBody(it, raised, title) } ?: lerp(raised, Color.hsl(hue, SPINE_SATURATION, SPINE_LIGHTNESS), SPINE_HUE_MIX),
-        band = Color.hsl(stacksBandHue(hue), BAND_SATURATION, BAND_LIGHTNESS),
-    )
+internal fun stacksSpineColors(
+    hue: Float,
+    tint: Color?,
+    raised: Color,
+    title: Color,
+    case: JarnSystemCase? = null,
+    forGame: Boolean = true,
+): StacksSpineColors {
+    val hashed = lerp(raised, Color.hsl(hue, SPINE_SATURATION, SPINE_LIGHTNESS), SPINE_HUE_MIX)
+    val band = Color.hsl(stacksBandHue(hue), BAND_SATURATION, BAND_LIGHTNESS)
+    if (case == null) return StacksSpineColors(tint?.let { stacksCoverBody(it, raised, title) } ?: hashed, band, title)
+    val body = jarnCaseBodyColor(case, tint, fallback = if (forGame) hashed else case.band)
+    return StacksSpineColors(body, band, jarnLightOrDarkOn(body))
+}
 
 @Composable
 private fun unitStyle(base: TextStyle, metrics: StacksMetrics, units: Float, minSp: Float = 0f): TextStyle {
@@ -96,26 +108,35 @@ internal fun StacksSpine(
     pull: () -> Float,
     metrics: StacksMetrics,
     caseBand: StacksCaseBand? = null,
+    size: StacksItemSize = metrics.shape.uniformSize(),
 ) {
     val shape = RoundedCornerShape(metrics.dp(SPINE_RADIUS))
     val body by animateColorAsState(colors.body, JarnTheme.motion.small.spec(), label = "spineBody")
     Box(
         Modifier
-            .size(metrics.dp(metrics.shape.spine), metrics.dp(STACKS_COVER_HEIGHT))
+            .size(metrics.dp(size.spine), metrics.dp(size.height))
             .graphicsLayer { alpha = stacksSpineAlpha(pull()) }
             .clip(shape)
             .background(body)
-            .background(spineSheen())
-            .border(1.dp, JarnTheme.colors.line.copy(alpha = SPINE_EDGE_ALPHA), shape),
+            .then(
+                if (caseBand != null) {
+                    Modifier.stacksCaseFinish(caseBand.case)
+                } else {
+                    Modifier
+                        .background(spineSheen())
+                        .border(1.dp, JarnTheme.colors.line.copy(alpha = SPINE_EDGE_ALPHA), shape)
+                },
+            ),
     ) {
         val titleTop = if (caseBand != null) {
-            StacksCaseBandStrip(caseBand)
-            STACKS_CASE_BAND_DP.dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
+            val bandDp = jarnCaseBandDp(size.height, caseBand.case.bandScale)
+            StacksCaseBandStrip(caseBand, bandDp)
+            bandDp.dp + metrics.dp(SPINE_TITLE_TOP - SPINE_BAND)
         } else {
             Box(Modifier.fillMaxWidth().height(metrics.dp(SPINE_BAND)).background(colors.band))
             metrics.dp(SPINE_TITLE_TOP)
         }
-        StacksSpineTitle(title, metrics, titleTop)
+        StacksSpineTitle(jarnSpineTitle(title, caseBand?.case, caseBand?.forGame ?: true), metrics, titleTop, colors.title)
         label?.let { StacksSpineLabel(it, metrics) }
     }
 }
@@ -128,7 +149,7 @@ private fun spineSheen(): Brush = Brush.horizontalGradient(
 
 /** The title runs up the spine from its foot, cut short with an ellipsis when it is too long. */
 @Composable
-private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics, top: Dp) {
+private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics, top: Dp, color: Color) {
     Box(
         Modifier
             .matchParentSize()
@@ -138,7 +159,7 @@ private fun BoxScope.StacksSpineTitle(title: String, metrics: StacksMetrics, top
         JarnText(
             text = title,
             style = unitStyle(JarnTheme.baseType.heading, metrics, SPINE_TITLE_SIZE, STACKS_MIN_TITLE_SP),
-            color = JarnTheme.colors.textHigh,
+            color = color,
             modifier = Modifier.sideways(),
             maxLines = 1,
         )
@@ -177,12 +198,12 @@ internal fun Modifier.sideways(): Modifier = layout { measurable, constraints ->
  * turns out, the tab rises with it to sit just over the focus ring, in from the cover's left edge.
  */
 @Composable
-internal fun StacksTab(mark: StacksTabMark, pull: () -> Float, metrics: StacksMetrics) {
+internal fun StacksTab(mark: StacksTabMark, pull: () -> Float, metrics: StacksMetrics, spine: Float = metrics.shape.spine) {
     val colors = JarnTheme.colors
     val corner = TAB_CORNER_DP.dp
     Box(
         Modifier
-            .size(metrics.dp(metrics.shape.spine), STACKS_TAB_HEIGHT_DP.dp)
+            .size(metrics.dp(spine), STACKS_TAB_HEIGHT_DP.dp)
             .graphicsLayer {
                 val shown = pull()
                 translationX = STACKS_FOCUS_TAB_INSET_DP.dp.toPx() * shown

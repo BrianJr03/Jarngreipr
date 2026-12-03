@@ -19,6 +19,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import jr.brian.core.ui.theme.JarnTheme
+import jr.brian.frontend.library.boxcolor.JarnBoxColor
 
 /**
  * What a spine shows besides the title: an optional short [label] at its foot, such as the
@@ -33,6 +34,7 @@ internal class LibraryStacksSpine<T>(
     val tint: ((T) -> Color?)? = null,
     val sample: ((List<T>) -> Unit)? = null,
     val caseBand: ((T) -> StacksCaseBand?)? = null,
+    val boxColor: ((T) -> JarnBoxColor?)? = null,
 )
 
 /**

@@ -38,6 +38,9 @@ internal class StacksScroll(initial: Float) {
     /** How far [index] is turned out right now; reading it ties a layer to the glide. */
     fun pullOf(index: Int): Float = stacksPull(index, position.value, pullScale.value)
 
+    /** How far [index]'s slot is open, straight rather than eased, so slot widths stay in step. */
+    fun openOf(index: Int): Float = stacksOpen(index, position.value) * pullScale.value
+
     /** Items per second, and none once the shelf has stopped, so no spine keeps leaning. */
     val velocity: Float get() = if (position.isRunning) position.velocity else 0f
 
