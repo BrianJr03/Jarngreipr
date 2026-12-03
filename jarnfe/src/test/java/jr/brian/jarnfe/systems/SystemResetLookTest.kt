@@ -42,4 +42,16 @@ class SystemResetLookTest {
 
         assertEquals(listOf("snes"), reset)
     }
+
+    @Test
+    fun `reset appearance keeps the system's assigned preset, so Default shows the same colour`() {
+        val store = JarnBoxColorStore(context).apply {
+            assign(listOf("snes"), listOf(Blue))
+            setForSystem("snes", Red)
+        }
+
+        resetSystemLook("snes", {}, store)
+
+        assertEquals(Blue, JarnBoxColorStore(context).state.value.forSystem("snes"))
+    }
 }

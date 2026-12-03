@@ -14,16 +14,16 @@ class StacksBoxPresetsTest {
     @Test
     fun `ten presets in grid order, two rows of five, with their colours and text`() {
         val expected = listOf(
-            Triple("Black", 0xFF141414, false),
             Triple("White", 0xFFF4F4F4, true),
             Triple("Silver", 0xFFB8BCC0, true),
             Triple("Navy", 0xFF1C2B5A, false),
             Triple("Indigo", 0xFF4B3F8C, false),
+            Triple("Blue", 0xFF0086C8, true),
             Triple("Red", 0xFFD4001C, false),
+            Triple("Pink", 0xFFC2185B, false),
             Triple("Orange", 0xFFF26722, true),
             Triple("Yellow", 0xFFF5C400, true),
             Triple("Green", 0xFF3B7A2A, false),
-            Triple("Blue", 0xFF0086C8, true),
         )
         assertEquals(expected.map { it.first }, StacksBoxPreset.entries.map { it.name })
         assertEquals(expected.map { it.second.toInt() }, StacksBoxPreset.entries.map { it.argb })
@@ -66,5 +66,12 @@ class StacksBoxPresetsTest {
         assertNull(StacksBoxPreset.of(old))
         assertEquals(R.string.jarnfe_stacks_box_color_custom, StacksBoxPreset.nameResOf(old))
         assertEquals(R.string.jarnfe_stacks_box_color_default, StacksBoxPreset.nameResOf(null))
+    }
+
+    @Test
+    fun `black is gone, and the palette is every preset with its own text`() {
+        assertTrue(StacksBoxPreset.entries.none { it.argb == 0xFF141414.toInt() })
+        assertNull(StacksBoxPreset.of(JarnBoxColor(0xFF141414.toInt())))
+        assertEquals(StacksBoxPreset.entries.map { it.picked() }, StacksBoxPreset.palette)
     }
 }

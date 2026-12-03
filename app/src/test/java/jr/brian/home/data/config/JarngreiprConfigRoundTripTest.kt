@@ -356,6 +356,7 @@ class JarngreiprConfigRoundTripTest {
         val colors = JarnBoxColorsConfig(
             games = mapOf("snes-1" to JarnBoxColorConfig("#1F4E8C", "black")),
             systems = mapOf("snes" to JarnBoxColorConfig("#C0392B", "white")),
+            assigned = mapOf("gba" to JarnBoxColorConfig("#C2185B", "white")),
         )
         val original = JarngreiprConfig(feature = FeatureConfig(jarnBoxColors = colors))
 
@@ -369,5 +370,12 @@ class JarngreiprConfigRoundTripTest {
         val preV90 = """{ "version": 89, "feature": { "jarnSystemSorts": { "snes": "Name" } } }"""
 
         assertNull(json.decodeFromString<JarngreiprConfig>(preV90).feature.jarnBoxColors)
+    }
+
+    @Test
+    fun `pre-v91 box colours decode with no assignments so restore keeps the device's`() {
+        val preV91 = """{ "version": 90, "feature": { "jarnBoxColors": { "systems": { "snes": { "color": "#C0392B" } } } } }"""
+
+        assertNull(json.decodeFromString<JarngreiprConfig>(preV91).feature.jarnBoxColors?.assigned)
     }
 }

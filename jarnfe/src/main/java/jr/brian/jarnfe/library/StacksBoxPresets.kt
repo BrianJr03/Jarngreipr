@@ -12,22 +12,25 @@ internal const val STACKS_BOX_PRESET_COLUMNS = 5
  * (4.5:1 or better). Picking one sets that text colour; the player can still flip it.
  */
 internal enum class StacksBoxPreset(@param:StringRes val nameRes: Int, val argb: Int, val darkText: Boolean) {
-    Black(R.string.jarnfe_stacks_box_preset_black, 0xFF141414.toInt(), darkText = false),
     White(R.string.jarnfe_stacks_box_preset_white, 0xFFF4F4F4.toInt(), darkText = true),
     Silver(R.string.jarnfe_stacks_box_preset_silver, 0xFFB8BCC0.toInt(), darkText = true),
     Navy(R.string.jarnfe_stacks_box_preset_navy, 0xFF1C2B5A.toInt(), darkText = false),
     Indigo(R.string.jarnfe_stacks_box_preset_indigo, 0xFF4B3F8C.toInt(), darkText = false),
+    Blue(R.string.jarnfe_stacks_box_preset_blue, 0xFF0086C8.toInt(), darkText = true),
     Red(R.string.jarnfe_stacks_box_preset_red, 0xFFD4001C.toInt(), darkText = false),
+    Pink(R.string.jarnfe_stacks_box_preset_pink, 0xFFC2185B.toInt(), darkText = false),
     Orange(R.string.jarnfe_stacks_box_preset_orange, 0xFFF26722.toInt(), darkText = true),
     Yellow(R.string.jarnfe_stacks_box_preset_yellow, 0xFFF5C400.toInt(), darkText = true),
     Green(R.string.jarnfe_stacks_box_preset_green, 0xFF3B7A2A.toInt(), darkText = false),
-    Blue(R.string.jarnfe_stacks_box_preset_blue, 0xFF0086C8.toInt(), darkText = true),
     ;
 
     /** The box colour this preset gives when picked, with its own text colour. */
     fun picked(): JarnBoxColor = JarnBoxColor(argb, darkText)
 
     companion object {
+        /** Every preset as a box colour, in grid order: the palette systems are assigned from. */
+        val palette: List<JarnBoxColor> by lazy { entries.map { it.picked() } }
+
         /** What a box colour is called in a row's value: Default, its preset, or Custom for a colour saved before presets. */
         @StringRes
         fun nameResOf(color: JarnBoxColor?): Int = when {

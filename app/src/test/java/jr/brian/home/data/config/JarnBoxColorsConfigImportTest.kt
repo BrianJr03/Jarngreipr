@@ -69,19 +69,21 @@ class JarnBoxColorsConfigImportTest {
 
     @Test
     fun `schema version covers box colours`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
     fun `export carries each game's and system's box colour`() = runTest {
         boxColors.setForGame("snes-1", Blue)
         boxColors.setForSystem("snes", Red)
+        boxColors.assign(listOf("gba"), listOf(Blue))
 
         val exported = testBackupExtras(boxColors = boxColors).addTo(JarngreiprConfig())
 
         val expected = JarnBoxColorsConfig(
             games = mapOf("snes-1" to JarnBoxColorConfig("#1F4E8C", "black")),
             systems = mapOf("snes" to JarnBoxColorConfig("#C0392B", "white")),
+            assigned = mapOf("gba" to JarnBoxColorConfig("#1F4E8C", "black")),
         )
         assertEquals(expected, exported.feature.jarnBoxColors)
     }
@@ -90,6 +92,7 @@ class JarnBoxColorsConfigImportTest {
     fun `export then import gives back the same colours`() = runTest {
         boxColors.setForGame("snes-1", Blue)
         boxColors.setForSystem("snes", Red)
+        boxColors.assign(listOf("snes", "gba"), listOf(Red, Blue))
         val exported = testBackupExtras(boxColors = boxColors).addTo(JarngreiprConfig()).feature.jarnBoxColors
 
         assertEquals(boxColors.state.value, exported?.toBoxColors())
@@ -98,6 +101,7 @@ class JarnBoxColorsConfigImportTest {
     @Test
     fun `a backup's colours replace the current ones and unreadable entries are dropped`() = runTest {
         boxColors.setForGame("snes-1", Blue)
+        boxColors.assign(listOf("snes"), listOf(Red))
 
         importBackup(
             """{ "version": 90, "feature": { "jarnBoxColors": {
@@ -105,7 +109,7 @@ class JarnBoxColorsConfigImportTest {
                 "systems": { "gba": { "color": "#1F4E8C", "text": "black" } } } } }""",
         )
 
-        assertEquals(JarnBoxColors(mapOf("gba-1" to Red), mapOf("gba" to Blue)), boxColors.state.value)
+        assertEquals(JarnBoxColors(mapOf("gba-1" to Red), mapOf("gba" to Blue), mapOf("snes" to Red)), boxColors.state.value)
     }
 
     @Test
@@ -121,4 +125,30 @@ class JarnBoxColorsConfigImportTest {
         val result = importExport.importFromStream(ByteArrayInputStream(json.toByteArray()))
         assertTrue(result.exceptionOrNull()?.toString(), result.isSuccess)
     }
+
+    @Test
+    fun `a backup's assignments win for its systems and the device keeps the rest`() = runTest {
+        boxColors.assign(listOf("snes", "n64"), listOf(Red))
+
+        importBackup(
+            """{ "version": 91, "feature": { "jarnBoxColors": {
+                "assigned": { "snes": { "color": "#1F4E8C", "text": "black" }, "gba": { "color": "#C0392B" } } } } }""",
+        )
+
+        assertEquals(mapOf("snes" to Blue, "n64" to Red, "gba" to Red), boxColors.state.value.assigned)
+    }
+
+    @Test
+    fun `assignments survive a backup round trip onto a fresh device`() = runTest {
+        boxColors.assign(listOf("snes", "gba", "n64"), listOf(Red, Blue))
+        val before = boxColors.state.value.assigned
+        val exported = testBackupExtras(boxColors = boxColors).addTo(JarngreiprConfig())
+        boxColors.restore(JarnBoxColors())
+
+        importBackup(json.encodeToString(JarngreiprConfig.serializer(), exported))
+
+        assertEquals(before, boxColors.state.value.assigned)
+    }
+
+    private val json = kotlinx.serialization.json.Json { encodeDefaults = true }
 }

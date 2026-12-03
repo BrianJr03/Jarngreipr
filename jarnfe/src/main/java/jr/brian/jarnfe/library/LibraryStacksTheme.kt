@@ -69,10 +69,11 @@ internal fun <T : Any> LibraryShelfAsStacks(
 }
 
 /**
- * Spines coloured by their game's cover: tints come from the cover colour cache, and the covers
- * in view are sampled once the shelf settles. Anything but games keeps the hashed hue. The Shelf
- * map's bars read the same colours. The top band wears the system's real case (see
- * [jarnSystemCase]) with its logo when the library has one.
+ * Spines in their box colour (see [JarnBoxColors.forItem]): the game's own, its system's own, or
+ * the preset its system was given at first sight. Only a spine with none of those is coloured by
+ * its cover, sampled from the cover colour cache once the shelf settles; anything but games keeps
+ * the hashed hue. The Shelf map's bars read the same colours. The top band wears the system's real
+ * case (see [jarnSystemCase]) with its logo when the library has one.
  */
 @Composable
 private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String, map: StacksShelfMap): LibraryStacksSpine<T> {
@@ -84,6 +85,8 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
     val logos = remember { { latestLogos } }
     val games = remember(items) { items.mapNotNull { item -> (item as? JarnLibraryGame)?.let { itemKey(item) to it } }.toMap() }
     val boxes = rememberJarnBoxColors()
+    val seenSystems = remember(systems, items) { stacksSystemIds(systems, items) }
+    AssignStacksBoxPresets(seenSystems)
     SideEffect {
         map.coverTint = { key ->
             games[key]?.let { game -> boxes?.value?.forItem(game)?.let { Color(it.argb) } ?: stacksMapCaseColor(game, colors.colorOf(game.artPath)) }
@@ -93,7 +96,9 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
         LibraryStacksSpine(
             tint = { item -> colors.colorOf((item as? JarnLibraryGame)?.artPath) },
             sample = { shown ->
-                val wanted = shown.mapNotNull { (it as? JarnLibraryGame)?.artPath?.takeIf(String::isNotBlank) }
+                val wanted = shown
+                    .filter { boxes?.value?.forItem(it) == null }
+                    .mapNotNull { (it as? JarnLibraryGame)?.artPath?.takeIf(String::isNotBlank) }
                 if (wanted.isNotEmpty()) scope.launch { colors.request(wanted) }
             },
             caseBand = { item -> stacksCaseBandFor(item, logos) },

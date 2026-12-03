@@ -3,14 +3,17 @@ package jr.brian.frontend.library.boxcolor
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.random.Random
 
 private val Red = JarnBoxColor(0xFFC0392B.toInt())
 private val Blue = JarnBoxColor(0xFF1F4E8C.toInt(), darkText = true)
+private val Palette = List(10) { JarnBoxColor((0xFF000000 + it * 0x101010).toInt(), darkText = it % 2 == 0) }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -65,8 +68,61 @@ class JarnBoxColorStoreTest {
 
     @Test
     fun `encoding round-trips`() {
-        val colors = JarnBoxColors(mapOf("snes-1" to Blue), mapOf("snes" to Red))
+        val colors = JarnBoxColors(mapOf("snes-1" to Blue), mapOf("snes" to Red), mapOf("gba" to Blue))
 
         assertEquals(colors, decodeBoxColors(encodeBoxColors(colors)))
+    }
+
+    @Test
+    fun `own colours win over the system's assigned colour`() {
+        val colors = JarnBoxColors(assigned = mapOf("snes" to Red, "gba" to Red))
+            .withSystem("gba", Blue)
+            .withGame("snes-1", Blue)
+
+        assertEquals(Blue, colors.forGame("snes-1", "snes"))
+        assertEquals(Red, colors.forGame("snes-2", "snes"))
+        assertEquals(Red, colors.forSystem("snes"))
+        assertEquals(Blue, colors.forGame("gba-1", "gba"))
+        assertNull(colors.forGame("n64-1", "n64"))
+    }
+
+    @Test
+    fun `assignments are kept across reloads and never re-rolled`() {
+        val store = JarnBoxColorStore(context)
+        store.assign(listOf("snes", "gba", "n64"), Palette, Random(1))
+        val first = store.state.value.assigned
+
+        val reloaded = JarnBoxColorStore(context)
+        reloaded.assign(listOf("snes", "gba", "n64", "psx"), Palette, Random(99))
+
+        assertEquals(3, first.size)
+        assertEquals(first, reloaded.state.value.assigned - "psx")
+        assertEquals(first, JarnBoxColorStore(context).state.value.assigned - "psx")
+    }
+
+    @Test
+    fun `no colour repeats until every one is used, then the least used go first`() {
+        val ten = List(10) { "system$it" }
+        val colors = JarnBoxColors().withAssignments(ten, Palette, Random(7))
+        assertEquals(Palette.toSet(), colors.assigned.values.toSet())
+
+        val twenty = colors.withAssignments(List(20) { "system$it" }, Palette, Random(8))
+        assertEquals(Palette.map { 2 }, Palette.map { color -> twenty.assigned.values.count { it == color } })
+
+        val repeat = JarnBoxColors().withAssignments(ten, Palette, Random(8))
+        assertNotEquals("ties are random", colors.assigned, repeat.assigned)
+    }
+
+    @Test
+    fun `clearing the player's choice keeps the assignment`() {
+        val store = JarnBoxColorStore(context).apply {
+            assign(listOf("snes"), Palette, Random(3))
+            setForSystem("snes", Blue)
+        }
+        val assigned = store.state.value.assigned.getValue("snes")
+
+        store.setForSystem("snes", null)
+
+        assertEquals(assigned, JarnBoxColorStore(context).state.value.forSystem("snes"))
     }
 }

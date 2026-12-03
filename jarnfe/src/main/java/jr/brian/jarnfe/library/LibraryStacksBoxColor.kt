@@ -2,6 +2,7 @@ package jr.brian.jarnfe.library
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -31,7 +32,19 @@ internal fun rememberJarnBoxColors(): State<JarnBoxColors>? {
     return store.state.collectAsState()
 }
 
-/** The box colour the player chose for [item]: a game's own, else its system's. Null keeps the automatic colour. */
+/** The systems a shelf shows, its own and its games', in order, for assigning presets at first sight. */
+internal fun stacksSystemIds(systems: List<JarnLibrarySystem>, items: List<Any>): List<String> =
+    (systems.map { it.id } + items.mapNotNull { (it as? JarnLibraryGame)?.systemId ?: (it as? JarnLibrarySystem)?.id }).distinct()
+
+/** Gives each of [systemIds] that has none yet its random preset, once (see [JarnBoxColorStore.assign]). */
+@Composable
+internal fun AssignStacksBoxPresets(systemIds: List<String>) {
+    val context = LocalContext.current
+    val store = remember(context) { context.jarnBoxColorsOrNull() } ?: return
+    LaunchedEffect(store, systemIds) { store.assign(systemIds, StacksBoxPreset.palette) }
+}
+
+/** [item]'s box colour: a game's own, else its system's own, else its system's assigned preset. Null keeps the automatic colour. */
 internal fun JarnBoxColors.forItem(item: Any): JarnBoxColor? = when (item) {
     is JarnLibraryGame -> forGame(item.id, item.systemId)
     is JarnLibrarySystem -> forSystem(item.id)
