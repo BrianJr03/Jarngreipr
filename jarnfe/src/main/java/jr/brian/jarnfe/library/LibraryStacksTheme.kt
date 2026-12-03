@@ -123,7 +123,7 @@ private fun stacksMapCaseColor(game: JarnLibraryGame, cover: Color?): Color? {
 
 /** A game's spine wears its system's case; a system's spine wears its own. Other items keep the hashed band. */
 private fun stacksCaseBandFor(item: Any, logos: () -> Map<String, String?>): StacksCaseBand? = when (item) {
-    is JarnLibraryGame -> StacksCaseBand(jarnSystemCase(item.systemId), logos()[item.systemId], size = jarnCaseItemSize(jarnCaseSize(item.systemId)))
-    is JarnLibrarySystem -> StacksCaseBand(jarnSystemCase(item.id), item.logoPath, forGame = false, size = jarnCaseItemSize(jarnCaseSize(item.id)))
+    is JarnLibraryGame -> stacksCaseBand(item.systemId, logos()[item.systemId])
+    is JarnLibrarySystem -> stacksCaseBand(item.id, item.logoPath, forGame = false)
     else -> null
 }
