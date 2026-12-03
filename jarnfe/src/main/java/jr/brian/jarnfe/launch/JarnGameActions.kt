@@ -14,6 +14,7 @@ import jr.brian.frontend.library.media.MediaKind
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.deck.JarnNowPlaying
 import jr.brian.jarnfe.input.JarnScreen
+import jr.brian.jarnfe.library.JarnCollectionMember
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.session.JarnSession
@@ -310,6 +311,17 @@ internal class JarnGameActionsController(
             JarnSession.update { activate(JarnScreen.Stage).withDeckPanel(false) }
             JarnLibrary.requestStageRefocus()
             JarnNotices.show(R.string.jarnfe_game_hidden)
+        }
+    }
+
+    /** The game goes back to the collection's Hidden items. It stays hidden everywhere else. */
+    fun stopShowingInCollection(game: JarnLibraryGame, collectionId: Long) {
+        JarnLibrary.update { focusAfterRemovingFromCollection(game.id) }
+        focusNextGame = true
+        JarnSession.update { activate(JarnScreen.Stage).withDeckPanel(false) }
+        JarnLibrary.requestStageRefocus()
+        activity.lifecycleScope.launch {
+            JarnLibrary.source.collections.setShownWhenHidden(collectionId, JarnCollectionMember.Game(game.id), shown = false)
         }
     }
 

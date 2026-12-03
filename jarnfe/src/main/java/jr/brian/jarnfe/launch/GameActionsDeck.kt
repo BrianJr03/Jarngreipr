@@ -24,6 +24,9 @@ import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.library.JarnLibrary
 import jr.brian.jarnfe.library.JarnLibraryGame
+import jr.brian.jarnfe.library.rememberShownWhenHidden
+import jr.brian.jarnfe.session.JarnSession
+import jr.brian.jarnfe.session.StageRoute
 import jr.brian.jarnfe.wallpaper.jarnDisabledRowBacking
 
 internal data class PickerRow(
@@ -146,7 +149,21 @@ internal fun GameSetupRows(game: JarnLibraryGame, controller: JarnGameActionsCon
     )
     if (setup?.usesRetroArch == true) CoreRow(setup, controller)
     GameSortRow(game)
+    StopShowingHereRow(game, controller)
     HideGameRow(game, controller)
+}
+
+/** Only in an open collection, on a game listed there because it is marked shown when hidden. */
+@Composable
+private fun StopShowingHereRow(game: JarnLibraryGame, controller: JarnGameActionsController) {
+    if (JarnSession.state.stageRoute != StageRoute.Collection) return
+    val collectionId = JarnLibrary.state.openCollectionId ?: return
+    if (game.id !in rememberShownWhenHidden(JarnLibrary.source.collections, collectionId)) return
+    JarnNavigateRow(
+        label = stringResource(R.string.jarnfe_collection_stop_showing_here),
+        supporting = stringResource(R.string.jarnfe_collection_stop_showing_hint),
+        onClick = { controller.stopShowingInCollection(game, collectionId) },
+    )
 }
 
 @Composable

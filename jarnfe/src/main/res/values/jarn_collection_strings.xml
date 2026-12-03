@@ -5,6 +5,17 @@
     <string name="jarnfe_collections_empty_message">Press Select on a game, then choose Collections to make one.</string>
     <string name="jarnfe_collection_empty_title">Nothing in this collection</string>
     <string name="jarnfe_collection_empty_message">Press Select on a game or an app and add it to a collection.</string>
+    <string name="jarnfe_collection_hidden_title">Everything here is hidden</string>
+    <string name="jarnfe_collection_hidden_message">Open Hidden items to choose what shows in this collection.</string>
+    <plurals name="jarnfe_collection_hidden_items">
+        <item quantity="one">Hidden items (%d)</item>
+        <item quantity="other">Hidden items (%d)</item>
+    </plurals>
+    <string name="jarnfe_collection_hidden_items_title">Hidden items</string>
+    <string name="jarnfe_collection_hidden_items_supporting">These are hidden elsewhere. Showing one here keeps it hidden everywhere else.</string>
+    <string name="jarnfe_collection_show_here">Show in this collection</string>
+    <string name="jarnfe_collection_stop_showing_here">Stop showing here</string>
+    <string name="jarnfe_collection_stop_showing_hint">It goes back to Hidden items. It stays hidden everywhere else.</string>
     <string name="jarnfe_game_collections_supporting">A adds or removes this game. A game can be in many collections.</string>
     <string name="jarnfe_collection_new">New collection…</string>
     <string name="jarnfe_collection_name_label">Collection name</string>

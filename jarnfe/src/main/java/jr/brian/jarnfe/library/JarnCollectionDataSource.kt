@@ -32,6 +32,22 @@ internal class JarnCollectionDataSource(
             JarnLibraryFeed.ready(jarnCollectionItems(games.items, shown.apps), games.hiddenCount + shown.hiddenCount)
         }
 
+    override fun observeHiddenItems(collectionId: Long): Flow<List<JarnCollectionItem>> =
+        combine(data.withArt(collections.hiddenGames(collectionId)), apps.shown(collectionId)) { games, shown ->
+            jarnCollectionItems(games.items.map { it.toJarnGame() }, shown.hidden)
+        }
+
+    override fun observeShownWhenHidden(collectionId: Long): Flow<Set<String>> =
+        combine(collections.gamesShownWhenHidden(collectionId), apps.shown(collectionId)) { gameIds, shown ->
+            gameIds + shown.shownWhenHidden.map(::jarnCollectionAppKey)
+        }
+
+    override suspend fun setShownWhenHidden(collectionId: Long, member: JarnCollectionMember, shown: Boolean): Boolean =
+        when (member) {
+            is JarnCollectionMember.Game -> collections.setGameShownWhenHidden(collectionId, member.gameId, shown)
+            is JarnCollectionMember.App -> collections.setAppShownWhenHidden(collectionId, member.packageName, shown)
+        }
+
     override fun observeGameCollections(gameId: String): Flow<Set<Long>> = collections.collectionsOf(gameId)
 
     override suspend fun createCollection(name: String): CollectionNameResult = collections.create(name)
