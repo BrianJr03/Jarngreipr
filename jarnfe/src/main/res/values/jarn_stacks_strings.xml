@@ -11,7 +11,8 @@
     <string name="jarnfe_stacks_box_color_default_system_hint">Picked for this system: %1$s</string>
     <string name="jarnfe_stacks_box_color_custom">Custom</string>
     <string name="jarnfe_stacks_box_color_presets">Pick a color. The top band keeps its logo.</string>
-    <string name="jarnfe_stacks_box_preset_white">White</string>
+    <string name="jarnfe_stacks_box_preset_led">LED</string>
+    <string name="jarnfe_stacks_box_led_hint">LED follows Command Panel\'s accent.</string>
     <string name="jarnfe_stacks_box_preset_silver">Silver</string>
     <string name="jarnfe_stacks_box_preset_navy">Navy</string>
     <string name="jarnfe_stacks_box_preset_indigo">Indigo</string>

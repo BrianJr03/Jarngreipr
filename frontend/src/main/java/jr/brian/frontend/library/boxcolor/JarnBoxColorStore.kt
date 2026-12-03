@@ -18,10 +18,30 @@ private const val FIELD_SYSTEMS = "systems"
 private const val FIELD_ASSIGNED = "assigned"
 private const val FIELD_COLOR = "color"
 private const val FIELD_DARK_TEXT = "darkText"
+private const val FIELD_LED = "led"
+private const val FIELD_AUTO_TEXT = "autoText"
 
-/** A box the player coloured: its body [argb], always opaque, and black text when [darkText], white otherwise. */
-data class JarnBoxColor(val argb: Int, val darkText: Boolean = false) {
-    val opaque: JarnBoxColor get() = copy(argb = argb or OPAQUE)
+/**
+ * A box the player coloured: its body [argb], always opaque, and black text when [darkText], white
+ * otherwise. An [led] box has no colour of its own: it follows Command Panel's accent as it
+ * changes, so its [argb] means nothing. Its text is worked out from that colour while [autoText],
+ * until the player flips it.
+ */
+data class JarnBoxColor(
+    val argb: Int,
+    val darkText: Boolean = false,
+    val led: Boolean = false,
+    val autoText: Boolean = false,
+) {
+    val opaque: JarnBoxColor get() = if (led) copy(argb = OPAQUE) else copy(argb = argb or OPAQUE, autoText = false)
+
+    /** The box with the player's own text colour, which stops an LED box working its text out. */
+    fun withText(dark: Boolean): JarnBoxColor = copy(darkText = dark, autoText = false)
+
+    companion object {
+        /** An LED box as picked: Command Panel's accent, with its text worked out from it. */
+        val Led = JarnBoxColor(OPAQUE, led = true, autoText = true)
+    }
 }
 
 /**
@@ -44,17 +64,24 @@ data class JarnBoxColors(
 
     fun withSystem(systemId: String, color: JarnBoxColor?): JarnBoxColors = copy(systems = systems.with(systemId, color))
 
+    /** Whether any game or system was given an LED box, so Command Panel needs reading. */
+    val usesLed: Boolean get() = games.values.any { it.led } || systems.values.any { it.led }
+
     /**
      * [systemIds] that have no assignment yet each get one from [palette]: the least-used colour,
-     * picked at random among ties, so no colour repeats until every one is used.
+     * picked at random among ties, so no colour repeats until every one is used. A saved assignment
+     * whose colour has left [palette] (a retired preset) is re-rolled the same way, which happens
+     * once, since its new colour is in it.
      */
     fun withAssignments(systemIds: Collection<String>, palette: List<JarnBoxColor>, random: Random = Random.Default): JarnBoxColors {
-        val missing = systemIds.filter { it.isNotBlank() && it !in assigned }.distinct()
-        if (missing.isEmpty() || palette.isEmpty()) return this
-        val uses = palette.map { it.opaque }.distinct().associateWithTo(LinkedHashMap()) { color ->
-            assigned.values.count { it.argb == color.argb }
+        if (palette.isEmpty()) return this
+        val kept = assigned.filterValues { it.inPalette(palette) }
+        val missing = (systemIds.filter { it !in kept } + (assigned.keys - kept.keys)).filter(String::isNotBlank).distinct()
+        if (missing.isEmpty()) return this
+        val uses = palette.filterNot { it.led }.map { it.opaque }.distinct().associateWithTo(LinkedHashMap()) { color ->
+            kept.values.count { it.argb == color.argb }
         }
-        val next = assigned.toMutableMap()
+        val next = kept.toMutableMap()
         missing.forEach { id ->
             val fewest = uses.values.min()
             val pick = uses.filterValues { it == fewest }.keys.toList().random(random)
@@ -64,9 +91,16 @@ data class JarnBoxColors(
         return copy(assigned = next)
     }
 
+    /** Whether [systemIds] all have an assignment from [palette], leaving [withAssignments] nothing to do. */
+    fun isAssigned(systemIds: Collection<String>, palette: List<JarnBoxColor>): Boolean =
+        assigned.values.all { it.inPalette(palette) } && systemIds.all { it.isBlank() || it in assigned }
+
     /** Blank ids dropped and every colour made opaque. */
     fun cleaned(): JarnBoxColors = JarnBoxColors(games.cleaned(), systems.cleaned(), assigned.cleaned())
 }
+
+private fun JarnBoxColor.inPalette(palette: List<JarnBoxColor>): Boolean =
+    !led && palette.any { !it.led && (it.argb or OPAQUE) == (argb or OPAQUE) }
 
 private fun Map<String, JarnBoxColor>.with(id: String, color: JarnBoxColor?): Map<String, JarnBoxColor> =
     if (color == null) this - id else this + (id to color.opaque)
@@ -90,7 +124,7 @@ class JarnBoxColorStore @Inject constructor(
 
     /** Gives each of [systemIds] without one an assigned colour from [palette] (see [JarnBoxColors.withAssignments]). */
     fun assign(systemIds: Collection<String>, palette: List<JarnBoxColor>, random: Random = Random.Default) {
-        if (systemIds.all { it.isBlank() || it in _state.value.assigned }) return
+        if (_state.value.isAssigned(systemIds, palette)) return
         change { it.withAssignments(systemIds, palette, random) }
     }
 
@@ -125,13 +159,18 @@ internal fun decodeBoxColors(raw: String?): JarnBoxColors {
 }
 
 private fun Map<String, JarnBoxColor>.toJson() = JSONObject().also { json ->
-    forEach { (id, color) -> json.put(id, JSONObject().put(FIELD_COLOR, color.argb).put(FIELD_DARK_TEXT, color.darkText)) }
+    forEach { (id, color) ->
+        val entry = JSONObject().put(FIELD_COLOR, color.argb).put(FIELD_DARK_TEXT, color.darkText)
+        if (color.led) entry.put(FIELD_LED, true).put(FIELD_AUTO_TEXT, color.autoText)
+        json.put(id, entry)
+    }
 }
 
 private fun JSONObject.colorMap(field: String): Map<String, JarnBoxColor> {
     val entries = optJSONObject(field) ?: return emptyMap()
     return entries.keys().asSequence().mapNotNull { id ->
         val entry = entries.optJSONObject(id)?.takeIf { it.has(FIELD_COLOR) } ?: return@mapNotNull null
-        id to JarnBoxColor(entry.optInt(FIELD_COLOR), entry.optBoolean(FIELD_DARK_TEXT))
+        val led = entry.optBoolean(FIELD_LED)
+        id to JarnBoxColor(entry.optInt(FIELD_COLOR), entry.optBoolean(FIELD_DARK_TEXT), led, led && entry.optBoolean(FIELD_AUTO_TEXT))
     }.toMap()
 }

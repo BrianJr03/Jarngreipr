@@ -114,6 +114,39 @@ class JarnBoxColorStoreTest {
     }
 
     @Test
+    fun `an LED box is saved as a marker and survives a reload, with its text worked out or pinned`() {
+        JarnBoxColorStore(context).apply {
+            setForGame("snes-1", JarnBoxColor.Led)
+            setForSystem("snes", JarnBoxColor.Led.withText(dark = true))
+        }
+
+        val reloaded = JarnBoxColorStore(context).state.value
+
+        assertEquals(JarnBoxColor.Led, reloaded.games.getValue("snes-1"))
+        assertEquals(JarnBoxColor.Led.withText(dark = true), reloaded.systems.getValue("snes"))
+        assertEquals(true, reloaded.usesLed)
+    }
+
+    @Test
+    fun `a colour that left the palette is re-rolled from it once, and LED never is assigned`() {
+        val retired = JarnBoxColor(0xFFF4F4F4.toInt(), darkText = true)
+        val store = JarnBoxColorStore(context).apply {
+            restore(JarnBoxColors(assigned = mapOf("snes" to retired, "gba" to Palette[0])))
+            assign(listOf("gba"), Palette, Random(4))
+        }
+        val rerolled = store.state.value.assigned
+
+        assertNotEquals(retired, rerolled["snes"])
+        assertEquals(true, rerolled.getValue("snes") in Palette)
+        assertEquals(Palette[0], rerolled["gba"])
+
+        JarnBoxColorStore(context).assign(listOf("snes", "gba", "n64"), Palette + JarnBoxColor.Led, Random(5))
+        val again = JarnBoxColorStore(context).state.value.assigned
+        assertEquals(rerolled, again - "n64")
+        assertEquals(false, again.getValue("n64").led)
+    }
+
+    @Test
     fun `clearing the player's choice keeps the assignment`() {
         val store = JarnBoxColorStore(context).apply {
             assign(listOf("snes"), Palette, Random(3))

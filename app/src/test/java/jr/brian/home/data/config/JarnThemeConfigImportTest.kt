@@ -67,7 +67,7 @@ class JarnThemeConfigImportTest {
 
     @Test
     fun `schema version covers the active theme`() {
-        assertEquals(91, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(92, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

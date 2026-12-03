@@ -378,4 +378,18 @@ class JarngreiprConfigRoundTripTest {
 
         assertNull(json.decodeFromString<JarngreiprConfig>(preV91).feature.jarnBoxColors?.assigned)
     }
+
+    @Test
+    fun `LED box colours round-trip through the config as a marker`() {
+        val colors = JarnBoxColorsConfig(
+            games = mapOf("snes-1" to JarnBoxColorConfig("led", "auto")),
+            systems = mapOf("snes" to JarnBoxColorConfig("led", "black")),
+            assigned = mapOf("gba" to JarnBoxColorConfig("#C2185B", "white")),
+        )
+        val original = JarngreiprConfig(feature = FeatureConfig(jarnBoxColors = colors))
+
+        val decoded = json.decodeFromString<JarngreiprConfig>(json.encodeToString(original))
+
+        assertEquals(colors, decoded.feature.jarnBoxColors)
+    }
 }
