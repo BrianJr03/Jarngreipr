@@ -14,6 +14,7 @@ import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.JarnLibraryGame
 import jr.brian.jarnfe.library.StacksBoxColorRows
+import jr.brian.jarnfe.library.StacksBoxPreset
 import jr.brian.jarnfe.library.jarnBoxColorsOrNull
 import jr.brian.jarnfe.library.rememberJarnBoxColors
 import jr.brian.jarnfe.library.rememberStacksShowing
@@ -28,7 +29,7 @@ internal fun GameBoxColorRow(game: JarnLibraryGame, onOpen: () -> Unit) {
     val own = boxes.value.games[game.id]
     JarnValueRow(
         label = stringResource(R.string.jarnfe_stacks_box_color),
-        value = stringResource(if (own == null) R.string.jarnfe_stacks_box_color_default else R.string.jarnfe_stacks_box_color_custom),
+        value = stringResource(StacksBoxPreset.nameResOf(own)),
         supporting = stringResource(R.string.jarnfe_stacks_box_color_hint),
         onClick = onOpen,
         modifier = Modifier.focusRequester(focus),
@@ -45,7 +46,6 @@ internal fun GameBoxColorPage(game: JarnLibraryGame, firstFocus: FocusRequester)
     JarnText(game.title, JarnTheme.type.body, JarnTheme.colors.textMid, maxLines = 2)
     StacksBoxColorRows(
         current = boxes.value.games[game.id],
-        systemId = game.systemId,
         defaultHintRes = R.string.jarnfe_stacks_box_color_default_game_hint,
         onChange = { store.setForGame(game.id, it) },
         firstModifier = Modifier.focusRequester(firstFocus),
