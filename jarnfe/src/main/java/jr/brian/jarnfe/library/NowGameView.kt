@@ -59,6 +59,7 @@ import jr.brian.core.ui.library.JarnArtPlaceholder
 import jr.brian.core.ui.library.JarnMetadataPlate
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
+import jr.brian.jarnfe.deck.JarnDeckEntryTarget
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.launch.GameActionsHost
@@ -109,6 +110,7 @@ internal fun NowGameView(game: JarnLibraryGame, resume: Boolean = false) {
                 )
             } else {
                 GameActionsHost(game, controller) { playFocus ->
+                    JarnDeckEntryTarget(playFocus)
                     JarnInputLayer(
                         enabled = confirmHint.label != null,
                         bindings = { confirmHint.label?.let { hint(JarnAction.Confirm, it) } },
