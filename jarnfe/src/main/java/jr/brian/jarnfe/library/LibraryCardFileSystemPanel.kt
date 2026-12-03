@@ -1,5 +1,6 @@
 package jr.brian.jarnfe.library
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -28,8 +33,11 @@ import jr.brian.jarnfe.themekit.withThemeArt
 private val CardFileLogoMaxHeight = 56.dp
 private val CardFileMarkNameSize = 56.sp
 private val CardFileMarkNameLine = 58.sp
-private val CardFileNameSize = 32.sp
-private val CardFileNameLine = 34.sp
+/** The name starts at 32sp and shrinks a step at a time to 24sp to stay on one line, then wraps. */
+private const val CARD_FILE_NAME_LARGEST = 32
+private const val CARD_FILE_NAME_SMALLEST = 24
+private const val CARD_FILE_NAME_LINE_RATIO = 34f / 32f
+private const val CARD_FILE_NAME_WRAPPED_LINES = 2
 private val CardFileStatSize = 14.sp
 private val CardFileStatLine = 18.sp
 private val CardFilePlaytimeSize = 12.sp
@@ -48,7 +56,7 @@ internal fun JarnLibraryState.lastPlayedIn(systemId: String): JarnLibraryGame? =
 internal fun ColumnScope.LibraryCardFileSystemPanel(system: JarnLibrarySystem, lastPlayed: JarnLibraryGame?) {
     val colors = JarnTheme.colors
     CardFileSystemMark(system)
-    JarnText(system.title, cardFilePanelStyle(CardFileNameSize, CardFileNameLine, FontWeight.SemiBold), colors.textHigh, maxLines = 1)
+    CardFileSystemName(system.title)
     JarnText(gameCountText(system.gameCount), cardFileStatStyle(CardFileStatSize, CardFileStatLine), colors.textMid, maxLines = 1)
     lastPlayed?.let {
         JarnText(
@@ -60,6 +68,50 @@ internal fun ColumnScope.LibraryCardFileSystemPanel(system: JarnLibrarySystem, l
     }
     system.playtimeMinutes.takeIf { it > 0 }?.let {
         JarnText(playtimeText(it), cardFileStatStyle(CardFilePlaytimeSize, CardFilePlaytimeLine), colors.textMid, maxLines = 1)
+    }
+}
+
+/** How the system's name fits the panel: at [size], on [maxLines] lines. */
+internal data class CardFileNameFit(val size: Int, val maxLines: Int)
+
+/**
+ * The largest size from 32sp down to 24sp at which the name fits on one line ([fitsOnOneLine] says
+ * whether it does at a size, in sp), or 24sp on two lines when even that is too wide, so the name
+ * shrinks before it ever wraps and wraps before it is ever cut.
+ */
+internal fun cardFileNameFit(fitsOnOneLine: (Int) -> Boolean): CardFileNameFit =
+    (CARD_FILE_NAME_LARGEST downTo CARD_FILE_NAME_SMALLEST).firstOrNull(fitsOnOneLine)?.let { CardFileNameFit(it, 1) }
+        ?: CardFileNameFit(CARD_FILE_NAME_SMALLEST, CARD_FILE_NAME_WRAPPED_LINES)
+
+/** The panel's name style at [size] sp. */
+@Composable
+internal fun cardFileNameStyle(size: Int): TextStyle =
+    cardFilePanelStyle(size.sp, (size * CARD_FILE_NAME_LINE_RATIO).sp, FontWeight.SemiBold)
+
+/** Fits [title] to [widthPx] with [measurer] (see [cardFileNameFit]). */
+@Composable
+internal fun rememberCardFileNameFit(title: String, widthPx: Int, measurer: TextMeasurer): CardFileNameFit {
+    val styles = (CARD_FILE_NAME_SMALLEST..CARD_FILE_NAME_LARGEST).associateWith { cardFileNameStyle(it) }
+    return remember(title, widthPx, styles) {
+        cardFileNameFit { size ->
+            !measurer.measure(
+                text = title,
+                style = styles.getValue(size),
+                maxLines = 1,
+                softWrap = false,
+                constraints = Constraints(maxWidth = widthPx.coerceAtLeast(0)),
+            ).hasVisualOverflow
+        }
+    }
+}
+
+/** The system's name across the whole panel, shrunk or wrapped to fit rather than cut short. */
+@Composable
+private fun CardFileSystemName(title: String) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fit = rememberCardFileNameFit(title, constraints.maxWidth, measurer)
+        JarnText(title, cardFileNameStyle(fit.size), JarnTheme.colors.textHigh, maxLines = fit.maxLines)
     }
 }
 

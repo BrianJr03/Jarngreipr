@@ -320,7 +320,8 @@ private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
 private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
 private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)
 private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.80f, 0.84f)
-private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.80f, 0.90f - SYSTEMS_TOP)
+/** Systems have no A to Z rail, so their box runs to the stage margin and the side panel gets the room. */
+private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
 private const val LANE_OPEN = 0.6f
 private const val LANE_CLOSED = 0.1f
 
