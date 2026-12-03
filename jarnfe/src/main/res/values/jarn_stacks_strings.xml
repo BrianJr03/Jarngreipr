@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_stacks_map_title">Shelf map</string>
+    <string name="jarnfe_stacks_map_position">Game %1$d of %2$d · %3$s</string>
+    <string name="jarnfe_stacks_map_hint_open">Open on Stage</string>
+    <string name="jarnfe_stacks_map_description">Shelf map of %1$d games</string>
+</resources>

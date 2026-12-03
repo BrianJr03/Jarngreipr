@@ -113,7 +113,8 @@ internal fun StacksRapid(center: Int, scroll: StacksScroll, rapid: Boolean, setR
 /**
  * Runs [jump] on the shelf. A spin starts at least [LIBRARY_SPIN_MIN_STEPS] items away and eases
  * along the list to the game, holding Now and focus until it lands. Any press lands it at once.
- * A plain jump just focuses the game, which snaps there (see [stacksMoveFor]).
+ * A plain jump eases there like a letter jump (see [stacksMoveFor]), so a move made from the
+ * Deck reads as the shelf travelling rather than a cut.
  */
 @Composable
 internal fun StacksJump(

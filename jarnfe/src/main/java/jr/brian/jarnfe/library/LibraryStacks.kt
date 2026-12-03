@@ -39,7 +39,7 @@ internal class LibraryStacksSpine<T>(
  * letter badge behave as on the Shelf. With [letterTabs], tabs mark each [titleKey] group, only
  * while letter jump is on (Name order). [shape] is the theme's spine width and lean. With
  * [idleMotion] (and motion not reduced) the focused cover bobs gently once the shelf settles.
- * Reduced motion drops the lean and lift.
+ * Reduced motion drops the lean and lift. With [map] the shelf feeds the Deck's Shelf map.
  * Only the spines on screen are composed, and only the one or two covers turned out. A fast
  * sweep (see [StacksRapid]) turns every cover in and slides spines alone until it settles.
  */
@@ -60,6 +60,7 @@ internal fun <T : Any> LibraryStacks(
     shape: StacksShape = StacksShape(),
     letterTabs: Boolean = true,
     showsCaption: Boolean = content.showsCaption,
+    map: StacksShelfMap? = null,
 ) {
     if (items.isEmpty()) return
     var chosenKey by remember { mutableStateOf(focusedKey) }
@@ -102,7 +103,7 @@ internal fun <T : Any> LibraryStacks(
         targetIndex = items.indexOfFirst { content.itemKey(it) == jump?.gameId },
         count = items.size,
         landing = landing,
-        choose = { choose(it, StacksCause.Elsewhere) },
+        choose = { choose(it, StacksCause.Letter) },
         setSpinning = { spinning = it },
         onLanded = onLanded,
     )
@@ -132,6 +133,11 @@ internal fun <T : Any> LibraryStacks(
             .focusGroup(),
     ) {
         val metrics = rememberStacksMetrics(maxWidth, maxHeight, showsCaption, shape, letterTabs, LocalDensity.current)
+        map?.let {
+            StacksMapFeed(it, items, content.itemKey, groupAt.takeIf { letterJumpEnabled }, metrics, center, scroll) { index, eased ->
+                choose(index, if (eased) StacksCause.Letter else StacksCause.Elsewhere)
+            }
+        }
         LibraryShelfWash(items[coverIndex], content)
         StacksRow(
             items = items,

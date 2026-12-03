@@ -367,7 +367,8 @@ private fun NowPlayRow(
     confirmHint: NowConfirmHint,
 ) {
     val setup = JarnGameActions.setup
-    val shortcutUp = LocalNowShortcutUp.current
+    val companion = LocalNowCompanionFocus.current
+    val shortcutUp = companion?.up ?: LocalNowShortcutUp.current
     Row(horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.sm)) {
         JarnButton(
             label = stringResource(R.string.jarnfe_hint_play),
@@ -377,13 +378,16 @@ private fun NowPlayRow(
                 .weight(1f)
                 .nowConfirmHint(confirmHint, R.string.jarnfe_hint_play)
                 .focusRequester(playFocus)
+                .then(companion?.let { Modifier.focusRequester(it.playEntry) } ?: Modifier)
                 .focusProperties { up = shortcutUp },
         )
         NowFavoriteButton(
             isFavorite = setup?.isFavorite == true,
             enabled = setup != null,
             onToggle = { controller.toggleFavorite(game) },
-            modifier = Modifier.nowConfirmHint(confirmHint, R.string.jarnfe_game_favorite),
+            modifier = Modifier
+                .nowConfirmHint(confirmHint, R.string.jarnfe_game_favorite)
+                .then(companion?.let { Modifier.focusProperties { up = it.up } } ?: Modifier),
         )
     }
 }
