@@ -44,7 +44,8 @@ private const val CASE_LINE_ALPHA = 0.3f
 
 /**
  * A spine's top band in its system's case style: [case] colours, and the system's [logoPath] if it
- * has one. [forGame] is false on a system's own spine, which has no cover to colour its body.
+ * has one, upright when [logoUpright] instead of running up the spine. [forGame] is false on a
+ * system's own spine, which has no cover to colour its body.
  */
 @Immutable
 internal data class StacksCaseBand(
@@ -52,6 +53,7 @@ internal data class StacksCaseBand(
     val logoPath: String?,
     val forGame: Boolean = true,
     val size: StacksItemSize? = null,
+    val logoUpright: Boolean = false,
 )
 
 private const val TRANSLUCENT_EDGE_ALPHA = 0.12f
@@ -92,7 +94,7 @@ internal fun Modifier.stacksCaseFinish(case: JarnSystemCase): Modifier = drawWit
 /**
  * The band at the top of a spine that looks like the system's real case: its colour, then the
  * system's logo tinted to the band's text colour, fitted into a 16 by 34dp box running up the
- * spine and never scaled up. With no logo, one that fails to load, or a system that prefers its
+ * spine (or upright, see [StacksCaseBand.logoUpright]) and never scaled up. With no logo, one that fails to load, or a system that prefers its
  * short name (a logo too thin to read), it shows the short name.
  * A thin line under it marks where the case's band ends.
  */
@@ -111,7 +113,7 @@ internal fun StacksCaseBandStrip(band: StacksCaseBand, heightDp: Float = STACKS_
     ) {
         val logo = band.logoPath?.takeUnless { it.isBlank() || logoFailed || band.case.prefersShort }
         if (logo != null) {
-            StacksCaseLogo(logo, band.case, onFailed = { logoFailed = true })
+            StacksCaseLogo(logo, band.case, band.logoUpright, onFailed = { logoFailed = true })
         } else {
             StacksCaseName(band.case)
         }
@@ -119,13 +121,18 @@ internal fun StacksCaseBandStrip(band: StacksCaseBand, heightDp: Float = STACKS_
 }
 
 @Composable
-private fun StacksCaseLogo(path: String, case: JarnSystemCase, onFailed: () -> Unit) {
+private fun StacksCaseLogo(path: String, case: JarnSystemCase, upright: Boolean, onFailed: () -> Unit) {
     val context = LocalContext.current
-    Box(Modifier.sideways().size(CASE_LOGO_LONG_DP.dp, CASE_LOGO_SHORT_DP.dp)) {
+    val logoBox = if (upright) {
+        Modifier.size(CASE_LOGO_SHORT_DP.dp, CASE_LOGO_LONG_DP.dp)
+    } else {
+        Modifier.size(CASE_LOGO_LONG_DP.dp, CASE_LOGO_SHORT_DP.dp)
+    }
+    Box(if (upright) logoBox else Modifier.sideways().then(logoBox)) {
         AsyncImage(
             model = remember(path) { stillImageBuilder(context, path).build() },
             contentDescription = null,
-            modifier = Modifier.size(CASE_LOGO_LONG_DP.dp, CASE_LOGO_SHORT_DP.dp),
+            modifier = logoBox,
             contentScale = ContentScale.Inside,
             colorFilter = ColorFilter.tint(case.text),
             onError = { onFailed() },
