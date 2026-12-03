@@ -93,6 +93,7 @@ internal fun <T : Any> StacksRow(
                         label = spine.label(item),
                         colors = caseBand.let { band ->
                             stacksSpineColors(stacksSpineHue(itemKey), spine.tint?.invoke(item), raised, title, band?.case, band?.forGame ?: true)
+                                .withBoxColor(spine.boxColor?.invoke(item))
                         },
                         tab = tabs?.takeIf { stacksStartsGroup(index, it) }?.invoke(index)?.let { StacksTabMark(it, it == focusGroup) },
                         onPick = remember(index) { { pick(index) } },

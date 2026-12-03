@@ -83,8 +83,13 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
     val latestLogos by rememberUpdatedState(logoMap)
     val logos = remember { { latestLogos } }
     val games = remember(items) { items.mapNotNull { item -> (item as? JarnLibraryGame)?.let { itemKey(item) to it } }.toMap() }
-    SideEffect { map.coverTint = { key -> games[key]?.let { stacksMapCaseColor(it, colors.colorOf(it.artPath)) } } }
-    return remember(colors, scope) {
+    val boxes = rememberJarnBoxColors()
+    SideEffect {
+        map.coverTint = { key ->
+            games[key]?.let { game -> boxes?.value?.forItem(game)?.let { Color(it.argb) } ?: stacksMapCaseColor(game, colors.colorOf(game.artPath)) }
+        }
+    }
+    return remember(colors, scope, boxes) {
         LibraryStacksSpine(
             tint = { item -> colors.colorOf((item as? JarnLibraryGame)?.artPath) },
             sample = { shown ->
@@ -92,6 +97,7 @@ private fun <T : Any> rememberCoverSpines(items: List<T>, itemKey: (T) -> String
                 if (wanted.isNotEmpty()) scope.launch { colors.request(wanted) }
             },
             caseBand = { item -> stacksCaseBandFor(item, logos) },
+            boxColor = { item -> boxes?.value?.forItem(item) },
         )
     }
 }

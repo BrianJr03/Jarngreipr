@@ -82,8 +82,9 @@ internal fun GameCollectionsRow(
     )
 }
 
+/** Puts focus back on [requester] when B closes [page]. */
 @Composable
-private fun ReturnFocusEffect(page: GameActionsPage, requester: FocusRequester) {
+internal fun ReturnFocusEffect(page: GameActionsPage, requester: FocusRequester) {
     val state = JarnGameActions
     LaunchedEffect(state.returnFrom) {
         if (state.returnFrom != page) return@LaunchedEffect

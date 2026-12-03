@@ -4,4 +4,14 @@
     <string name="jarnfe_stacks_map_position">Game %1$d of %2$d · %3$s</string>
     <string name="jarnfe_stacks_map_hint_open">Open on Stage</string>
     <string name="jarnfe_stacks_map_description">Shelf map of %1$d games</string>
+    <string name="jarnfe_stacks_box_color">Box color</string>
+    <string name="jarnfe_stacks_box_color_hint">How this box looks in Stacks</string>
+    <string name="jarnfe_stacks_box_color_default">Default</string>
+    <string name="jarnfe_stacks_box_color_default_game_hint">The real case color, or the system\'s box color if it has one</string>
+    <string name="jarnfe_stacks_box_color_default_system_hint">The real case color</string>
+    <string name="jarnfe_stacks_box_color_custom">Custom</string>
+    <string name="jarnfe_stacks_box_color_custom_hint">Your own color. The top band keeps its logo.</string>
+    <string name="jarnfe_stacks_box_text_color">Text color</string>
+    <string name="jarnfe_stacks_box_text_white">White</string>
+    <string name="jarnfe_stacks_box_text_black">Black</string>
 </resources>

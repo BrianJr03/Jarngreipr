@@ -293,6 +293,10 @@ data class JarngreiprConfig(
         // v89: added JarnDisplayConfig.layoutCompanion, whether the bottom screen's Now tab shows the
         //      active Jarn FE layout's own companion when it has one. One switch for every layout.
         //      Null on older blobs keeps the current value (off for a fresh install).
-        const val CONFIG_VERSION = 89
+        // v90: added FeatureConfig.jarnBoxColors, the Jarn FE Stacks box colour and text colour the player
+        //      chose per game and per system (games and systems maps of #RRGGBB plus "white" or "black").
+        //      A backup's colours replace the current ones. Null on older blobs keeps them, and an entry
+        //      whose colour can't be read is dropped.
+        const val CONFIG_VERSION = 90
     }
 }

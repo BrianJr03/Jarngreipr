@@ -337,6 +337,7 @@ private fun JarngreiprConfig.otherSettings(current: JarngreiprConfig): Jarngreip
         jarnVideoHintShown = null,
         jarnEsdeThemeNoticeShown = null,
         jarnSystemSorts = feature.jarnSystemSorts ?: current.feature.jarnSystemSorts,
+        jarnBoxColors = feature.jarnBoxColors ?: current.feature.jarnBoxColors,
         jarnWallpaperScreens = null,
         jarnPreview = null,
         jarnCollections = null,

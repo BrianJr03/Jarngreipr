@@ -80,6 +80,7 @@ private fun pageIsReady(page: GameActionsPage): Boolean = when (page) {
     GameActionsPage.Edit,
     GameActionsPage.ArtConfirm,
     GameActionsPage.Collections,
+    GameActionsPage.BoxColor,
     -> true
 }
 
@@ -145,6 +146,7 @@ internal fun GameSetupRows(game: JarnLibraryGame, controller: JarnGameActionsCon
         onClick = { controller.openEdit(game) },
     )
     if (setup?.usesRetroArch == true) CoreRow(setup, controller)
+    GameBoxColorRow(game, onOpen = { controller.openPage(GameActionsPage.BoxColor) })
     GameSortRow(game)
     HideGameRow(game, controller)
 }
@@ -217,6 +219,7 @@ private fun GameActionPicker(
         GameActionsPage.ArtConfirm,
         -> GameScopePage(game, controller, firstFocus)
         GameActionsPage.Collections -> GameCollectionsPage(game, firstFocus)
+        GameActionsPage.BoxColor -> GameBoxColorPage(game, firstFocus)
     }
 }
 

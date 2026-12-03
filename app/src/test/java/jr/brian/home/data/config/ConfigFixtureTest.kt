@@ -45,7 +45,7 @@ class ConfigFixtureTest {
             .replace(
                 "\"jarnPreview\": null\n",
                 "\"jarnPreview\": null,\n        \"jarnCollections\": null,\n        \"jarnFavorites\": null," +
-                    "\n        \"jarnTheme\": null\n",
+                    "\n        \"jarnTheme\": null,\n        \"jarnBoxColors\": null\n",
             )
             .replace(
                 "\"volumeId\": \"primary\"\n",
