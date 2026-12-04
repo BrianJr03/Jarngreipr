@@ -16,8 +16,8 @@ android {
         applicationId = "jr.brian.home"
         minSdk = 33
         targetSdk = 37
-        versionCode = 11
-        versionName = "4.5.0-rc"
+        versionCode = 12
+        versionName = "4.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -43,4 +43,4 @@ Jarn Updates
 **RSS**
 - Press A on a podcast in RSS to play it right away, and use the Play button on the top screen
 
-4.5.0-rc
+4.5.0
