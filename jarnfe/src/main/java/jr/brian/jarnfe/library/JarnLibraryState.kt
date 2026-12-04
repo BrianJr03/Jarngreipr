@@ -46,6 +46,11 @@ data class JarnLibraryState(
     val itemsByCollection: Map<Long, JarnLibraryFeed<JarnCollectionItem>> = emptyMap(),
     /** The focused [JarnCollectionItem.key] per collection. */
     val focusedItemByCollection: Map<Long, String> = emptyMap(),
+    /**
+     * The focused game while the Systems tab shows Lanes, which browses games in place of systems.
+     * Null in every other layout, so the tab selects and opens systems as usual.
+     */
+    val focusedLaneGame: JarnLibraryGame? = null,
 ) {
     val focusedCollection: JarnCollection?
         get() = collections.items.firstOrNull { it.id == focusedCollectionId } ?: collections.items.firstOrNull()
@@ -112,7 +117,7 @@ data class JarnLibraryState(
 
     fun selection(route: StageRoute, section: LibrarySection): LibrarySelection = when (route) {
         StageRoute.Library -> when (section) {
-            LibrarySection.Systems -> focusedSystem.asSelection()
+            LibrarySection.Systems -> focusedLaneGame?.asSelection() ?: focusedSystem.asSelection()
             LibrarySection.AllGames -> focusedAllGame.asSelection()
             LibrarySection.Favorites -> focusedFavorite.asSelection()
             LibrarySection.Recent -> focusedRecent.asSelection()
@@ -138,7 +143,7 @@ data class JarnLibraryState(
             StageRoute.Collection ->
                 openCollectionItems.listConfirm(if (focusedCollectionItem is JarnCollectionItem.App) LibraryConfirm.Open else play)
             StageRoute.Library -> when (section) {
-                LibrarySection.Systems -> systems.confirm(LibraryConfirm.Open)
+                LibrarySection.Systems -> systems.confirm(if (focusedLaneGame != null) play else LibraryConfirm.Open)
                 LibrarySection.AllGames -> allGames.confirm(play)
                 LibrarySection.Favorites -> favorites.confirm(play)
                 LibrarySection.Recent -> recent.confirm(play)
@@ -211,6 +216,23 @@ data class JarnLibraryState(
     }
 
     fun focusSystem(systemId: String): JarnLibraryState = copy(focusedSystemId = systemId)
+
+    /**
+     * Lanes focused [game]: the lane remembers it (Recent by its own focus, a system lane by the
+     * same per-system memory the game list uses) and its system becomes the focused one.
+     */
+    fun focusLaneGame(game: JarnLibraryGame, recentLane: Boolean): JarnLibraryState = if (recentLane) {
+        copy(focusedLaneGame = game, focusedRecentId = game.id)
+    } else {
+        copy(
+            focusedLaneGame = game,
+            focusedSystemId = game.systemId,
+            focusedGameBySystem = focusedGameBySystem + (game.systemId to game.id),
+        )
+    }
+
+    /** Lanes left the Systems tab, so it selects systems again. */
+    fun clearLaneFocus(): JarnLibraryState = if (focusedLaneGame == null) this else copy(focusedLaneGame = null)
 
     fun focusFavorite(gameId: String): JarnLibraryState = copy(focusedFavoriteId = gameId)
 

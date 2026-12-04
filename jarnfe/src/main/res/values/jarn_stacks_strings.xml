@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_stacks_map_title">Shelf map</string>
+    <string name="jarnfe_stacks_map_position">Game %1$d of %2$d · %3$s</string>
+    <string name="jarnfe_stacks_map_hint_open">Open on Stage</string>
+    <string name="jarnfe_stacks_map_description">Shelf map of %1$d games</string>
+    <string name="jarnfe_stacks_box_color">Box color</string>
+    <string name="jarnfe_stacks_box_color_hint">How this box looks in Stacks</string>
+    <string name="jarnfe_stacks_box_color_default">Default</string>
+    <string name="jarnfe_stacks_box_color_default_game_hint">Same as its system: %1$s</string>
+    <string name="jarnfe_stacks_box_color_default_system_hint">Picked for this system: %1$s</string>
+    <string name="jarnfe_stacks_box_color_custom">Custom</string>
+    <string name="jarnfe_stacks_box_color_presets">Pick a color. The top band keeps its logo.</string>
+    <string name="jarnfe_stacks_box_preset_led">LED</string>
+    <string name="jarnfe_stacks_box_led_hint">LED follows Command Panel\'s accent.</string>
+    <string name="jarnfe_stacks_box_preset_silver">Silver</string>
+    <string name="jarnfe_stacks_box_preset_navy">Navy</string>
+    <string name="jarnfe_stacks_box_preset_indigo">Indigo</string>
+    <string name="jarnfe_stacks_box_preset_red">Red</string>
+    <string name="jarnfe_stacks_box_preset_pink">Pink</string>
+    <string name="jarnfe_stacks_box_preset_orange">Orange</string>
+    <string name="jarnfe_stacks_box_preset_yellow">Yellow</string>
+    <string name="jarnfe_stacks_box_preset_green">Green</string>
+    <string name="jarnfe_stacks_box_preset_blue">Blue</string>
+    <string name="jarnfe_stacks_box_text_color">Text color</string>
+    <string name="jarnfe_stacks_box_text_white">White</string>
+    <string name="jarnfe_stacks_box_text_black">Black</string>
+</resources>

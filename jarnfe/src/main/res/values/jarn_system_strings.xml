@@ -77,7 +77,7 @@
     <string name="jarnfe_systems_emulator_no_games">This system needs a game before an emulator can be chosen.</string>
 
     <string name="jarnfe_systems_reset">Reset appearance</string>
-    <string name="jarnfe_systems_reset_hint">Clear backgrounds, color, and name settings</string>
+    <string name="jarnfe_systems_reset_hint">Clear backgrounds, colors, box color and name settings</string>
     <string name="jarnfe_systems_reset_message">Reset the look of %1$s?</string>
     <string name="jarnfe_systems_reset_confirm">Reset</string>
 

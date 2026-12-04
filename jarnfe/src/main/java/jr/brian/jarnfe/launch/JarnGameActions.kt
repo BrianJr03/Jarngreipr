@@ -36,7 +36,12 @@ internal enum class GameActionsPage {
     ArtScope,
     ArtConfirm,
     Collections,
+    BoxColor,
 }
+
+/** Pages that B closes straight back to the row that opened them. */
+internal fun GameActionsPage.returnsToItsRow(): Boolean =
+    this == GameActionsPage.Collections || this == GameActionsPage.BoxColor
 
 private const val RETROARCH_PREFIX = "com.retroarch"
 
@@ -256,7 +261,7 @@ internal class JarnGameActionsController(
     fun back() {
         val current = state.page
         val previous = pageBefore(current, state.pendingEmulator != null, state.pendingCore != null)
-        if (current == GameActionsPage.Collections) {
+        if (current.returnsToItsRow()) {
             closePage()
             return state.returnTo(current)
         }

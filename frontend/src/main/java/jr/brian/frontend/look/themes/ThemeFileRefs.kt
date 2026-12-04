@@ -8,6 +8,7 @@ import jr.brian.core.model.theme.ThemeSystemArt
 import jr.brian.core.model.theme.ThemeTextStyle
 import jr.brian.core.model.theme.ThemeViewPatch
 import jr.brian.core.model.theme.ViewSpec
+import jr.brian.core.model.theme.withArt
 
 /** A theme with every file it names checked, and how many references were dropped to get there. */
 internal data class CheckedTheme(val spec: JarnThemeSpec, val dropped: Int)
@@ -29,11 +30,7 @@ internal fun checkFileRefs(spec: JarnThemeSpec, assets: Map<String, ThemeAssetKi
     fun ThemeTextStyle?.checked(): ThemeTextStyle? =
         this?.let { style -> style.font?.let { if (ok(it, ThemeAssetKind.Font)) style else style.copy(font = null) } ?: style }
 
-    fun ThemePrimary.checked(): ThemePrimary = when (this) {
-        is ThemePrimary.Shelf -> copy(art = art.checked())
-        is ThemePrimary.Grid -> copy(art = art.checked())
-        is ThemePrimary.List -> copy(art = art.checked())
-    }
+    fun ThemePrimary.checked(): ThemePrimary = withArt(art.checked())
     fun ThemeLayer.checked(): ThemeLayer? = when (this) {
         is ThemeLayer.Picture -> {
             val pictures = (listOf(source) + fallbacks).checked()

@@ -51,6 +51,8 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     spotlightVisible = spotlightVisible,
     spotlightPreview = spotlightPreview.id,
     spotlightArtView = spotlightArtView,
+    idleMotion = idleMotion,
+    layoutCompanion = layoutCompanion,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -91,4 +93,6 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     spotlightVisible = spotlightVisible ?: current.spotlightVisible,
     spotlightPreview = JarnSpotlightPreview.fromId(spotlightPreview) ?: current.spotlightPreview,
     spotlightArtView = spotlightArtView ?: current.spotlightArtView,
+    idleMotion = idleMotion ?: current.idleMotion,
+    layoutCompanion = layoutCompanion ?: current.layoutCompanion,
 )

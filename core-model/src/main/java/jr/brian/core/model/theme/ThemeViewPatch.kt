@@ -67,6 +67,8 @@ private fun ThemePrimary.patched(patch: ThemePrimaryPatch?): ThemePrimary {
             showTitle = patch.showTitle ?: showTitle,
         )
         is ThemePrimary.List -> copy(box = patch.box ?: box, rows = patch.rows ?: rows)
+        is ThemePrimary.Lanes -> copy(box = patch.box ?: box, itemAspect = patch.itemAspect ?: itemAspect)
+        is ThemePrimary.Drum -> copy(box = patch.box ?: box, itemAspect = patch.itemAspect ?: itemAspect)
     }
 }
 
@@ -153,13 +155,7 @@ private fun splitPrimary(wide: ThemePrimary, edited: ThemePrimary): Pair<ThemePr
         )
         edited is ThemePrimary.List && wide is ThemePrimary.List -> edited.copy(box = wide.box, rows = wide.rows) to
             ThemePrimaryPatch(box = box, rows = edited.rows.takeIf { it != wide.rows })
-        else -> edited.withSameBox(wide.box) to ThemePrimaryPatch(box = box)
+        else -> edited.withBox(wide.box) to ThemePrimaryPatch(box = box)
     }
     return shared to patch.takeUnless { it == ThemePrimaryPatch() }
-}
-
-private fun ThemePrimary.withSameBox(box: ThemeRect): ThemePrimary = when (this) {
-    is ThemePrimary.Shelf -> copy(box = box)
-    is ThemePrimary.Grid -> copy(box = box)
-    is ThemePrimary.List -> copy(box = box)
 }

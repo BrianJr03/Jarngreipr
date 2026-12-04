@@ -72,7 +72,7 @@ private fun LibrarySelection.isResume(): Boolean = this is LibrarySelection.Game
  * row, focus lands back inside the panel instead of disappearing from the active screen.
  */
 @Composable
-private fun NowFocusKeeper(selection: LibrarySelection, content: @Composable () -> Unit) {
+internal fun NowFocusKeeper(selection: LibrarySelection, content: @Composable () -> Unit) {
     val requester = remember { FocusRequester() }
     val holdsFocus = remember { booleanArrayOf(false) }
     val selectionKey = selection.focusKey()
@@ -122,7 +122,7 @@ internal fun playSummary(metadata: JarnGameMetadata): String? =
     playStats(metadata).joinToString(PLAY_SUMMARY_SEPARATOR).ifEmpty { null }
 
 @Composable
-private fun playtimeText(minutes: Long): String = if (minutes >= MINUTES_PER_HOUR) {
+internal fun playtimeText(minutes: Long): String = if (minutes >= MINUTES_PER_HOUR) {
     stringResource(R.string.jarnfe_library_playtime_hours, minutes / MINUTES_PER_HOUR)
 } else {
     stringResource(R.string.jarnfe_library_playtime_minutes, minutes)

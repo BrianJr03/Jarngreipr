@@ -111,7 +111,8 @@ class JarnActiveThemeTest {
     fun `the shipped layouts are pickable and follow the look`() {
         val ids = JarnThemeRegistry.installed.map { it.id }
         assertEquals(
-            listOf("builtin-grid", "builtin-carousel", "template.big-shelf", "template.cover-grid", "template.list-art"),
+            listOf("builtin-grid", "builtin-carousel", "template.big-shelf", "template.cover-grid", "template.list-art",
+                "template.stacks", "template.lanes", "template.card-file"),
             ids,
         )
         assertTrue(JarnThemeRegistry.templates.all { it.kind == JarnThemeKind.Template && !it.ownColors && it.nameRes != null && it.blurbRes != null })

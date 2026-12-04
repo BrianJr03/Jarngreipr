@@ -60,6 +60,7 @@ private val ReducedFade = JarnMotionToken(REDUCED_FADE_MILLIS, LinearEasing)
  * and GIFs, which many handheld players keep while turning Android animations off.
  * [instant] is Android animations being off, where route changes skip even their crossfade.
  * [tilePress] gives Canvas tiles and dock items a firmer press, from Classic, toned down for Jarn.
+ * [idleMotion] is the player's Idle motion setting. Read [idle], which [reduced] also stops.
  */
 @Immutable
 data class JarnMotion(
@@ -67,7 +68,15 @@ data class JarnMotion(
     val ambientReduced: Boolean = reduced,
     val instant: Boolean = false,
     val tilePress: Boolean = false,
+    val idleMotion: Boolean = true,
 ) {
+    /**
+     * Whether a layout's idle motion (a cover's bob, a drifting glow, a panning backdrop) may play.
+     * Unlike wallpapers it follows [reduced], so Android animations being off stop it too.
+     * Focus movement never reads it. Battery Saver, a game and a video preview are checked in Jarn FE.
+     */
+    val idle: Boolean = idleMotion && !reduced
+
     val focusIn = if (reduced) Instant else JarnMotionToken(90, JarnEasingStandard)
     val focusOut = if (reduced) Instant else JarnMotionToken(70, JarnEasingExit)
     val press = when {

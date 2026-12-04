@@ -48,7 +48,8 @@ private const val SHELF_NARROW_GROWTH = 1.8f
  * centered card sits at that point across the shelf instead of its middle. [artFit] fills each
  * card with its art that way, [artKind] is the system picture a theme's cards show, and [plate]
  * off draws the art with no card behind it. With [pitchFraction] a row's item middles sit that
- * fraction of the shelf width apart, as a theme's carousel spaces them.
+ * fraction of the shelf width apart, as a theme's carousel spaces them. With [stacks] the shelf
+ * draws as box spines instead (see [LibraryStacks]).
  */
 internal data class LibraryShelfGeometry(
     val widthFraction: Float,
@@ -67,6 +68,7 @@ internal data class LibraryShelfGeometry(
     val artKind: SystemArtKind? = null,
     val plate: Boolean = true,
     val pitchFraction: Float? = null,
+    val stacks: LibraryStacksLook? = null,
 ) {
     /** The card's width over height on a [width] by [height] shelf. */
     fun cardAspect(width: Float, height: Float, narrow: Boolean): Float {

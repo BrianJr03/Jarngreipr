@@ -37,6 +37,7 @@
     <string name="jarnfe_editor_list_type">Type</string>
     <string name="jarnfe_editor_list_shelf">Shelf</string>
     <string name="jarnfe_editor_list_list">List</string>
+    <string name="jarnfe_editor_layout_pick_only">This layout can be picked but not edited yet.</string>
     <string name="jarnfe_editor_before">Items before</string>
     <string name="jarnfe_editor_after">Items after</string>
     <string name="jarnfe_editor_focus_grow">Focused item grows</string>

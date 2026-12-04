@@ -63,6 +63,30 @@ class JarnLogicTest {
     }
 
     @Test
+    fun `idle motion is on by default and stops for the setting, the in-app toggle or animations off`() {
+        assertTrue(JarnMotion().idle)
+        assertFalse(JarnMotion(idleMotion = false).idle)
+        assertFalse(JarnMotion(reduced = true).idle)
+        assertFalse(JarnMotion(reduced = true, ambientReduced = false, instant = true).idle)
+        assertFalse(JarnMotion().copy(reduced = true, ambientReduced = true).idle)
+    }
+
+    @Test
+    fun `wallpapers still follow only the in-app toggle`() {
+        assertFalse(JarnMotion(reduced = true, ambientReduced = false).ambientReduced)
+    }
+
+    @Test
+    fun `focus movement never depends on idle motion`() {
+        val on = JarnMotion()
+        val off = JarnMotion(idleMotion = false)
+        assertEquals(on.focusIn, off.focusIn)
+        assertEquals(on.focusOut, off.focusOut)
+        assertEquals(on.glide<Float>(), off.glide<Float>())
+        assertEquals(on.listJump, off.listJump)
+    }
+
+    @Test
     fun `reduced motion follows the toggle or a zero animator scale`() {
         assertTrue(jarnShouldReduceMotion(true, 1f))
         assertTrue(jarnShouldReduceMotion(false, 0f))

@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,11 @@ import jr.brian.jarnfe.library.LibraryShelfSlotCard
 import jr.brian.jarnfe.library.LibraryShelfPreview
 import jr.brian.jarnfe.library.LibrarySystemArt
 import jr.brian.jarnfe.library.LibrarySystemCard
+import jr.brian.jarnfe.library.LibraryCardFilePreview
+import jr.brian.jarnfe.library.drawnAs
+import jr.brian.jarnfe.library.libraryDrumGeometry
+import jr.brian.jarnfe.library.rememberGameCardFileContent
+import jr.brian.jarnfe.library.rememberSystemCardFileContent
 import jr.brian.jarnfe.library.libraryShelfGeometry
 import jr.brian.jarnfe.themekit.FocusedItem
 import jr.brian.jarnfe.themekit.JarnThemeDecorView
@@ -45,7 +51,7 @@ import jr.brian.jarnfe.themes.JarnThemeEntry
 
 /** Roughly the top bar over the browse stage, so the frame keeps the stage's proportions. */
 private val StageTopBar = 80.dp
-private const val PREVIEW_GRID_ROWS = 3
+private const val PREVIEW_GRID_MAX_ROWS = 3
 
 /**
  * What a template preview draws: the first games with their systems, and the systems starting from
@@ -114,8 +120,25 @@ private fun PreviewPrimary(primary: ThemePrimary, entry: JarnThemeEntry, view: T
         is ThemePrimary.Shelf -> PreviewTemplateShelf(primary, entry, view, items)
         is ThemePrimary.Grid -> PreviewTemplateGrid(primary, view, items)
         is ThemePrimary.List -> PreviewTemplateList(primary, view, items)
+        is ThemePrimary.Drum -> PreviewTemplateDrum(primary, entry, view, items)
+        is ThemePrimary.Lanes -> PreviewPrimary(primary.drawnAs(), entry, view, items)
     }
 }
+
+/** The real card file, still, when there are items to show; the stand-in until then. */
+@Composable
+private fun PreviewTemplateDrum(primary: ThemePrimary.Drum, entry: JarnThemeEntry, view: ThemeView, items: JarnTemplatePreviewItems) {
+    val geometry = libraryDrumGeometry(primary)
+    when {
+        view == ThemeView.Games && items.games.isNotEmpty() ->
+            LibraryCardFilePreview(items.games, rememberGameCardFileContent(NoOpen, geometry.itemAspect), geometry)
+        view == ThemeView.Systems && items.systems.isNotEmpty() ->
+            LibraryCardFilePreview(items.systems, rememberSystemCardFileContent(NoOpen, geometry.itemAspect), geometry)
+        else -> PreviewPrimary(primary.drawnAs(), entry, view, items)
+    }
+}
+
+private val NoOpen: (Any) -> Unit = {}
 
 @Composable
 private fun PreviewTemplateShelf(primary: ThemePrimary.Shelf, entry: JarnThemeEntry, view: ThemeView, items: JarnTemplatePreviewItems) {
@@ -158,12 +181,13 @@ private fun PreviewTemplateGrid(primary: ThemePrimary.Grid, view: ThemeView, ite
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = maxWidth * primary.spacing
         val columns = primary.columns.coerceAtLeast(1)
+        val cellHeight = previewGridCellHeight(maxWidth.value, columns, primary.itemAspect, gap.value).dp
+        val rows = previewGridRows(maxHeight.value, cellHeight.value, gap.value)
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            repeat(PREVIEW_GRID_ROWS) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            repeat(rows) { row ->
+                Row(Modifier.height(cellHeight), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     repeat(columns) { column ->
-                        val cell = Modifier.weight(1f).aspectRatio(primary.itemAspect)
-                        PreviewGridCell(view, items, row * columns + column, cell)
+                        PreviewGridCell(view, items, row * columns + column, Modifier.weight(1f).fillMaxHeight())
                     }
                 }
             }
@@ -204,4 +228,18 @@ private fun PreviewTemplateList(primary: ThemePrimary.List, view: ThemeView, ite
         }
         repeat(primary.rows - titles.size) { Box(Modifier.weight(1f)) }
     }
+}
+
+/** A preview cell's height: the width a cell gets across [columns], over its [aspect]. */
+internal fun previewGridCellHeight(width: Float, columns: Int, aspect: Float, gap: Float): Float =
+    ((width - gap * (columns - 1)) / columns).coerceAtLeast(0f) / aspect.coerceAtLeast(0.1f)
+
+/**
+ * The whole rows a preview grid draws, at most [PREVIEW_GRID_MAX_ROWS] and at least one. Only rows
+ * that fit are drawn, so a row never squeezes into the one above it.
+ */
+internal fun previewGridRows(height: Float, cellHeight: Float, gap: Float): Int {
+    if (cellHeight <= 0f) return 1
+    val fit = ((height + gap) / (cellHeight + gap)).toInt()
+    return fit.coerceIn(1, PREVIEW_GRID_MAX_ROWS)
 }

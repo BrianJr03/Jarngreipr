@@ -20,11 +20,12 @@ sealed interface JarnThemeDecodeResult {
 object JarnThemeFormat {
 
     private const val SCHEMA_KEY = "schema"
-    private const val FIRST_SCHEMA = 1
 
     val json = Json { ignoreUnknownKeys = true }
 
-    fun encode(spec: JarnThemeSpec): String = json.encodeToString(JarnThemeSpec.serializer(), spec)
+    /** Writes [spec] with the lowest schema that reads it, see [JarnThemeSpec.minSchema]. */
+    fun encode(spec: JarnThemeSpec): String =
+        json.encodeToString(JarnThemeSpec.serializer(), spec.copy(schema = spec.minSchema))
 
     fun decode(text: String): JarnThemeDecodeResult {
         val root = try {
@@ -38,7 +39,7 @@ object JarnThemeFormat {
         if (schema > JarnThemeSpec.CURRENT_SCHEMA) {
             return JarnThemeDecodeResult.TooNew(schema, JarnThemeSpec.CURRENT_SCHEMA)
         }
-        if (schema < FIRST_SCHEMA) return JarnThemeDecodeResult.Invalid("Unknown schema $schema")
+        if (schema < JarnThemeSpec.FIRST_SCHEMA) return JarnThemeDecodeResult.Invalid("Unknown schema $schema")
 
         return try {
             JarnThemeDecodeResult.Decoded(json.decodeFromJsonElement(JarnThemeSpec.serializer(), root))

@@ -170,6 +170,8 @@ class JarnLookStore @Inject constructor(
             putBoolean(KEY_SPOTLIGHT_VISIBLE, next.spotlightVisible)
             putString(KEY_SPOTLIGHT_PREVIEW, next.spotlightPreview.id)
             putBoolean(KEY_SPOTLIGHT_ART_VIEW, next.spotlightArtView)
+            putBoolean(KEY_IDLE_MOTION, next.idleMotion)
+            putBoolean(KEY_LAYOUT_COMPANION, next.layoutCompanion)
         }
     }
 
@@ -230,6 +232,8 @@ class JarnLookStore @Inject constructor(
         spotlightVisible = prefs.getBoolean(KEY_SPOTLIGHT_VISIBLE, true),
         spotlightPreview = JarnSpotlightPreview.fromId(prefs.getString(KEY_SPOTLIGHT_PREVIEW, null)) ?: JarnSpotlightPreview.Video,
         spotlightArtView = prefs.getBoolean(KEY_SPOTLIGHT_ART_VIEW, false),
+        idleMotion = prefs.getBoolean(KEY_IDLE_MOTION, true),
+        layoutCompanion = prefs.getBoolean(KEY_LAYOUT_COMPANION, false),
     ).coerced()
 
     private fun String?.orderIds(): List<String> =
@@ -327,6 +331,8 @@ class JarnLookStore @Inject constructor(
         const val KEY_SPOTLIGHT_VISIBLE = "spotlight_visible"
         const val KEY_SPOTLIGHT_PREVIEW = "spotlight_preview"
         const val KEY_SPOTLIGHT_ART_VIEW = "spotlight_art_view"
+        const val KEY_IDLE_MOTION = "idle_motion"
+        const val KEY_LAYOUT_COMPANION = "layout_companion"
         const val ORDER_SEPARATOR = ","
         const val KEY_VIDEO_HINT_SHOWN = "video_hint_shown"
         const val KEY_FIRST_RUN_DONE = "first_run_done"

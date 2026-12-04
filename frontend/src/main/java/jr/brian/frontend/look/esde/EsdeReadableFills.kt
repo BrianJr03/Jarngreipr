@@ -71,7 +71,7 @@ private fun ViewSpec.withSurface(ids: Set<String>): ViewSpec {
 private fun ViewSpec.logoTints(): List<ThemeTint> = when (val primary = primary) {
     is ThemePrimary.Shelf -> listOfNotNull(primary.artTint, primary.focusedArtTint).takeIf { primary.art.isLogo() }
     is ThemePrimary.Grid -> listOfNotNull(primary.artTint, primary.focusedArtTint).takeIf { primary.art.isLogo() }
-    is ThemePrimary.List -> null
+    is ThemePrimary.List, is ThemePrimary.Lanes, is ThemePrimary.Drum -> null
 }.orEmpty()
 
 private fun ThemePicture?.isLogo() = this is ThemePicture.SystemArt && kind == SystemArtKind.Logo
@@ -79,14 +79,14 @@ private fun ThemePicture?.isLogo() = this is ThemePicture.SystemArt && kind == S
 private fun ViewSpec.showsText(): Boolean = when (val primary = primary) {
     is ThemePrimary.Shelf -> primary.showTitle || narrow?.primary?.showTitle == true
     is ThemePrimary.Grid -> primary.showTitle || narrow?.primary?.showTitle == true
-    is ThemePrimary.List -> true
+    is ThemePrimary.List, is ThemePrimary.Lanes, is ThemePrimary.Drum -> true
 }
 
 private fun ViewSpec.withoutArtTint(): ViewSpec = copy(
     primary = when (val primary = primary) {
         is ThemePrimary.Shelf -> primary.copy(artTint = null, focusedArtTint = null)
         is ThemePrimary.Grid -> primary.copy(artTint = null, focusedArtTint = null)
-        is ThemePrimary.List -> primary
+        is ThemePrimary.List, is ThemePrimary.Lanes, is ThemePrimary.Drum -> primary
     },
 )
 

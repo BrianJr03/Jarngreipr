@@ -118,6 +118,10 @@ internal fun <T : Any> LibraryShelf(
     geometry: LibraryShelfGeometry = kind.geometry,
 ) {
     if (items.isEmpty()) return
+    geometry.stacks?.let { look ->
+        LibraryShelfAsStacks(items, content, focusedKey, onFocused, modifier, refocusSignal, jump, onLanded, letterJumpEnabled, titleKey, geometry, look)
+        return
+    }
     var chosenKey by remember { mutableStateOf(focusedKey) }
     var fast by remember { mutableStateOf(false) }
     var spinning by remember { mutableStateOf(false) }
@@ -238,7 +242,7 @@ internal class ShelfMetrics(val geometry: LibraryShelfGeometry, val width: Dp, f
     val minGap: Dp = shelfMinGap(fit.cardWidth, fit.cardHeight, geometry.vertical).dp
 }
 
-private fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen: String?, focused: String?): Int {
+internal fun <T> shelfCenterIndex(items: List<T>, itemKey: (T) -> String, chosen: String?, focused: String?): Int {
     val byChosen = items.indexOfFirst { itemKey(it) == chosen }
     if (byChosen >= 0) return byChosen
     return items.indexOfFirst { itemKey(it) == focused }.coerceAtLeast(0)
@@ -272,7 +276,7 @@ private fun Modifier.clipSides(): Modifier = drawWithContent {
  * A swipe steps once per neighbor dragged, so a long drag runs through several items. A
  * [vertical] shelf follows up and down drags instead.
  */
-private fun Modifier.shelfSwipe(vertical: Boolean, stepPx: () -> Float, onStep: (Int) -> Unit): Modifier = pointerInput(vertical) {
+internal fun Modifier.shelfSwipe(vertical: Boolean, stepPx: () -> Float, onStep: (Int) -> Unit): Modifier = pointerInput(vertical) {
     var dragged = 0f
     val onDrag = { change: PointerInputChange, amount: Float ->
         change.consume()
@@ -295,7 +299,7 @@ private fun Modifier.shelfSwipe(vertical: Boolean, stepPx: () -> Float, onStep: 
  * Left and Right move a row, and Down is reserved, so it is swallowed rather than leaving the row.
  * Up and Down move a [vertical] shelf, and Left and Right leave it like Up leaves a row.
  */
-private fun handleShelfKey(event: KeyEvent, vertical: Boolean, onFast: (Boolean) -> Unit, onStep: (Int) -> Unit): Boolean {
+internal fun handleShelfKey(event: KeyEvent, vertical: Boolean, onFast: (Boolean) -> Unit, onStep: (Int) -> Unit): Boolean {
     val delta = shelfKeyDelta(event.key, vertical) ?: return false
     when (event.type) {
         KeyEventType.KeyDown -> if (delta != 0) {
@@ -310,7 +314,7 @@ private fun handleShelfKey(event: KeyEvent, vertical: Boolean, onFast: (Boolean)
 
 /** A change made elsewhere, such as B back to Systems or closing Search, recenters the row. */
 @Composable
-private fun <T> ShelfFollowsLibrary(
+internal fun <T> ShelfFollowsLibrary(
     focusedKey: String?,
     items: List<T>,
     itemKey: (T) -> String,
@@ -324,7 +328,7 @@ private fun <T> ShelfFollowsLibrary(
 }
 
 @Composable
-private fun ShelfReportsFocus(centerKey: String, fast: Boolean, spinning: Boolean, onFocused: (String) -> Unit) {
+internal fun ShelfReportsFocus(centerKey: String, fast: Boolean, spinning: Boolean, onFocused: (String) -> Unit) {
     val report by rememberUpdatedState(onFocused)
     LaunchedEffect(centerKey, fast, spinning) {
         if (spinning) return@LaunchedEffect
@@ -335,7 +339,7 @@ private fun ShelfReportsFocus(centerKey: String, fast: Boolean, spinning: Boolea
 
 /** Leaves a user on the tab row where they are, as the grid does, except right after a tab switch or launch. */
 @Composable
-private fun ShelfTakesFocus(centerKey: String, refocusSignal: Int, spinning: Boolean, requester: () -> FocusRequester) {
+internal fun ShelfTakesFocus(centerKey: String, refocusSignal: Int, spinning: Boolean, requester: () -> FocusRequester) {
     val tabsFocus = LocalJarnTabsFocus.current
     val gate = LocalLibraryRevealGate.current
     LaunchedEffect(centerKey, refocusSignal, spinning, tabsFocus.handoffs) {

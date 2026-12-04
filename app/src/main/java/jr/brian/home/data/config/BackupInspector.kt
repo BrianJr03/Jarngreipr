@@ -280,6 +280,8 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             spotlightVisible = it.spotlightVisible ?: shown?.spotlightVisible,
             spotlightPreview = it.spotlightPreview?.takeIf { id -> JarnSpotlightPreview.fromId(id) != null } ?: shown?.spotlightPreview,
             spotlightArtView = it.spotlightArtView ?: shown?.spotlightArtView,
+            idleMotion = it.idleMotion ?: shown?.idleMotion,
+            layoutCompanion = it.layoutCompanion ?: shown?.layoutCompanion,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&
@@ -335,6 +337,7 @@ private fun JarngreiprConfig.otherSettings(current: JarngreiprConfig): Jarngreip
         jarnVideoHintShown = null,
         jarnEsdeThemeNoticeShown = null,
         jarnSystemSorts = feature.jarnSystemSorts ?: current.feature.jarnSystemSorts,
+        jarnBoxColors = feature.jarnBoxColors ?: current.feature.jarnBoxColors,
         jarnWallpaperScreens = null,
         jarnPreview = null,
         jarnCollections = null,

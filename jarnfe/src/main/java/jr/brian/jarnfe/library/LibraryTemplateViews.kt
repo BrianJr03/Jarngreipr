@@ -16,6 +16,7 @@ import jr.brian.core.model.theme.ThemePicture
 import jr.brian.core.model.theme.ThemePrimary
 import jr.brian.core.model.theme.ThemePrimaryPatch
 import jr.brian.core.model.theme.ThemeRect
+import jr.brian.core.model.theme.ThemeShelfSpine
 import jr.brian.core.model.theme.ThemeSize
 import jr.brian.core.model.theme.ThemeText
 import jr.brian.core.model.theme.ThemeTextRole
@@ -24,11 +25,12 @@ import jr.brian.core.model.theme.ThemeVisibleWhen
 import jr.brian.core.model.theme.ViewSpec
 
 /*
- * The three layout templates from Talanah's #558 spec. Text rects are sized so one line of their
+ * The layout templates: three from Talanah's #558 spec, then Stacks, Lanes and Card file. Text rects are sized so one line of their
  * role, on its readable plate, fits the Thor's Library stage (805px tall at 369 dpi), and
  * everything stays above y = 0.90 so a full screen layout clears the hint bar too. Systems views
  * keep the top LIBRARY_HEADER_BAND clear for the Continue playing strip, so nothing below starts
- * above SYSTEMS_TOP.
+ * above SYSTEMS_TOP. Stacks is the one exception: its systems title sits in the band while there
+ * is no strip, and clearingHeaderBand moves it below the strip when there is one.
  */
 
 private const val SYSTEMS_TOP = LIBRARY_HEADER_BAND + 0.01f
@@ -307,6 +309,104 @@ internal val ListArtSystems = ViewSpec(
     ),
 )
 
+/**
+ * Runs to 0.91, as low as it can and still clear the hint bar full screen, and is as tall as the
+ * games box less its letter tab room (17dp), so system covers match game covers on the Thor
+ * (about 136 by 195dp). It starts well under the game count, and when the Continue playing strip
+ * shows, the title, count and box all move below it (see clearingHeaderBand).
+ */
+private val StacksSystemsBox = ThemeRect(0.03f, 0.272f, 0.94f, 0.638f)
+
+/**
+ * The Stacks system title and count sit at the top of the systems area, where the game title sits
+ * in the games view, as long as there is no Continue playing strip to make room for. The systems
+ * area starts 55px lower on the Thor than the game list's (under the tabs rather than the list's
+ * own header), so the title hangs from the top of a slot just above the area: its text then
+ * starts at y168px, the same place as the game title's, and the count keeps its old gap under it.
+ */
+private val StacksSystemsTitle = ThemeRect(0.05f, -0.019f, 0.55f, 0.125f)
+private val StacksSystemsCount = ThemeRect(0.05f, 0.069f, 0.40f, 0.075f)
+
+/** Ends at 0.91 like the systems box; its height sets the game covers (about 136 by 195dp on the Thor). */
+private val StacksGamesBox = ThemeRect(0.03f, 0.267f, 0.94f, 0.643f)
+private val StacksGamesItem = ThemeSize(0.21f, 0.53f)
+private val LanesSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
+private val LanesGamesBox = ThemeRect(0.03f, 0.06f, 0.94f, 0.84f)
+private val CardFileGamesBox = ThemeRect(0.03f, 0.06f, 0.80f, 0.84f)
+/** Systems have no A to Z rail, so their box runs to the stage margin and the side panel gets the room. */
+private val CardFileSystemsBox = ThemeRect(0.03f, SYSTEMS_TOP, 0.94f, 0.90f - SYSTEMS_TOP)
+private const val LANE_OPEN = 0.6f
+private const val LANE_CLOSED = 0.1f
+
+/** Systems stand as spines with their logos; tabs mark letters only where there are many items. */
+internal val StacksSystems = ViewSpec(
+    primary = ThemePrimary.Shelf(
+        box = StacksSystemsBox,
+        showTitle = false,
+        spine = ThemeShelfSpine(letterTabs = false),
+    ),
+    layers = listOf(
+        text(
+            "title",
+            StacksSystemsTitle,
+            systemText(SystemTextField.Title),
+            ThemeTextRole.Title,
+            verticalAlign = ThemeAlign.Start,
+        ),
+        text(
+            "count",
+            StacksSystemsCount,
+            systemText(SystemTextField.GameCount),
+            ThemeTextRole.Label,
+            ThemeColorRole.TextMid,
+        ),
+    ),
+    narrow = ShelfOneNeighbor,
+)
+
+internal val StacksGames = ViewSpec(
+    primary = ThemePrimary.Shelf(
+        box = StacksGamesBox,
+        art = ThemePicture.GameMedia(MediaKind.Cover),
+        showTitle = false,
+        itemSize = StacksGamesItem,
+        spine = ThemeShelfSpine(),
+    ),
+    layers = listOf(
+        text("title", ThemeRect(0.05f, 0.04f, 0.60f, 0.125f), gameText(GameTextField.Title), ThemeTextRole.Title),
+        year("year", ThemeRect(0.05f, 0.17f, 0.10f, 0.075f)),
+        text(
+            "genre",
+            ThemeRect(0.16f, 0.17f, 0.30f, 0.075f),
+            gameText(GameTextField.Genre),
+            ThemeTextRole.Label,
+            ThemeColorRole.TextMid,
+        ),
+    ),
+    narrow = ShelfOneNeighbor,
+)
+
+/**
+ * Lanes browses the whole library from the Systems tab, so its games view only shows inside a
+ * system opened some other way. The open lane takes most of the room and closed lanes stay one
+ * bar tall, as in Peach's design.
+ */
+internal val LanesSystems = ViewSpec(primary = ThemePrimary.Lanes(box = LanesSystemsBox, openHeight = LANE_OPEN, closedHeight = LANE_CLOSED))
+
+internal val LanesGames = ViewSpec(primary = ThemePrimary.Lanes(box = LanesGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover)))
+
+/**
+ * Card file's list box leaves room beside the drum for its side panel (the letter, its count and
+ * the card's place), so the view needs no detail layers of its own.
+ */
+internal val CardFileSystems = ViewSpec(
+    primary = ThemePrimary.Drum(box = CardFileSystemsBox, letterTabs = false, itemAspect = 1.6f),
+)
+
+internal val CardFileGames = ViewSpec(
+    primary = ThemePrimary.Drum(box = CardFileGamesBox, art = ThemePicture.GameMedia(MediaKind.Cover), itemAspect = 0.70f),
+)
+
 private fun gameText(field: GameTextField) = ThemeText.Game(field)
 
 private fun systemText(field: SystemTextField) = ThemeText.System(field)
@@ -332,6 +432,7 @@ private fun text(
     color: ThemeColorRole = ThemeColorRole.TextHigh,
     maxLines: Int = 1,
     stack: String? = null,
+    verticalAlign: ThemeAlign? = null,
 ) = ThemeLayer.Text(
     id = id,
     rect = rect,
@@ -340,7 +441,7 @@ private fun text(
     style = style,
     color = color,
     maxLines = maxLines,
-    verticalAlign = if (stack != null) ThemeAlign.Start else ThemeAlign.Center,
+    verticalAlign = verticalAlign ?: if (stack != null) ThemeAlign.Start else ThemeAlign.Center,
     stack = stack,
 )
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads a uiautomator XML dump. Usage: uiquery.py FILE role|has TEXT|selected LABEL...|focused|checked"""
+"""Reads a uiautomator XML dump. Usage: uiquery.py FILE role|has TEXT|selected LABEL...|focused|checked|enabled"""
 import sys
 import xml.etree.ElementTree as ET
 
@@ -68,6 +68,21 @@ def checked(root):
     return ""
 
 
+def enabled(root):
+    """The focused row: "false" when it or its switch is disabled, otherwise "true". A disabled
+    Compose switch drops its checkable flag, so the row's own enabled flag decides first."""
+    for node in root.iter("node"):
+        if node.get("focused") != "true":
+            continue
+        if node.get("enabled") == "false":
+            return "false"
+        for item in node.iter("node"):
+            if item.get("checkable") == "true" and item.get("enabled") == "false":
+                return "false"
+        return "true"
+    return ""
+
+
 def main(argv):
     if len(argv) < 3:
         return 2
@@ -86,6 +101,8 @@ def main(argv):
         print(focused(root))
     elif command == "checked":
         print(checked(root))
+    elif command == "enabled":
+        print(enabled(root))
     else:
         return 2
     return 0
