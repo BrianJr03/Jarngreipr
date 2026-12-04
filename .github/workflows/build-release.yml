@@ -168,7 +168,7 @@ jobs:
           path: app/build/outputs/apk/standard/release/${{ steps.rename.outputs.apk_name }}
 
       - name: Notify Discord of manual release
-        if: github.event_name == 'workflow_dispatch' && inputs.create_release
+        if: vars.DISCORD_POSTS == 'on' && github.event_name == 'workflow_dispatch' && inputs.create_release
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_PUBLIC_WEBHOOK_URL }}
           VERSION: ${{ steps.version.outputs.version_name }}
@@ -208,7 +208,7 @@ jobs:
           retention-days: 90
 
       - name: Post to Discord early-builds
-        if: github.event_name == 'push'
+        if: vars.DISCORD_POSTS == 'on' && github.event_name == 'push'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SUPPORTER_ROLE_ID: ${{ secrets.SUPPORTER_ROLE_ID }}
