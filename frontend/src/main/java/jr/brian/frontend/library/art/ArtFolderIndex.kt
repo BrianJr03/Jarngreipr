@@ -5,21 +5,33 @@ import jr.brian.frontend.library.media.MediaKind
 import jr.brian.frontend.library.media.MediaLayout
 import jr.brian.frontend.library.media.RetroHraiLayout
 import jr.brian.frontend.library.media.StemMatch
+import jr.brian.frontend.library.media.looseArtKey
 import java.io.File
 
 /**
  * Read-only index of one art source. Separate from `MediaIndex` so Classic's
  * first-write-wins resolution stays untouched. Ranking is deterministic and
- * does not depend on `listFiles` order.
+ * does not depend on `listFiles` order. Exact names win; [looseArtKey] is only
+ * tried once no folder has an exact match.
  */
 internal class ArtFolderIndex private constructor(
     private val files: Map<Key, String>,
+    private val looseFiles: Map<Key, String>,
     val fileCount: Int,
 ) {
-    fun find(systemFolders: List<String>, basenames: List<String>, kind: MediaKind): String? {
+    fun find(systemFolders: List<String>, basenames: List<String>, kind: MediaKind): String? =
+        findIn(files, systemFolders, basenames.map { it.lowercase() }, kind)
+            ?: findIn(looseFiles, systemFolders, basenames.mapNotNull(::looseArtKey), kind)
+
+    private fun findIn(
+        index: Map<Key, String>,
+        systemFolders: List<String>,
+        names: List<String>,
+        kind: MediaKind,
+    ): String? {
         for (folder in systemFolders) {
-            for (name in basenames) {
-                files[Key(folder.lowercase(), kind, name.lowercase())]?.let { return it }
+            for (name in names) {
+                index[Key(folder.lowercase(), kind, name)]?.let { return it }
             }
         }
         return null
@@ -48,6 +60,7 @@ internal class ArtFolderIndex private constructor(
             systems: Set<String>,
         ): ArtFolderIndex {
             val best = HashMap<Key, Pair<Rank, String>>()
+            val looseBest = HashMap<Key, Pair<Rank, String>>()
             val seen = HashSet<String>()
             roots.forEachIndexed { rootIndex, root ->
                 if (!root.isDirectory) return@forEachIndexed
@@ -58,13 +71,13 @@ internal class ArtFolderIndex private constructor(
                             for (file in listFiles(dir)) {
                                 seen += file.absolutePath
                                 for (match in matchesFor(layout, kind, file)) {
-                                    val key = Key(system.lowercase(), kind, match.key)
                                     val rank = Rank(
                                         rootIndex, layoutIndex, match.tier, match.ordinal, file.name,
                                     )
-                                    val current = best[key]
-                                    if (current == null || rank < current.first) {
-                                        best[key] = rank to file.absolutePath
+                                    val sys = system.lowercase()
+                                    best.keep(Key(sys, kind, match.key), rank, file.absolutePath)
+                                    looseArtKey(match.key)?.let {
+                                        looseBest.keep(Key(sys, kind, it), rank, file.absolutePath)
                                     }
                                 }
                             }
@@ -72,7 +85,16 @@ internal class ArtFolderIndex private constructor(
                     }
                 }
             }
-            return ArtFolderIndex(best.mapValues { it.value.second }, seen.size)
+            return ArtFolderIndex(
+                best.mapValues { it.value.second },
+                looseBest.mapValues { it.value.second },
+                seen.size,
+            )
+        }
+
+        private fun HashMap<Key, Pair<Rank, String>>.keep(key: Key, rank: Rank, path: String) {
+            val current = this[key]
+            if (current == null || rank < current.first) this[key] = rank to path
         }
 
         private fun listFiles(dir: File): List<File> =
