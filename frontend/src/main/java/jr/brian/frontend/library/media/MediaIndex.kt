@@ -26,6 +26,7 @@ import java.io.File
  */
 class MediaIndex private constructor(
     private val byKind: Map<ResolveKey, Map<String, String>>,
+    private val looseByKind: Map<ResolveKey, Map<String, String>>,
 ) {
 
     /**
@@ -54,13 +55,18 @@ class MediaIndex private constructor(
      * Look up every known media file for [systemFolder] / [basename].
      * Case-insensitive — ES-DE sometimes capitalises filenames
      * (`Super Mario 64.png` vs `super mario 64.png`) and the two
-     * shouldn't miss each other.
+     * shouldn't miss each other. A kind with no exact match falls back
+     * to [looseArtKey], so renamed ROMs keep their art.
      */
     fun resolve(systemFolder: String, basename: String): Resolved {
         if (basename.isEmpty()) return Resolved.EMPTY
         val lower = basename.lowercase()
-        fun lookup(kind: MediaKind): String? =
-            byKind[ResolveKey(systemFolder.lowercase(), kind)]?.get(lower)
+        val loose = looseArtKey(basename)
+        fun lookup(kind: MediaKind): String? {
+            val key = ResolveKey(systemFolder.lowercase(), kind)
+            return byKind[key]?.get(lower)
+                ?: loose?.let { looseByKind[key]?.get(it) }
+        }
         return Resolved(
             cover = lookup(MediaKind.Cover),
             marquee = lookup(MediaKind.Marquee),
@@ -92,6 +98,7 @@ class MediaIndex private constructor(
             systems: Set<String>,
         ): MediaIndex {
             val out = HashMap<ResolveKey, HashMap<String, String>>()
+            val looseOut = HashMap<ResolveKey, HashMap<String, String>>()
             for (root in mediaRoots) {
                 if (!root.exists() || !root.isDirectory) continue
                 for (layout in layouts) {
@@ -106,7 +113,9 @@ class MediaIndex private constructor(
                                 .filter { it.isFile }
                             if (files.isEmpty()) continue
                             val bucket = out.getOrPut(ResolveKey(sysLower, kind)) { HashMap() }
-                            for (file in files) {
+                            val looseBucket = looseOut.getOrPut(ResolveKey(sysLower, kind)) { HashMap() }
+                            // Sorted so two files with one loose key resolve the same way every time.
+                            for (file in files.sortedBy { it.name }) {
                                 val base = file.nameWithoutExtension.lowercase()
                                 if (base.isEmpty()) continue
                                 // First-write-wins across layouts and roots: a user who
@@ -114,15 +123,16 @@ class MediaIndex private constructor(
                                 // first configured root. The repository passes layouts
                                 // in a fixed order so this is predictable.
                                 bucket.putIfAbsent(base, file.absolutePath)
+                                looseArtKey(base)?.let { looseBucket.putIfAbsent(it, file.absolutePath) }
                             }
                         }
                     }
                 }
             }
-            return MediaIndex(out)
+            return MediaIndex(out, looseOut)
         }
 
         /** Empty index — resolve() always returns Resolved.EMPTY. */
-        fun empty(): MediaIndex = MediaIndex(emptyMap())
+        fun empty(): MediaIndex = MediaIndex(emptyMap(), emptyMap())
     }
 }
