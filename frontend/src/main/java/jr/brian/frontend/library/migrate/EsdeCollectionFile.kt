@@ -5,7 +5,7 @@ import jr.brian.frontend.library.collections.COLLECTION_NAME_MAX_LENGTH
 private const val CUSTOM_PREFIX = "custom-"
 private const val CFG_SUFFIX = ".cfg"
 private const val ROMPATH_TOKEN = "%ROMPATH%"
-private const val BOM = "﻿"
+private const val BOM = "\uFEFF"
 private const val SDCARD = "/sdcard"
 private const val INTERNAL_STORAGE = "/storage/emulated/0"
 
