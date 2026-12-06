@@ -231,6 +231,10 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE absolutePath = :absolutePath LIMIT 1")
     suspend fun findByAbsolutePath(absolutePath: String): GameEntity?
 
+    /** Any copy of the game, whichever source lists it, hidden or not. */
+    @Query("SELECT * FROM games WHERE systemId = :systemId AND relativePath = :relativePath LIMIT 1")
+    suspend fun findByKey(systemId: String, relativePath: String): GameEntity?
+
     @Delete
     suspend fun delete(game: GameEntity)
 

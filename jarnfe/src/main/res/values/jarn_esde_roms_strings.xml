@@ -11,7 +11,7 @@
     <!-- Import from ES-DE (#467) -->
     <string name="jarnfe_esde_import_title">Bring over ES-DE</string>
     <string name="jarnfe_esde_import_found">Found %1$s and %2$s in ES-DE.</string>
-    <string name="jarnfe_esde_import_found_unread">ES-DE is on this device. Jarn can bring over your favorites and play time.</string>
+    <string name="jarnfe_esde_import_found_unread">ES-DE is on this device. Jarn can bring over your favorites, play time and collections.</string>
     <plurals name="jarnfe_esde_import_count_games">
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
@@ -23,7 +23,7 @@
     <string name="jarnfe_esde_import_bring">Bring them over</string>
     <string name="jarnfe_esde_import_not_now">Not now</string>
     <string name="jarnfe_esde_import_notice_title">Read your ES-DE files</string>
-    <string name="jarnfe_esde_import_notice_message">Jarn reads ES-DE\'s settings and game lists to find your games, favorites and play time. It never changes your ES-DE files. This needs file access.</string>
+    <string name="jarnfe_esde_import_notice_message">Jarn reads ES-DE\'s settings and game lists to find your games, favorites, play time and collections. It never changes your ES-DE files. This needs file access.</string>
     <string name="jarnfe_esde_import_no_access">Jarn can\'t see ES-DE without file access.</string>
     <string name="jarnfe_esde_import_retry">Try again</string>
     <string name="jarnfe_esde_import_failed">Couldn\'t bring over ES-DE. Try again.</string>
@@ -63,13 +63,30 @@
         <item quantity="one">%1$d emulator pick skipped, Jarn can\'t use it yet</item>
         <item quantity="other">%1$d emulator picks skipped, Jarn can\'t use them yet</item>
     </plurals>
+    <plurals name="jarnfe_esde_import_collections">
+        <item quantity="one">%1$d collection added</item>
+        <item quantity="other">%1$d collections added</item>
+    </plurals>
+    <plurals name="jarnfe_esde_import_collection_games">
+        <item quantity="one">%1$d game matched in collections</item>
+        <item quantity="other">%1$d games matched in collections</item>
+    </plurals>
+    <plurals name="jarnfe_esde_import_collection_missing">
+        <item quantity="one">%1$d collection game not found in your library</item>
+        <item quantity="other">%1$d collection games not found in your library</item>
+    </plurals>
+    <plurals name="jarnfe_esde_import_count_collections">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
     <string name="jarnfe_esde_import_list_separator">", "</string>
-    <string name="jarnfe_esde_import_ready_row">Bring over ES-DE favorites and play time</string>
+    <string name="jarnfe_esde_import_ready_row">Bring over ES-DE favorites, play time and collections</string>
     <string name="jarnfe_esde_import_skip_notice">ES-DE found. Bring it over in Settings, Library.</string>
     <string name="jarnfe_esde_import_settings_group">ES-DE</string>
     <string name="jarnfe_esde_import_reimport">Re-import from ES-DE</string>
     <string name="jarnfe_esde_import_reimport_hint">Fills in missing details. Never removes anything.</string>
     <string name="jarnfe_esde_import_last">Last import: %1$s, %2$s</string>
+    <string name="jarnfe_esde_import_last_with_collections">Last import: %1$s, %2$s, %3$s</string>
     <string name="jarnfe_esde_import_read_gamelist">Read gamelist.xml</string>
     <string name="jarnfe_esde_import_read_gamelist_hint">Use names and details from ES-DE</string>
 </resources>
