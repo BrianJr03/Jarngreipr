@@ -234,9 +234,27 @@ cleanup() {
   restore_focus_lock
 }
 
-# The app reopens on the screen it was left on, so B backs out of Settings or an open list.
+deck_shows_settings() { ui_wait_role deck && [ -n "$(ui_selected "${SETTINGS_TABS[@]}")" ]; }
+
+# Settings can reopen on the Deck, with only its Live preview on top, and only B on the Deck closes
+# it. The Deck is made active first, since key presses go to whichever screen is active.
+leave_deck_settings() {
+  local i
+  activate_display "$DECK_DISPLAY" || return 1
+  for ((i = 0; i < MAX_BACKS; i++)); do
+    deck_shows_settings || return 0
+    key "$KEY_B" || return 1
+    pause 1.5
+  done
+  ! deck_shows_settings
+}
+
+# The app reopens on the screen it was left on, so B backs out of Settings or an open list, on the
+# Deck first and then on Stage.
 leave_to_library() {
   local i
+  leave_deck_settings || { fail "Settings on the Deck did not close after $MAX_BACKS presses of B"; return 1; }
+  activate_display "$STAGE_DISPLAY" || return 1
   for ((i = 0; i < MAX_BACKS; i++)); do
     ui_wait_role stage || return 1
     ui_has "$LIBRARY_TAB" && return 0
