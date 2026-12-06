@@ -41,6 +41,12 @@ internal fun ColumnScope.LibraryCardFileSystemPanel(system: JarnLibrarySystem, l
     }
 }
 
+/** The top of the Card File side panel for a [collection] among the systems: its count. */
+@Composable
+internal fun ColumnScope.LibraryCardFileCollectionPanel(collection: JarnCollection) {
+    JarnText(gameCountText(collection.gameCount), cardFileStatStyle(CardFileStatSize, CardFileStatLine), JarnTheme.colors.textMid, maxLines = 1)
+}
+
 @Composable
 private fun cardFileStatStyle(size: TextUnit, line: TextUnit) =
     JarnTheme.type.label.copy(fontSize = size, lineHeight = line)

@@ -45,9 +45,9 @@ internal fun AssignStacksBoxPresets(systemIds: List<String>) {
 }
 
 /** [item]'s box colour: a game's own, else its system's own, else its system's assigned preset. Null keeps the automatic colour. */
-internal fun JarnBoxColors.forItem(item: Any): JarnBoxColor? = when (item) {
-    is JarnLibraryGame -> forGame(item.id, item.systemId)
-    is JarnLibrarySystem -> forSystem(item.id)
+internal fun JarnBoxColors.forItem(item: Any): JarnBoxColor? = when (val subject = stacksSubject(item)) {
+    is JarnLibraryGame -> forGame(subject.id, subject.systemId)
+    is JarnLibrarySystem -> forSystem(subject.id)
     else -> null
 }
 

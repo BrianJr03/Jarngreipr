@@ -282,6 +282,7 @@ private fun lookChange(backup: FeatureConfig, current: FeatureConfig): JarnBacku
             spotlightArtView = it.spotlightArtView ?: shown?.spotlightArtView,
             idleMotion = it.idleMotion ?: shown?.idleMotion,
             layoutCompanion = it.layoutCompanion ?: shown?.layoutCompanion,
+            collectionsInSystems = it.collectionsInSystems ?: shown?.collectionsInSystems,
         )
     } ?: shown
     val same = (backup.jarnLook ?: current.jarnLook) == current.jarnLook &&
