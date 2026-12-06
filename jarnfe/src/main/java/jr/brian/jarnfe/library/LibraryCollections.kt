@@ -33,6 +33,7 @@ internal const val COLLECTION_MOSAIC_SIZE = 4
 internal const val COLLECTION_MOSAIC_TAG = "collection_mosaic"
 internal const val COLLECTION_ICON_TAG = "collection_icon"
 internal const val COLLECTION_IMAGE_TAG = "collection_image"
+internal const val COLLECTION_COVER_TAG = "collection_cover"
 private const val COLLECTION_SKELETON_RATIO = 16f / 10f
 private const val MOSAIC_COLUMNS = 2
 private val CollectionIconSize = 40.dp
@@ -61,15 +62,38 @@ internal fun rememberCollectionItems(
     return items
 }
 
-/** The collection's own image, else four covers or app icons as a 2 by 2 mosaic, else the collection icon. */
+/** What a collection tile draws, picked by [collectionArtFor]. */
+internal sealed interface CollectionArt {
+    data object Image : CollectionArt
+    data object Mosaic : CollectionArt
+    data class Cover(val item: JarnCollectionItem) : CollectionArt
+    data object Icon : CollectionArt
+}
+
+/**
+ * The collection's own image, else a 2 by 2 mosaic once it holds [COLLECTION_MOSAIC_SIZE] items,
+ * else the first item with art (a game with a cover, or an app), else the collection icon.
+ */
+internal fun collectionArtFor(collection: JarnCollection, covers: List<JarnCollectionItem>?): CollectionArt {
+    if (collection.imagePath != null) return CollectionArt.Image
+    if (covers == null) return CollectionArt.Icon
+    if (covers.size >= COLLECTION_MOSAIC_SIZE) return CollectionArt.Mosaic
+    return covers.firstOrNull { it.hasArt() }?.let { CollectionArt.Cover(it) } ?: CollectionArt.Icon
+}
+
+private fun JarnCollectionItem.hasArt(): Boolean = when (this) {
+    is JarnCollectionItem.Game -> !game.artPath.isNullOrBlank()
+    is JarnCollectionItem.App -> true
+}
+
+/** Draws the art [collectionArtFor] picks for [collection]. */
 @Composable
 internal fun BoxScope.LibraryCollectionArt(collection: JarnCollection, covers: List<JarnCollectionItem>?) {
-    if (collection.imagePath != null) {
-        LibraryCollectionImage(collection)
-    } else if (covers != null && covers.size >= COLLECTION_MOSAIC_SIZE) {
-        LibraryCollectionMosaic(covers)
-    } else {
-        LibraryCollectionIcon()
+    when (val art = collectionArtFor(collection, covers)) {
+        CollectionArt.Image -> LibraryCollectionImage(collection)
+        CollectionArt.Mosaic -> LibraryCollectionMosaic(covers.orEmpty())
+        is CollectionArt.Cover -> LibraryCollectionCover(art.item)
+        CollectionArt.Icon -> LibraryCollectionIcon()
     }
 }
 
@@ -89,6 +113,11 @@ private fun BoxScope.LibraryCollectionMosaic(covers: List<JarnCollectionItem>) {
             }
         }
     }
+}
+
+@Composable
+private fun BoxScope.LibraryCollectionCover(item: JarnCollectionItem) {
+    Box(Modifier.matchParentSize().testTag(COLLECTION_COVER_TAG)) { LibraryCollectionMosaicCell(item) }
 }
 
 @Composable
