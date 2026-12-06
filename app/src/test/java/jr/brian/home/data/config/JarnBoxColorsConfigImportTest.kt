@@ -69,7 +69,7 @@ class JarnBoxColorsConfigImportTest {
 
     @Test
     fun `schema version covers box colours`() {
-        assertEquals(92, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(93, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

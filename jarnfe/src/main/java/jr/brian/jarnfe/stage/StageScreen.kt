@@ -59,7 +59,7 @@ import jr.brian.jarnfe.library.LibraryShelfGlow
 import jr.brian.jarnfe.library.libraryShelfGlowFor
 import jr.brian.jarnfe.library.LibraryShelfGlowLayer
 import jr.brian.jarnfe.library.LocalLibraryShelfGlow
-import jr.brian.jarnfe.library.collectionAnchorKey
+import jr.brian.jarnfe.library.libraryDepthAnchor
 import jr.brian.jarnfe.library.LibraryCollectionList
 import jr.brian.jarnfe.library.LibraryCollectionListTitle
 import jr.brian.jarnfe.library.LibraryGameList
@@ -249,12 +249,7 @@ private fun stageRouteLevel(route: StageRoute): Int? = when (route) {
     else -> null
 }
 
-private fun depthAnchorKey(state: JarnSessionState): String? =
-    if (state.librarySection == LibrarySection.Collections) {
-        collectionAnchorKey(JarnLibrary.state.openCollectionId)
-    } else {
-        JarnLibrary.state.openSystemId
-    }
+private fun depthAnchorKey(state: JarnSessionState): String? = JarnLibrary.state.libraryDepthAnchor(state.librarySection)
 
 @Composable
 private fun StageRouteBody(state: JarnSessionState, route: StageRoute) {

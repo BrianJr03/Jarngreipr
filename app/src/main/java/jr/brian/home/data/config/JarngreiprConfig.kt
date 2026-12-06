@@ -305,6 +305,9 @@ data class JarngreiprConfig(
         //      from the colour as it is now) as well as "white" or "black". Older apps drop an LED entry.
         //      White left the presets: a v91 player pick of White restores as a Custom colour, and a
         //      system assigned White at random is re-rolled once from the 9 presets left.
-        const val CONFIG_VERSION = 92
+        // v93: added JarnDisplayConfig.collectionsInSystems, whether the Jarn FE Library's Systems tab
+        //      shows the player's own collections as tiles after the systems. Null on older blobs keeps
+        //      the current value (off for a fresh install).
+        const val CONFIG_VERSION = 93
     }
 }

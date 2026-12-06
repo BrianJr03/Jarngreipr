@@ -2,37 +2,33 @@ package jr.brian.jarnfe.library
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import jr.brian.jarnfe.themekit.FocusedItem
 
-/** The systems as a theme's text list, with the Continue playing card above, as in the grid. */
+/**
+ * The Systems tab's [entries] as a theme's text list, with the Continue playing card above, as in
+ * the grid. A collection's row carries its mark.
+ */
 @Composable
 internal fun LibrarySystemRows(
     library: JarnLibraryStore,
+    entries: List<LibrarySystemsEntry>,
     geometry: LibraryListGeometry,
     onFocused: (String) -> Unit,
-    onOpenSystem: (String) -> Unit,
+    onOpen: (LibrarySystemsEntry) -> Unit,
 ) {
     val state = library.state
     LibraryThemeList(
-        items = state.systems.items,
-        content = systemListContent(onOpenSystem),
+        items = entries,
+        content = remember(onOpen) { systemsTabListContent(onOpen) },
         geometry = geometry,
         focusBorder = rememberSystemFocusBorder(),
-        focusedKey = state.focusedSystem?.id,
+        focusedKey = state.focusedSystemsKey,
         onFocused = onFocused,
+        refocusSignal = library.collectionFocusTake,
         header = librarySystemsHeader(library),
         letterJumpEnabled = false,
     )
 }
-
-private fun systemListContent(onOpenSystem: (String) -> Unit) = LibraryListContent<JarnLibrarySystem>(
-    itemKey = JarnLibrarySystem::id,
-    itemTitle = JarnLibrarySystem::title,
-    itemFocus = FocusedItem::System,
-    onOpen = { onOpenSystem(it.id) },
-    itemModifier = { Modifier.librarySystemAnchor(it.id) },
-)
 
 /** Games as a theme's text list. A game's own system comes along, for system fields on its second line. */
 @Composable

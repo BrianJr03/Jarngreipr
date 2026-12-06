@@ -47,6 +47,7 @@ internal fun JarnDisplaySection() {
 private fun BrowsingGroup(store: JarnLookStore, display: JarnDisplayPrefs) {
     SettingsGroup(R.string.jarnfe_settings_browsing_title) {
         SystemNamesRow(store, display.systemNamesVisible)
+        CollectionsInSystemsRow(store, display.collectionsInSystems)
         JarnCoverGlowRow(display.coverGlow) { store.updateDisplay { it.copy(coverGlow = it.coverGlow.next()) } }
     }
 }

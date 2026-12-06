@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,7 +69,8 @@ internal fun libraryListRowHeight(boxHeight: Dp, padding: Dp, spacing: Dp, geome
 
 /**
  * What a theme list shows for one item. [itemFocus] is the item as a theme binding sees it, so the
- * secondary line reads the same fields the decor layers do.
+ * secondary line reads the same fields the decor layers do. [itemLeading] is an optional mark
+ * before the title, drawn in the title's color.
  */
 internal class LibraryListContent<T>(
     val itemKey: (T) -> String,
@@ -75,6 +78,7 @@ internal class LibraryListContent<T>(
     val itemFocus: (T) -> FocusedItem,
     val onOpen: (T) -> Unit,
     val itemModifier: (T) -> Modifier = { Modifier },
+    val itemLeading: (T) -> (@Composable (Color) -> Unit)? = { null },
 )
 
 /**
@@ -131,6 +135,7 @@ internal fun <T : Any> LibraryThemeList(
                 modifier = itemModifier.then(content.itemModifier(item)).jarnFocusGlideItem(glide).height(rowHeight),
                 focusStyle = JarnFocusStyle.Glide,
                 colors = rowColors,
+                leading = content.itemLeading(item),
             )
         }
     }
@@ -151,6 +156,7 @@ internal fun LibraryThemeListRow(
     titleStyle: TextStyle = JarnTheme.type.labelStrong,
     focusStyle: JarnFocusStyle = JarnFocusStyle.Ring,
     colors: LibraryListRowColors = LibraryListRowColors(JarnTheme.colors.textHigh, JarnTheme.colors.textMid),
+    leading: (@Composable (Color) -> Unit)? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val filled = colors.focusFill != null && source.collectIsFocusedAsState().value
@@ -166,8 +172,26 @@ internal fun LibraryThemeListRow(
     ) {
         val titleColor = if (filled) colors.focusTitle else colors.title
         val secondaryColor = if (filled) colors.focusSecondary else colors.secondary
-        JarnText(title, titleStyle, titleColor, maxLines = 1, textAlign = align.textAlign)
+        LibraryThemeListTitle(title, titleStyle, titleColor, align, leading)
         secondary?.let { JarnText(it, JarnTheme.type.caption, secondaryColor, maxLines = 1, textAlign = align.textAlign) }
+    }
+}
+
+@Composable
+private fun LibraryThemeListTitle(
+    title: String,
+    style: TextStyle,
+    color: Color,
+    align: ThemeAlign,
+    leading: (@Composable (Color) -> Unit)?,
+) {
+    if (leading == null) {
+        JarnText(title, style, color, maxLines = 1, textAlign = align.textAlign)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(JarnTheme.space.xs), verticalAlignment = Alignment.CenterVertically) {
+        leading(color)
+        JarnText(title, style, color, maxLines = 1, textAlign = align.textAlign)
     }
 }
 
