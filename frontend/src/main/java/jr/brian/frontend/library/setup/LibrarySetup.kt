@@ -21,6 +21,8 @@ import jr.brian.frontend.library.db.SourceGameCount
 import jr.brian.frontend.library.migrate.EsdeImportProgress
 import jr.brian.frontend.library.migrate.EsdeAltEmulatorImport
 import jr.brian.frontend.library.migrate.EsdeAltEmulatorResult
+import jr.brian.frontend.library.migrate.EsdeCollectionImport
+import jr.brian.frontend.library.migrate.EsdeCollectionImportResult
 import jr.brian.frontend.library.migrate.EsdeImportSummary
 import jr.brian.frontend.library.migrate.LibraryMigration
 import jr.brian.frontend.library.systems.SystemCatalog
@@ -99,6 +101,7 @@ class LibrarySetup @Inject constructor(
     private val esdeDetector: EsdeDetector,
     private val esdeHistory: EsdeImportHistory,
     private val esdeEmulators: EsdeAltEmulatorImport,
+    private val esdeCollections: EsdeCollectionImport,
     private val forgetter: LibraryFolderForgetter,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -180,7 +183,8 @@ class LibrarySetup @Inject constructor(
      * "Import from ES-DE": reads every gamelist now, changed or not, once
      * no scan is running. Fills gaps only, like every import. Without file
      * access nothing is read, and the summary says so. Only this user-started
-     * import brings ES-DE's emulator picks over; start, scan and Refresh never do.
+     * import brings ES-DE's emulator picks and custom collections over; start,
+     * scan and Refresh never do.
      */
     suspend fun importFromEsde(): EsdeImportSummary {
         val esde = esdeDetector.check()
@@ -190,7 +194,10 @@ class LibrarySetup @Inject constructor(
         val emulators = runCatching { esdeEmulators.run() }
             .onFailure { Log.w(TAG, "ES-DE emulator import failed", it) }
             .getOrDefault(EsdeAltEmulatorResult())
-        val summary = gamelistSummary.withEmulators(emulators)
+        val collections = runCatching { esdeCollections.run() }
+            .onFailure { Log.w(TAG, "ES-DE collection import failed", it) }
+            .getOrDefault(EsdeCollectionImportResult())
+        val summary = gamelistSummary.withEmulators(emulators).withCollections(collections)
         Log.i(TAG, summary.emulatorLogLine())
         esdeHistory.save(summary)
         return summary

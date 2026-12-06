@@ -37,6 +37,11 @@ class EsdeImportHistory @Inject constructor(@ApplicationContext context: Context
             putInt(KEY_EMULATOR_GAMES, summary.emulatorGamesSet)
             putInt(KEY_EMULATOR_KEPT, summary.emulatorKeptExisting)
             putInt(KEY_EMULATOR_SKIPPED, summary.emulatorSkipped)
+            putInt(KEY_COLLECTIONS, summary.collectionsFound)
+            putInt(KEY_COLLECTIONS_CREATED, summary.collectionsCreated)
+            putInt(KEY_COLLECTION_GAMES, summary.collectionGamesMatched)
+            putInt(KEY_COLLECTION_GAMES_ADDED, summary.collectionGamesAdded)
+            putInt(KEY_COLLECTION_GAMES_MISSING, summary.collectionGamesNotFound)
         }
     }
 
@@ -54,6 +59,11 @@ class EsdeImportHistory @Inject constructor(@ApplicationContext context: Context
             emulatorGamesSet = prefs.getInt(KEY_EMULATOR_GAMES, 0),
             emulatorKeptExisting = prefs.getInt(KEY_EMULATOR_KEPT, 0),
             emulatorSkipped = prefs.getInt(KEY_EMULATOR_SKIPPED, 0),
+            collectionsFound = prefs.getInt(KEY_COLLECTIONS, 0),
+            collectionsCreated = prefs.getInt(KEY_COLLECTIONS_CREATED, 0),
+            collectionGamesMatched = prefs.getInt(KEY_COLLECTION_GAMES, 0),
+            collectionGamesAdded = prefs.getInt(KEY_COLLECTION_GAMES_ADDED, 0),
+            collectionGamesNotFound = prefs.getInt(KEY_COLLECTION_GAMES_MISSING, 0),
         )
     }
 
@@ -71,5 +81,10 @@ class EsdeImportHistory @Inject constructor(@ApplicationContext context: Context
         const val KEY_EMULATOR_GAMES = "emulator_games"
         const val KEY_EMULATOR_KEPT = "emulator_kept"
         const val KEY_EMULATOR_SKIPPED = "emulator_skipped"
+        const val KEY_COLLECTIONS = "collections"
+        const val KEY_COLLECTIONS_CREATED = "collections_created"
+        const val KEY_COLLECTION_GAMES = "collection_games"
+        const val KEY_COLLECTION_GAMES_ADDED = "collection_games_added"
+        const val KEY_COLLECTION_GAMES_MISSING = "collection_games_missing"
     }
 }
