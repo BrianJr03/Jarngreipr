@@ -37,7 +37,7 @@ import jr.brian.jarnfe.R
 import jr.brian.jarnfe.library.LibraryFreshImage
 import jr.brian.jarnfe.library.nowDateText
 import jr.brian.jarnfe.library.nowPlaytimeText
-import jr.brian.jarnfe.library.stillImageBuilder
+import jr.brian.jarnfe.library.themeImageBuilder
 
 internal const val THEME_TEXT_TAG = "theme_text_"
 private val PanelOutlineWidth = 1.dp
@@ -95,7 +95,7 @@ internal fun ThemePictureLayer(
     val path = paths.getOrNull(index) ?: return
     val context = LocalContext.current
     val request = remember(context, path, decodeCap) {
-        stillImageBuilder(context, path)
+        themeImageBuilder(context, path)
             .apply { decodeCap?.let { size(it.width, it.height) } }
             .build()
     }

@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.decode.BitmapFactoryDecoder
+import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import jr.brian.core.model.theme.SystemArtKind
@@ -154,6 +155,18 @@ private fun rememberStillImage(path: String): ImageRequest {
     val context = LocalContext.current
     return remember(context, path) { stillImageBuilder(context, path).build() }
 }
+
+/**
+ * A theme's own picture. Animated WebP and GIF play; everything else decodes as [stillImageBuilder] does.
+ */
+internal fun themeImageBuilder(context: Context, path: String): ImageRequest.Builder =
+    if (ANIMATED_SUFFIXES.any { path.endsWith(it, ignoreCase = true) }) {
+        ImageRequest.Builder(context).data(path).decoderFactory(ImageDecoderDecoder.Factory())
+    } else {
+        stillImageBuilder(context, path)
+    }
+
+private val ANIMATED_SUFFIXES = listOf(".webp", ".gif")
 
 internal fun stillImageBuilder(context: Context, path: String): ImageRequest.Builder {
     val decoder = if (path.endsWith(SVG_SUFFIX, ignoreCase = true)) {
