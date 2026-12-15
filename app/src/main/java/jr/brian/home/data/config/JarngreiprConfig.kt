@@ -308,6 +308,10 @@ data class JarngreiprConfig(
         // v93: added JarnDisplayConfig.collectionsInSystems, whether the Jarn FE Library's Systems tab
         //      shows the player's own collections as tiles after the systems. Null on older blobs keeps
         //      the current value (off for a fresh install).
-        const val CONFIG_VERSION = 93
+        // v94: added JarnCollectionConfig.shownWhenHidden, the members a Jarn FE collection lists while
+        //      they are hidden elsewhere (a hidden game, or an app hidden on Classic's pages). Their
+        //      hidden state elsewhere is saved and restored as before. Empty on older blobs, so nothing
+        //      is marked. Import only turns the mark on, never off.
+        const val CONFIG_VERSION = 94
     }
 }

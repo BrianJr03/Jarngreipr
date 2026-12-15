@@ -7,7 +7,8 @@ import javax.inject.Singleton
 
 private const val TAG = "CollectionsBackup"
 
-data class BackedUpCollectionMember(val systemId: String, val relativePath: String)
+/** [shownWhenHidden] lists the member in its collection while it is hidden elsewhere. */
+data class BackedUpCollectionMember(val systemId: String, val relativePath: String, val shownWhenHidden: Boolean = false)
 
 data class BackedUpCollection(
     val name: String,
@@ -22,7 +23,8 @@ data class BackedUpCollection(
  * this device's own. Nothing here is renamed, reordered or removed. Members need no pending step,
  * since they are keyed by system and path with no tie to a scanned game, and show once a scan
  * finds the ROM. An app member comes back the same way and is listed once the app is installed.
- * A card image is only named, never exported, so it comes back on the same device.
+ * A card image is only named, never exported, so it comes back on the same device. A member's
+ * shown-when-hidden mark is only ever turned on by a restore, never off.
  */
 @Singleton
 class CollectionsBackup @Inject constructor(private val repository: CollectionsRepository) {
@@ -35,7 +37,7 @@ class CollectionsBackup @Inject constructor(private val repository: CollectionsR
                 position = snapshot.collection.position,
                 members = snapshot.members
                     .sortedBy { it.addedAt }
-                    .map { BackedUpCollectionMember(it.systemId, it.relativePath) },
+                    .map { BackedUpCollectionMember(it.systemId, it.relativePath, it.shownWhenHidden) },
                 imagePath = snapshot.collection.imagePath,
             )
         }
@@ -51,7 +53,12 @@ class CollectionsBackup @Inject constructor(private val repository: CollectionsR
                     ?: return@forEach
                 backup.members
                     .filter { it.systemId.isNotBlank() && it.relativePath.isNotBlank() }
-                    .forEach { repository.addGame(id, it.systemId, it.relativePath) }
+                    .forEach { member ->
+                        repository.addGame(id, member.systemId, member.relativePath)
+                        if (member.shownWhenHidden) {
+                            repository.setShownWhenHidden(id, member.systemId, member.relativePath, shown = true)
+                        }
+                    }
                 repository.restoreImage(id, backup.imagePath)
             }
         }

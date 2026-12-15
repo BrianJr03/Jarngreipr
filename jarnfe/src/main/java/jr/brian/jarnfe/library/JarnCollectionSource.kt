@@ -60,6 +60,18 @@ interface JarnCollectionSource {
 
     /** False when the app wasn't in the collection. */
     suspend fun removeAppFromCollection(collectionId: Long, packageName: String): Boolean
+
+    /** A to Z, the members the user's hide rules keep out of this collection. */
+    fun observeHiddenItems(collectionId: Long): Flow<List<JarnCollectionItem>> = flowOf(emptyList())
+
+    /** The [JarnCollectionItem.key]s listed here only because they are marked shown when hidden. */
+    fun observeShownWhenHidden(collectionId: Long): Flow<Set<String>> = flowOf(emptySet())
+
+    /**
+     * Lists [member] in this collection while it is hidden elsewhere, or stops that. Its hidden
+     * state everywhere else never changes. False when it isn't in the collection.
+     */
+    suspend fun setShownWhenHidden(collectionId: Long, member: JarnCollectionMember, shown: Boolean): Boolean = false
 }
 
 /** Until a real library is connected: no collections, and nothing can be saved. */

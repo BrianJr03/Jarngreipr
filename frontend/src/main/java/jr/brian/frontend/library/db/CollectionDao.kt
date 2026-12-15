@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Collections and their members. Member reads join `games` on
  * `(systemId, relativePath)` and skip hidden rows, so a missing ROM or a
- * hidden game is not listed or counted. The user's hide rules are applied
- * on top by the caller.
+ * hidden game is not listed or counted. The user's hide rules, and each
+ * member's `shownWhenHidden`, are applied on top by the caller.
  */
 @Dao
 interface CollectionDao {
@@ -69,7 +69,8 @@ interface CollectionDao {
     @Query(
         """
         SELECT cg.collectionId AS collectionId, g.systemId AS systemId,
-            g.relativePath AS relativePath, g.absolutePath AS absolutePath
+            g.relativePath AS relativePath, g.absolutePath AS absolutePath,
+            cg.shownWhenHidden AS shownWhenHidden
         FROM collection_games cg
         JOIN games g ON g.systemId = cg.systemId AND g.relativePath = cg.relativePath
         WHERE g.isHidden = 0
@@ -84,6 +85,18 @@ interface CollectionDao {
     /** Every member under [systemId], listed or not, such as the installed apps in collections. */
     @Query("SELECT * FROM collection_games WHERE systemId = :systemId")
     fun observeMembersIn(systemId: String): Flow<List<CollectionGameEntity>>
+
+    /** The members of [collectionId] marked to show there while hidden elsewhere. */
+    @Query("SELECT * FROM collection_games WHERE collectionId = :collectionId AND shownWhenHidden = 1")
+    fun observeShownWhenHidden(collectionId: Long): Flow<List<CollectionGameEntity>>
+
+    @Query(
+        """
+        UPDATE collection_games SET shownWhenHidden = :shown
+        WHERE collectionId = :collectionId AND systemId = :systemId AND relativePath = :relativePath
+        """
+    )
+    suspend fun setShownWhenHidden(collectionId: Long, systemId: String, relativePath: String, shown: Boolean): Int
 
     @Query("SELECT collectionId FROM collection_games WHERE systemId = :systemId AND relativePath = :relativePath")
     fun observeCollectionIdsOf(systemId: String, relativePath: String): Flow<List<Long>>

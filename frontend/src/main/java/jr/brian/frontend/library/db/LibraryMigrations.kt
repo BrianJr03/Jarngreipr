@@ -51,4 +51,11 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-val LIBRARY_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+/** Lets a collection list a member that is hidden everywhere else. Off for every member already there. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `collection_games` ADD COLUMN `shownWhenHidden` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val LIBRARY_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

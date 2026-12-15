@@ -17,7 +17,7 @@ class JarnIdleMotionConfigTest {
 
     @Test
     fun `schema version covers the idle motion setting and later`() {
-        assertEquals(93, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(94, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

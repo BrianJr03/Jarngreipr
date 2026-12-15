@@ -61,6 +61,15 @@ internal class CollectionAppActions(
         close()
         scope.launch { library.source.collections.removeAppFromCollection(collectionId, packageName) }
     }
+
+    /** Back to Hidden items, still hidden everywhere else. Focus goes to the neighbour, as on Remove. */
+    fun stopShowing(collectionId: Long, packageName: String) {
+        library.update { focusAfterRemovingFromCollection(jarnCollectionAppKey(packageName)) }
+        close()
+        scope.launch {
+            library.source.collections.setShownWhenHidden(collectionId, JarnCollectionMember.App(packageName), shown = false)
+        }
+    }
 }
 
 private fun JarnLibraryState.openCollectionApp(packageName: String): JarnDockApp? =
@@ -98,11 +107,15 @@ private fun CollectionAppOptions(library: JarnLibraryStore, commands: JarnAppsCo
         LaunchedEffect(packageName) { actions.close() }
         return
     }
+    val shownHere = jarnCollectionAppKey(app.packageName) in rememberShownWhenHidden(library.source.collections, collectionId)
     JarnAppOptionsFlow(
         data = commands.options,
         target = JarnAppOptionsTarget(app.packageName, app.label, app.iconPath != null),
-        extras = listOf(
+        extras = listOfNotNull(
             JarnAppOptionsExtra(R.string.jarnfe_collection_remove_item) { actions.remove(collectionId, app.packageName) },
+            JarnAppOptionsExtra(R.string.jarnfe_collection_stop_showing_here) {
+                actions.stopShowing(collectionId, app.packageName)
+            }.takeIf { shownHere },
         ),
         onClose = actions::close,
         onLeave = actions::close,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import jr.brian.core.ui.components.JarnNavigateRow
 import jr.brian.core.ui.components.JarnSheet
@@ -40,6 +41,9 @@ internal sealed interface CollectionSheet {
     data class Menu(override val collectionId: Long) : CollectionSheet
     data class Rename(override val collectionId: Long) : CollectionSheet
     data class ConfirmDelete(override val collectionId: Long) : CollectionSheet
+
+    /** [backToMenu] when it was opened from the Manage sheet, so B goes back there. */
+    data class HiddenItems(override val collectionId: Long, val backToMenu: Boolean) : CollectionSheet
 }
 
 /** Select on a collection tile opens its Manage sheet, the same button that manages a system. */
@@ -57,7 +61,7 @@ internal class CollectionSheetActions(
     private val library: JarnLibraryStore,
     private val scope: CoroutineScope,
 ) {
-    private val source: JarnCollectionSource get() = library.source.collections
+    val source: JarnCollectionSource get() = library.source.collections
     private val collections: List<JarnCollection> get() = library.state.collections.items
 
     fun show(sheet: CollectionSheet) {
@@ -122,6 +126,9 @@ internal fun LibraryCollectionManageHost(library: JarnLibraryStore) {
         is CollectionSheet.Menu -> CollectionMenuSheet(collection, actions)
         is CollectionSheet.Rename -> CollectionRenameSheet(collection, actions)
         is CollectionSheet.ConfirmDelete -> CollectionDeleteDialog(collection, actions)
+        is CollectionSheet.HiddenItems -> CollectionHiddenItemsSheet(actions.source, collection.id) {
+            if (sheet.backToMenu) actions.show(CollectionSheet.Menu(collection.id)) else actions.close()
+        }
     }
 }
 
@@ -137,6 +144,7 @@ private fun CollectionMenuSheet(collection: JarnCollection, actions: CollectionS
                 Modifier.focusRequester(first),
             )
             CollectionImageRows(collection, actions)
+            CollectionHiddenItemsRow(collection, actions)
             CollectionSheetRow(
                 R.string.jarnfe_collection_move_earlier,
                 { actions.move(collection.id, -1) },
@@ -179,6 +187,18 @@ private fun CollectionImageRows(collection: JarnCollection, actions: CollectionS
             actions.clearImage(collection.id)
         })
     }
+}
+
+/** Only while the hide rules keep something out of the collection. */
+@Composable
+private fun CollectionHiddenItemsRow(collection: JarnCollection, actions: CollectionSheetActions) {
+    val count = rememberHiddenItems(actions.source, collection.id)?.size ?: 0
+    if (count == 0) return
+    JarnNavigateRow(
+        label = pluralStringResource(R.plurals.jarnfe_collection_hidden_items, count, count),
+        onClick = { actions.show(CollectionSheet.HiddenItems(collection.id, backToMenu = true)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

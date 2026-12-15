@@ -88,7 +88,7 @@ class JarnCollectionsConfigImportTest {
 
     @Test
     fun `schema version covers collections and favorites`() {
-        assertEquals(93, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(94, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test
@@ -104,6 +104,27 @@ class JarnCollectionsConfigImportTest {
             decoded.jarnCollections,
         )
         assertEquals(listOf(JarnGameKeyConfig("snes", "Mario.sfc")), decoded.jarnFavorites)
+    }
+
+    @Test
+    fun `a member shown when hidden round trips, and a backup without marks restores cleanly`() = runBlocking {
+        val rpg = create("RPGs")
+        repository.addGame(rpg, "snes", "Chrono.sfc")
+        repository.addApp(rpg, "com.example")
+        repository.setShownWhenHidden(rpg, "@app", "com.example", shown = true)
+        val json = importExport.encodeToJson(extras.addTo(JarngreiprConfig()))
+        val shown = listOf(JarnGameKeyConfig("@app", "com.example"))
+        assertEquals(shown, importExport.decodeFromJson(json).feature.jarnCollections?.single()?.shownWhenHidden)
+
+        repository.delete(rpg)
+        restore(json)
+        restore(
+            """{ "version": 89, "feature": { "jarnCollections": [
+                { "name": "RPGs", "position": 0, "members": [{ "systemId": "snes", "relativePath": "Chrono.sfc" }] }
+            ] } }""",
+        )
+
+        assertEquals(shown, extras.addTo(JarngreiprConfig()).feature.jarnCollections?.single()?.shownWhenHidden)
     }
 
     @Test

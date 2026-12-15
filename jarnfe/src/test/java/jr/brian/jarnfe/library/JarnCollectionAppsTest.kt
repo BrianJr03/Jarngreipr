@@ -56,6 +56,33 @@ class JarnCollectionAppsTest {
     }
 
     @Test
+    fun `a hidden app marked shown when hidden is listed and counted only in that collection`() = runTest {
+        members.value = listOf(
+            CollectionAppMember(1L, gta.packageName, shownWhenHidden = true),
+            CollectionAppMember(1L, balatro.packageName),
+            CollectionAppMember(2L, gta.packageName),
+        )
+        installed.value = snapshot(gta, balatro, hidden = setOf(gta.packageName))
+
+        val first = apps.shown(1L).first()
+        assertEquals(listOf(gta, balatro), first.apps)
+        assertEquals(0, first.hiddenCount)
+        assertEquals(setOf(gta.packageName), first.shownWhenHidden)
+        val second = apps.shown(2L).first()
+        assertTrue(second.apps.isEmpty())
+        assertEquals(listOf(gta), second.hidden)
+        assertEquals(mapOf(1L to 2), apps.counts.first())
+    }
+
+    @Test
+    fun `a mark on an app that is not hidden lists it as usual`() = runTest {
+        members.value = listOf(CollectionAppMember(1L, gta.packageName, shownWhenHidden = true))
+        val shown = apps.shown(1L).first()
+        assertEquals(listOf(gta), shown.apps)
+        assertTrue(shown.shownWhenHidden.isEmpty())
+    }
+
+    @Test
     fun `a removed member is no longer listed`() = runTest {
         members.value = members.value.filterNot { it == CollectionAppMember(1L, gta.packageName) }
         assertEquals(listOf(balatro), apps.shown(1L).first().apps)

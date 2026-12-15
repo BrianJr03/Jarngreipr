@@ -225,6 +225,7 @@ internal fun LibraryCollectionList(library: JarnLibraryStore) {
             orderOf = { key -> library.state.collections.items.indexOfFirst { it.key() == key } },
         ) { key -> LibraryCollectionContents(library, key?.toLongOrNull(), launcher::open) }
         LibraryCollectionAppHost(library, launcher, commands)
+        LibraryCollectionHiddenHost(library)
     }
 }
 
@@ -239,9 +240,7 @@ private fun LibraryCollectionContents(library: JarnLibraryStore, collectionId: L
         onFocused = { key -> if (library.state.openCollectionId == collectionId) library.update { focusCollectionItem(key) } },
         library = library,
         onOpenApp = onOpenApp,
-        empty = {
-            LibraryEmptyMessage(LibraryEmptyCopy(R.string.jarnfe_collection_empty_title, R.string.jarnfe_collection_empty_message))
-        },
+        empty = { LibraryCollectionEmpty(library, collectionId, feed.hiddenCount) },
     )
 }
 

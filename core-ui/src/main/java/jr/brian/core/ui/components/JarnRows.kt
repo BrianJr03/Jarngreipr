@@ -115,8 +115,10 @@ fun JarnNavigateRow(
     enabled: Boolean = true,
     focusableWhenDisabled: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     JarnRowFrame(onClick, enabled, focusableWhenDisabled, Role.Button, modifier, interactionSource) {
+        leading?.invoke()
         JarnRowLabels(label, supporting, Modifier.weight(1f))
         JarnChevronGlyph(JarnTheme.colors.textMid)
     }

@@ -15,12 +15,14 @@ data class JarnGameKeyConfig(
     val relativePath: String = "",
 )
 
+/** [shownWhenHidden] names the members listed in this collection while they are hidden elsewhere. */
 @Serializable
 data class JarnCollectionConfig(
     val name: String = "",
     val position: Int = 0,
     val members: List<JarnGameKeyConfig> = emptyList(),
     val imagePath: String? = null,
+    val shownWhenHidden: List<JarnGameKeyConfig> = emptyList(),
 )
 
 internal fun BackedUpCollection.toConfig() = JarnCollectionConfig(
@@ -28,14 +30,18 @@ internal fun BackedUpCollection.toConfig() = JarnCollectionConfig(
     position = position,
     members = members.map { JarnGameKeyConfig(it.systemId, it.relativePath) },
     imagePath = imagePath,
+    shownWhenHidden = members.filter { it.shownWhenHidden }.map { JarnGameKeyConfig(it.systemId, it.relativePath) },
 )
 
-internal fun JarnCollectionConfig.toBackedUpCollection() = BackedUpCollection(
-    name = name,
-    position = position,
-    members = members.map { BackedUpCollectionMember(it.systemId, it.relativePath) },
-    imagePath = imagePath,
-)
+internal fun JarnCollectionConfig.toBackedUpCollection(): BackedUpCollection {
+    val shown = shownWhenHidden.toSet()
+    return BackedUpCollection(
+        name = name,
+        position = position,
+        members = members.map { BackedUpCollectionMember(it.systemId, it.relativePath, it in shown) },
+        imagePath = imagePath,
+    )
+}
 
 internal fun BackedUpFavorite.toConfig() = JarnGameKeyConfig(systemId, relativePath)
 

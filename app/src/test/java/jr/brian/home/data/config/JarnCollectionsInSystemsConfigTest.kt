@@ -18,7 +18,7 @@ class JarnCollectionsInSystemsConfigTest {
 
     @Test
     fun `schema version covers the collections in systems setting`() {
-        assertEquals(93, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(94, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

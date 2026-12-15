@@ -71,6 +71,21 @@ class LibraryMigrationsTest {
     }
 
     @Test
+    fun `v4 collection members survive the move to v5 and are not shown when hidden`() {
+        helper.createDatabase(TEST_DB, 4).use { db ->
+            db.execSQL("INSERT INTO collections (id, name, createdAt, position) VALUES (1, 'Party', 1, 0)")
+            db.execSQL("INSERT INTO collection_games (collectionId, systemId, relativePath, addedAt) VALUES (1, 'n64', 'Mario.z64', 1)")
+            db.execSQL("INSERT INTO collection_games (collectionId, systemId, relativePath, addedAt) VALUES (1, '@app', 'com.example', 2)")
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB, 5, true, MIGRATION_4_5).use { db ->
+            assertEquals(2L, db.count("collection_games WHERE shownWhenHidden = 0"))
+            db.execSQL("INSERT INTO collection_games (collectionId, systemId, relativePath, addedAt) VALUES (1, 'n64', 'Zelda.z64', 3)")
+            assertEquals(3L, db.count("collection_games WHERE shownWhenHidden = 0"))
+        }
+    }
+
+    @Test
     fun `migrated collection names are unique ignoring case`() {
         helper.createDatabase(TEST_DB, 1).close()
         helper.runMigrationsAndValidate(TEST_DB, 2, true, MIGRATION_1_2).use { db ->
@@ -84,7 +99,7 @@ class LibraryMigrationsTest {
     @Test
     fun `the migrated database opens through Room and takes collections`() = runBlocking {
         helper.createDatabase(TEST_DB, 1).use { it.insertV1Library() }
-        helper.runMigrationsAndValidate(TEST_DB, 4, true, *LIBRARY_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(TEST_DB, 5, true, *LIBRARY_MIGRATIONS).close()
 
         val db = Room.databaseBuilder(RuntimeEnvironment.getApplication(), LibraryDatabase::class.java, TEST_DB)
             .addMigrations(*LIBRARY_MIGRATIONS)

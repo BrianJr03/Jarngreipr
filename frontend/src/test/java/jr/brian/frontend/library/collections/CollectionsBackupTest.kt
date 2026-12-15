@@ -63,6 +63,23 @@ class CollectionsBackupTest {
     }
 
     @Test
+    fun `a member's shown when hidden mark round trips and an older backup marks nothing`() = runBlocking {
+        val saved = listOf(
+            BackedUpCollection(
+                "RPGs",
+                0,
+                listOf(member("Chrono.sfc").copy(shownWhenHidden = true), member("Secret.sfc")),
+            ),
+        )
+
+        backup.restore(saved)
+
+        assertEquals(saved, backup.export())
+        backup.restore(listOf(BackedUpCollection("RPGs", 0, listOf(member("Chrono.sfc")))))
+        assertEquals(saved, backup.export())
+    }
+
+    @Test
     fun `a same name collection ignoring case gains members and keeps its own`() = runBlocking {
         val mine = create("RPGs")
         repository.addGame(mine, "snes", "Mine.sfc")
