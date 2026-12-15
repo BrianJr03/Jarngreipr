@@ -11,9 +11,10 @@ internal class CollectionTestLibrary(override val collections: JarnCollectionSou
     override fun refresh() = Unit
 }
 
-internal fun collectionGame(id: String, playtimeMinutes: Long? = null) = JarnLibraryGame(
+internal fun collectionGame(id: String, playtimeMinutes: Long? = null, artPath: String? = null) = JarnLibraryGame(
     id = id,
     systemId = "n64",
     title = id,
+    artPath = artPath,
     metadata = JarnGameMetadata(playtimeMinutes = playtimeMinutes),
 )

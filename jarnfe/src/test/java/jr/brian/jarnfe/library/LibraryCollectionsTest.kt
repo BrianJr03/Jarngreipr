@@ -35,6 +35,7 @@ class LibraryCollectionsTest {
         collectionGame("F-Zero", playtimeMinutes = 45),
         collectionGame("Kart", playtimeMinutes = 60),
         collectionGame("Wave Race"),
+        collectionGame("Diddy Kong Racing", artPath = "/covers/diddy.png"),
     )
     private val collections = FakeJarnCollectionSource(games)
     private val router = JarnInputRouter()
@@ -93,6 +94,14 @@ class LibraryCollectionsTest {
         showTab(storeWith(listOf(full, small)))
         rule.onNodeWithTag(COLLECTION_MOSAIC_TAG, useUnmergedTree = true).assertExists()
         rule.onNodeWithTag(COLLECTION_ICON_TAG, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a small collection with a cover shows that cover, not the icon`() {
+        val small = collect("Party", "Kart", "Diddy Kong Racing")
+        showTab(storeWith(listOf(small)))
+        rule.onNodeWithTag(COLLECTION_COVER_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(COLLECTION_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

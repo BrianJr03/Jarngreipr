@@ -154,9 +154,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Let Discord know the build is now public
+      # Let Discord know the build is now public (only when the DISCORD_POSTS repo variable is "on")
       - name: Notify Discord of public release
-        if: steps.check.outputs.should_release == 'true' && steps.release_check.outputs.exists != 'true'
+        if: vars.DISCORD_POSTS == 'on' && steps.check.outputs.should_release == 'true' && steps.release_check.outputs.exists != 'true'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_PUBLIC_WEBHOOK_URL }}
           VERSION: ${{ steps.version.outputs.version_name }}

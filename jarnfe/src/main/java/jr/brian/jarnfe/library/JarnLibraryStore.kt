@@ -112,7 +112,14 @@ class JarnLibraryStore(source: JarnLibrarySource = EmptyJarnLibrarySource) {
             focusedCollectionId = state.focusedCollectionId,
             openCollectionId = state.openCollectionId,
             focusedItemByCollection = state.focusedItemByCollection,
+            collectionsInSystems = state.collectionsInSystems,
+            systemsCollectionFocused = state.systemsCollectionFocused,
         )
+    }
+
+    /** Not a player's move, so unlike [update] it never stands in for a restore. */
+    fun showCollectionsInSystems(show: Boolean) {
+        state = state.withCollectionsInSystems(show)
     }
 
     fun update(transform: JarnLibraryState.() -> JarnLibraryState) {

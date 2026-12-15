@@ -60,4 +60,24 @@ class EsdeImportSummaryTest {
             EsdeImportSummary().withEmulators(result).emulatorLogLine(),
         )
     }
+
+    @Test
+    fun `collection counts come from the collections import`() {
+        val result = EsdeCollectionImportResult(
+            collectionsFound = 3,
+            collectionsCreated = 1,
+            gamesMatched = 12,
+            gamesAdded = 5,
+            gamesNotFound = 2,
+        )
+
+        val summary = EsdeImportSummary(gamesUpdated = 40).withCollections(result)
+
+        assertEquals(3, summary.collectionsFound)
+        assertEquals(1, summary.collectionsCreated)
+        assertEquals(12, summary.collectionGamesMatched)
+        assertEquals(5, summary.collectionGamesAdded)
+        assertEquals(2, summary.collectionGamesNotFound)
+        assertEquals(40, summary.gamesUpdated)
+    }
 }

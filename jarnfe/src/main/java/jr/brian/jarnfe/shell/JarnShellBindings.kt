@@ -14,6 +14,7 @@ import jr.brian.jarnfe.library.LibraryConfirm
 import jr.brian.jarnfe.library.LibrarySelection
 import jr.brian.jarnfe.library.collectionAppBinding
 import jr.brian.jarnfe.library.manageCollectionBinding
+import jr.brian.jarnfe.library.manageSystemsCollectionBinding
 import jr.brian.jarnfe.library.optionsOrHideUi
 import jr.brian.jarnfe.search.JarnSearch
 import jr.brian.jarnfe.session.JarnSessionState
@@ -78,6 +79,7 @@ internal fun JarnBindingsBuilder.stageBindings(
     gameActionsBinding(state, session, library)
     manageSystemBinding(state, session, library)
     manageCollectionBinding(state, library)
+    manageSystemsCollectionBinding(state, library)
     collectionAppBinding(state, library)
     if (state.stageRoute != StageRoute.Settings) {
         on(JarnAction.Menu, R.string.jarnfe_route_settings) {

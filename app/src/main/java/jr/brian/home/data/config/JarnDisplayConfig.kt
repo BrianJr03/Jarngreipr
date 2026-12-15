@@ -44,4 +44,5 @@ data class JarnDisplayConfig(
     val spotlightArtView: Boolean? = null,
     val idleMotion: Boolean? = null,
     val layoutCompanion: Boolean? = null,
+    val collectionsInSystems: Boolean? = null,
 )

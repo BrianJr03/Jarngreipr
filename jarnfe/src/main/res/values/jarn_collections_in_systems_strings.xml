@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jarnfe_settings_collections_in_systems">Show collections in Systems</string>
+    <string name="jarnfe_settings_collections_in_systems_hint">Your collections appear after your systems, in your order.</string>
+    <string name="jarnfe_settings_collections_in_systems_unsupported">This layout doesn\'t show collections. Switch layouts to see them in Systems.</string>
+    <string name="jarnfe_systems_collection_badge">Collection</string>
+</resources>

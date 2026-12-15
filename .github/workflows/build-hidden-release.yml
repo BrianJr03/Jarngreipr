@@ -125,7 +125,7 @@ jobs:
         run: rm -f ${{ github.workspace }}/keystore.jks
 
       - name: Notify Discord of hidden release
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        if: vars.DISCORD_POSTS == 'on' && github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_PUBLIC_WEBHOOK_URL }}
           VERSION: ${{ steps.version.outputs.version_name }}

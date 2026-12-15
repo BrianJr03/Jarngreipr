@@ -293,10 +293,25 @@ data class JarngreiprConfig(
         // v89: added JarnDisplayConfig.layoutCompanion, whether the bottom screen's Now tab shows the
         //      active Jarn FE layout's own companion when it has one. One switch for every layout.
         //      Null on older blobs keeps the current value (off for a fresh install).
-        // v90: added JarnCollectionConfig.shownWhenHidden, the members a Jarn FE collection lists while
+        // v90: added FeatureConfig.jarnBoxColors, the Jarn FE Stacks box colour and text colour the player
+        //      chose per game and per system (games and systems maps of #RRGGBB plus "white" or "black").
+        //      A backup's colours replace the current ones. Null on older blobs keeps them, and an entry
+        //      whose colour can't be read is dropped.
+        // v91: added JarnBoxColorsConfig.assigned, the Stacks box colour each system was given once at
+        //      random. Restore keeps assignments: the backup's win for its systems and the device keeps
+        //      the rest. Null on older blobs keeps the device's.
+        // v92: a Stacks box colour can be "led" in place of #RRGGBB: it follows Command Panel's accent live,
+        //      so it is saved as that marker, never a frozen colour. Its text can be "auto" (worked out
+        //      from the colour as it is now) as well as "white" or "black". Older apps drop an LED entry.
+        //      White left the presets: a v91 player pick of White restores as a Custom colour, and a
+        //      system assigned White at random is re-rolled once from the 9 presets left.
+        // v93: added JarnDisplayConfig.collectionsInSystems, whether the Jarn FE Library's Systems tab
+        //      shows the player's own collections as tiles after the systems. Null on older blobs keeps
+        //      the current value (off for a fresh install).
+        // v94: added JarnCollectionConfig.shownWhenHidden, the members a Jarn FE collection lists while
         //      they are hidden elsewhere (a hidden game, or an app hidden on Classic's pages). Their
         //      hidden state elsewhere is saved and restored as before. Empty on older blobs, so nothing
         //      is marked. Import only turns the mark on, never off.
-        const val CONFIG_VERSION = 90
+        const val CONFIG_VERSION = 94
     }
 }

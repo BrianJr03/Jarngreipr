@@ -88,4 +88,6 @@ data class FeatureConfig(
     val jarnFavorites: List<JarnGameKeyConfig>? = null,
     /** v78: Jarn FE active theme, never its files. Null on pre-v78 exports keeps the current theme. */
     val jarnTheme: JarnThemeConfig? = null,
+    /** v90: Jarn FE Stacks box colours by game and system. Null on pre-v90 exports keeps them. */
+    val jarnBoxColors: JarnBoxColorsConfig? = null,
 )

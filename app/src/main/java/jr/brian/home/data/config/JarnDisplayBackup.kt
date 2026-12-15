@@ -53,6 +53,7 @@ internal fun JarnDisplayPrefs.toConfig() = JarnDisplayConfig(
     spotlightArtView = spotlightArtView,
     idleMotion = idleMotion,
     layoutCompanion = layoutCompanion,
+    collectionsInSystems = collectionsInSystems,
 )
 
 internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy(
@@ -95,4 +96,5 @@ internal fun JarnDisplayConfig.applyTo(current: JarnDisplayPrefs) = current.copy
     spotlightArtView = spotlightArtView ?: current.spotlightArtView,
     idleMotion = idleMotion ?: current.idleMotion,
     layoutCompanion = layoutCompanion ?: current.layoutCompanion,
+    collectionsInSystems = collectionsInSystems ?: current.collectionsInSystems,
 )

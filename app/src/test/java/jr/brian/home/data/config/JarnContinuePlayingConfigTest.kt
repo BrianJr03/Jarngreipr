@@ -17,7 +17,7 @@ class JarnContinuePlayingConfigTest {
 
     @Test
     fun `schema version covers the Continue Playing setting`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(94, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

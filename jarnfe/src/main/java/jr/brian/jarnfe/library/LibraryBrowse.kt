@@ -175,8 +175,9 @@ private fun LibraryThemeGrid(
     BoxWithConstraints { grid(libraryGridGeometry(primary, cellMinSize, maxWidth)) }
 }
 
+/** A collection focused among the systems has no system fields, so decor layers show none. */
 internal fun JarnLibraryState.focusedSystemItem(): FocusedItem =
-    focusedSystem?.let(FocusedItem::System) ?: FocusedItem.None
+    if (focusedSystemsCollection != null) FocusedItem.None else focusedSystem?.let(FocusedItem::System) ?: FocusedItem.None
 
 /** The game at [focusedKey] in [games], with its own system for system fields beside it. */
 internal fun JarnLibraryState.focusedGameItem(games: List<JarnLibraryGame>, focusedKey: String?): FocusedItem {

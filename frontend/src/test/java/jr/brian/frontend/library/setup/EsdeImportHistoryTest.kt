@@ -42,6 +42,11 @@ class EsdeImportHistoryTest {
             emulatorGamesSet = 5,
             emulatorKeptExisting = 3,
             emulatorSkipped = 1,
+            collectionsFound = 3,
+            collectionsCreated = 2,
+            collectionGamesMatched = 14,
+            collectionGamesAdded = 9,
+            collectionGamesNotFound = 4,
         )
         EsdeImportHistory(app).save(summary)
 

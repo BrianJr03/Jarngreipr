@@ -51,7 +51,26 @@ data class JarnLibraryState(
      * Null in every other layout, so the tab selects and opens systems as usual.
      */
     val focusedLaneGame: JarnLibraryGame? = null,
+    /**
+     * The Systems tab shows the player's collections after the systems: "Show collections in
+     * Systems" is on and the layout draws them. Set by the tab (see [JarnLibraryStore.showCollectionsInSystems]).
+     */
+    val collectionsInSystems: Boolean = false,
+    /** A collection, [focusedCollectionId], holds focus on the Systems tab in place of a system. */
+    val systemsCollectionFocused: Boolean = false,
 ) {
+    /** The collections the Systems tab shows after its systems. None while it has no systems to follow. */
+    val systemsTabCollections: List<JarnCollection>
+        get() = if (collectionsInSystems && systems.items.isNotEmpty()) collections.items else emptyList()
+
+    /** The collection focused on the Systems tab, or null while a system is. */
+    val focusedSystemsCollection: JarnCollection?
+        get() = if (systemsCollectionFocused) systemsTabCollections.firstOrNull { it.id == focusedCollectionId } else null
+
+    /** The focused tile's key on the Systems tab (see [LibrarySystemsEntry.key]). */
+    val focusedSystemsKey: String?
+        get() = focusedSystemsCollection?.let { collectionAnchorKey(it.id) } ?: focusedSystem?.id
+
     val focusedCollection: JarnCollection?
         get() = collections.items.firstOrNull { it.id == focusedCollectionId } ?: collections.items.firstOrNull()
 
@@ -117,7 +136,8 @@ data class JarnLibraryState(
 
     fun selection(route: StageRoute, section: LibrarySection): LibrarySelection = when (route) {
         StageRoute.Library -> when (section) {
-            LibrarySection.Systems -> focusedLaneGame?.asSelection() ?: focusedSystem.asSelection()
+            LibrarySection.Systems ->
+                focusedLaneGame?.asSelection() ?: focusedSystemsCollection?.asSelection() ?: focusedSystem.asSelection()
             LibrarySection.AllGames -> focusedAllGame.asSelection()
             LibrarySection.Favorites -> focusedFavorite.asSelection()
             LibrarySection.Recent -> focusedRecent.asSelection()
@@ -143,7 +163,11 @@ data class JarnLibraryState(
             StageRoute.Collection ->
                 openCollectionItems.listConfirm(if (focusedCollectionItem is JarnCollectionItem.App) LibraryConfirm.Open else play)
             StageRoute.Library -> when (section) {
-                LibrarySection.Systems -> systems.confirm(if (focusedLaneGame != null) play else LibraryConfirm.Open)
+                LibrarySection.Systems -> when {
+                    focusedLaneGame != null -> systems.confirm(play)
+                    focusedSystemsCollection != null -> LibraryConfirm.Open
+                    else -> systems.confirm(LibraryConfirm.Open)
+                }
                 LibrarySection.AllGames -> allGames.confirm(play)
                 LibrarySection.Favorites -> favorites.confirm(play)
                 LibrarySection.Recent -> recent.confirm(play)
@@ -205,9 +229,12 @@ data class JarnLibraryState(
     }
 
     fun openSystem(systemId: String): JarnLibraryState =
-        copy(openSystemId = systemId, focusedSystemId = systemId)
+        copy(openSystemId = systemId, focusedSystemId = systemId, systemsCollectionFocused = false)
 
-    /** Stops at the first and last system, matching how every other shoulder tab behaves. */
+    /**
+     * Stops at the first and last system, matching how every other shoulder tab behaves. Collections
+     * shown on the Systems tab are never stepped to.
+     */
     fun stepOpenSystem(delta: Int): JarnLibraryState {
         val items = systems.items
         val current = items.indexOfFirst { it.id == openSystemId }
@@ -215,7 +242,16 @@ data class JarnLibraryState(
         return openSystem(items[(current + delta).coerceIn(items.indices)].id)
     }
 
-    fun focusSystem(systemId: String): JarnLibraryState = copy(focusedSystemId = systemId)
+    fun focusSystem(systemId: String): JarnLibraryState = copy(focusedSystemId = systemId, systemsCollectionFocused = false)
+
+    /** Focus on the Systems tab moved to [key], a system's or a collection's (see [LibrarySystemsEntry.key]). */
+    fun focusSystemsEntry(key: String): JarnLibraryState {
+        val collectionId = collectionIdOfKey(key) ?: return focusSystem(key)
+        return copy(focusedCollectionId = collectionId, systemsCollectionFocused = true)
+    }
+
+    fun withCollectionsInSystems(show: Boolean): JarnLibraryState =
+        if (show == collectionsInSystems) this else copy(collectionsInSystems = show)
 
     /**
      * Lanes focused [game]: the lane remembers it (Recent by its own focus, a system lane by the
@@ -227,6 +263,7 @@ data class JarnLibraryState(
         copy(
             focusedLaneGame = game,
             focusedSystemId = game.systemId,
+            systemsCollectionFocused = false,
             focusedGameBySystem = focusedGameBySystem + (game.systemId to game.id),
         )
     }

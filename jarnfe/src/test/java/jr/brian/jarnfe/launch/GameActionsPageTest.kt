@@ -44,4 +44,12 @@ class GameActionsPageTest {
         assertEquals(GameActionsPage.Emulators, pageFor(JarnEmulatorChoiceKind.Emulator))
         assertEquals(GameActionsPage.Cores, pageFor(JarnEmulatorChoiceKind.RetroArchCore))
     }
+
+    @Test
+    fun `box colour closes back to its own row, like collections`() {
+        assertEquals(GameActionsPage.Actions, pageBefore(GameActionsPage.BoxColor, false, false))
+        assertTrue(GameActionsPage.BoxColor.returnsToItsRow())
+        assertTrue(GameActionsPage.Collections.returnsToItsRow())
+        assertFalse(GameActionsPage.Edit.returnsToItsRow())
+    }
 }

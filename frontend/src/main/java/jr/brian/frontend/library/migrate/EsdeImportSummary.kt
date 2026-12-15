@@ -38,6 +38,12 @@ data class GamelistFileCounts(
  *   already chosen in Jarngreipr.
  * @property emulatorSkipped ES-DE picks Jarngreipr can't use (unknown,
  *   not installed or not supported yet).
+ * @property collectionsFound ES-DE custom collections brought over. Only a
+ *   user-started import brings collections over.
+ * @property collectionsCreated of those, the ones that were new in Jarn.
+ * @property collectionGamesMatched collection games found in the library.
+ * @property collectionGamesAdded of those, the ones newly added to a collection.
+ * @property collectionGamesNotFound collection games not in the library.
  */
 data class EsdeImportSummary(
     val esdeFound: Boolean = true,
@@ -54,6 +60,11 @@ data class EsdeImportSummary(
     val emulatorGamesSet: Int = 0,
     val emulatorKeptExisting: Int = 0,
     val emulatorSkipped: Int = 0,
+    val collectionsFound: Int = 0,
+    val collectionsCreated: Int = 0,
+    val collectionGamesMatched: Int = 0,
+    val collectionGamesAdded: Int = 0,
+    val collectionGamesNotFound: Int = 0,
 ) {
     /** This summary with what the emulator import did. */
     fun withEmulators(result: EsdeAltEmulatorResult): EsdeImportSummary = copy(
@@ -61,6 +72,15 @@ data class EsdeImportSummary(
         emulatorGamesSet = result.gamesSet,
         emulatorKeptExisting = result.keptExisting,
         emulatorSkipped = result.skipped.size,
+    )
+
+    /** This summary with what the collections import did. */
+    fun withCollections(result: EsdeCollectionImportResult): EsdeImportSummary = copy(
+        collectionsFound = result.collectionsFound,
+        collectionsCreated = result.collectionsCreated,
+        collectionGamesMatched = result.gamesMatched,
+        collectionGamesAdded = result.gamesAdded,
+        collectionGamesNotFound = result.gamesNotFound,
     )
 
     /** One line for logcat. The device checks grep for its start. Emulators get [emulatorLogLine]. */

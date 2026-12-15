@@ -28,6 +28,7 @@ import jr.brian.jarnfe.R
 import jr.brian.jarnfe.input.JarnAction
 import jr.brian.jarnfe.input.JarnInputLayer
 import jr.brian.jarnfe.input.JarnLayerMode
+import jr.brian.jarnfe.library.jarnBoxColorsOrNull
 import jr.brian.jarnfe.look.rememberJarnDisplay
 import jr.brian.jarnfe.shell.JarnNotices
 
@@ -195,6 +196,7 @@ private fun ColorRows(system: JarnManagedSystem, manager: JarnSystemManager, fir
     ColorPercentRow(R.string.jarnfe_systems_color_opacity, color.alpha, OPACITY_STEPS) {
         commit(color.copy(alpha = it))
     }
+    SystemBoxColorRows(system.id)
 }
 
 @Composable
@@ -267,6 +269,8 @@ private fun ActionRows(
     onHiddenGames: () -> Unit,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val boxColors = remember(context) { context.jarnBoxColorsOrNull() }
     JarnNavigateRow(
         label = stringResource(R.string.jarnfe_systems_reset),
         supporting = stringResource(R.string.jarnfe_systems_reset_hint),
@@ -280,7 +284,7 @@ private fun ActionRows(
             message = stringResource(R.string.jarnfe_systems_reset_message, system.title),
             confirmLabel = stringResource(R.string.jarnfe_systems_reset_confirm),
             onConfirm = {
-                manager.resetAppearance(system.id)
+                resetSystemLook(system.id, manager::resetAppearance, boxColors)
                 confirmReset = false
             },
             onDismiss = { confirmReset = false },

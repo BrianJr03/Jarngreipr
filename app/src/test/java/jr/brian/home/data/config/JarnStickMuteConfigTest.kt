@@ -18,7 +18,7 @@ class JarnStickMuteConfigTest {
 
     @Test
     fun `schema version covers the L3 and R3 mute setting`() {
-        assertEquals(90, JarngreiprConfig.CONFIG_VERSION)
+        assertEquals(94, JarngreiprConfig.CONFIG_VERSION)
     }
 
     @Test

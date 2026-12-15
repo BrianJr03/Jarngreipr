@@ -3,6 +3,7 @@ package jr.brian.jarnfe.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,17 +41,33 @@ internal fun LibrarySystemCard(
     artKind: SystemArtKind? = null,
     focusBorder: Boolean = rememberSystemFocusBorder(),
 ) {
+    LibraryNamelessCard(system.title, onClick, modifier, aspectRatio, focusBorder) {
+        LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = artFit, artKind = artKind)
+    }
+}
+
+/** [LibrarySystemCard]'s frame around any [art], read out as [description]. */
+@Composable
+internal fun LibraryNamelessCard(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    aspectRatio: Float,
+    focusBorder: Boolean,
+    art: @Composable BoxScope.() -> Unit,
+) {
     val focusStyle = if (focusBorder) JarnFocusStyle.FloatBorder else JarnFocusStyle.Float
     val source = remember { MutableInteractionSource() }
     val shape = JarnTheme.tileShape
     Box(
         modifier = modifier
             .aspectRatio(aspectRatio)
-            .semantics { contentDescription = system.title }
+            .semantics { contentDescription = description }
             .jarnInteractive(shape, source, focusStyle = focusStyle, onClick = onClick)
             .clip(shape)
             .background(JarnTheme.colors.raised),
-    ) { LibrarySystemArt(system, logoAlignment = Alignment.Center, fit = artFit, artKind = artKind) }
+        content = art,
+    )
 }
 
 /**

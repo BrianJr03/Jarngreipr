@@ -83,6 +83,7 @@ class SystemFolderPinsTest {
             esdeDetector = mockk(relaxed = true),
             esdeHistory = mockk(relaxed = true),
             esdeEmulators = mockk(relaxed = true),
+            esdeCollections = mockk(relaxed = true),
             forgetter = { _, _ -> },
             scope = scope,
         )

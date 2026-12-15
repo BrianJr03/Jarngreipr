@@ -114,7 +114,8 @@ class JarngreiprApplication :
     JarnHomeAppProvider,
     JarnMeetJarnProvider,
     jr.brian.jarnfe.themes.JarnThemeImportProvider,
-    jr.brian.jarnfe.themes.JarnThemeShareProvider {
+    jr.brian.jarnfe.themes.JarnThemeShareProvider,
+    jr.brian.jarnfe.library.JarnBoxColorsProvider {
 
     @Inject
     lateinit var jarnThemeShareSheetProvider: Provider<jr.brian.home.jarn.AppJarnThemeShareSheet>
@@ -212,6 +213,14 @@ class JarngreiprApplication :
 
     override val jarnLookStore: JarnLookStore
         get() = jarnLookStoreProvider.get()
+
+    /** A [Provider] so Classic never reads Jarn FE's box colours. */
+    @Inject
+    lateinit var jarnBoxColorsProvider: Provider<jr.brian.frontend.library.boxcolor.JarnBoxColorStore>
+
+    override val jarnBoxColors: jr.brian.frontend.library.boxcolor.JarnBoxColorStore
+        get() = jarnBoxColorsProvider.get()
+
     @Inject
     lateinit var jarnScreenSwapProvider: Provider<AppJarnScreenSwap>
 

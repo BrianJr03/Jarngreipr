@@ -343,6 +343,7 @@ class LibrarySetupTest {
         esdeDetector = mockk(relaxed = true),
         esdeHistory = mockk(relaxed = true),
         esdeEmulators = mockk(relaxed = true),
+        esdeCollections = mockk(relaxed = true),
         forgetter = { uris, location -> forgotten += uris to location },
         scope = scope,
     )

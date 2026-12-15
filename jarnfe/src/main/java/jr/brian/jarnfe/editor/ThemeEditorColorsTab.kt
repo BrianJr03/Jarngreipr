@@ -20,16 +20,10 @@ import androidx.compose.ui.unit.dp
 import jr.brian.core.model.theme.ThemeColor
 import jr.brian.core.model.theme.ThemeColors
 import jr.brian.core.ui.components.JarnChoiceRow
-import jr.brian.core.ui.components.JarnSliderRow
 import jr.brian.core.ui.components.JarnText
 import jr.brian.core.ui.theme.JarnTheme
 import jr.brian.jarnfe.R
-import kotlin.math.roundToInt
-
-private const val HUE_MAX = 360f
-private const val HUE_STEPS = 72
-private const val SHADE_STEPS = 50
-private const val PERCENT = 100
+import jr.brian.jarnfe.look.JarnHslPicker
 
 /**
  * The theme's colors: follow the player's Look, or its own named colors, each set by hue,
@@ -49,7 +43,7 @@ internal fun ThemeEditorColorsTab(editor: ThemeEditorState) {
     ThemeEditorColor.entries.forEach { named ->
         NamedColorRow(named, colors.get(named), chosen = named == editing) { editing = named }
     }
-    HslRows(colors.get(editing)) { next -> JarnThemeEditor.edit { withColors(colors.with(editing, next)) } }
+    JarnHslPicker(colors.get(editing), onChange = { next -> JarnThemeEditor.edit { withColors(colors.with(editing, next)) } })
 }
 
 @Composable
@@ -81,34 +75,6 @@ private fun ColorSwatch(value: ThemeColor) {
             .size(24.dp)
             .background(Color(value.argb), CircleShape)
             .border(1.dp, JarnTheme.colors.line, CircleShape),
-    )
-}
-
-@Composable
-private fun HslRows(value: ThemeColor, onChange: (ThemeColor) -> Unit) {
-    val hsl = value.hsl
-    JarnSliderRow(
-        label = stringResource(R.string.jarnfe_systems_color_hue),
-        value = hsl.hue,
-        valueText = hsl.hue.roundToInt().toString(),
-        onValueChange = { onChange(hsl.copy(hue = it).toThemeColor()) },
-        modifier = Modifier.fillMaxWidth(),
-        valueRange = 0f..HUE_MAX,
-        steps = HUE_STEPS,
-    )
-    ShadeRow(R.string.jarnfe_systems_color_saturation, hsl.saturation) { onChange(hsl.copy(saturation = it).toThemeColor()) }
-    ShadeRow(R.string.jarnfe_editor_lightness, hsl.lightness) { onChange(hsl.copy(lightness = it).toThemeColor()) }
-}
-
-@Composable
-private fun ShadeRow(labelRes: Int, value: Float, onChange: (Float) -> Unit) {
-    JarnSliderRow(
-        label = stringResource(labelRes),
-        value = value,
-        valueText = stringResource(R.string.jarnfe_settings_percent, (value * PERCENT).roundToInt()),
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        steps = SHADE_STEPS,
     )
 }
 

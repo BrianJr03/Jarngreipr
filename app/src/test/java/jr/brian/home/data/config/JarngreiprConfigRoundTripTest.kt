@@ -350,4 +350,46 @@ class JarngreiprConfigRoundTripTest {
 
         assertNull(json.decodeFromString<JarngreiprConfig>(preV67).feature.jarnSystemSorts)
     }
+
+    @Test
+    fun `stacks box colours round-trip through the config`() {
+        val colors = JarnBoxColorsConfig(
+            games = mapOf("snes-1" to JarnBoxColorConfig("#1F4E8C", "black")),
+            systems = mapOf("snes" to JarnBoxColorConfig("#C0392B", "white")),
+            assigned = mapOf("gba" to JarnBoxColorConfig("#C2185B", "white")),
+        )
+        val original = JarngreiprConfig(feature = FeatureConfig(jarnBoxColors = colors))
+
+        val decoded = json.decodeFromString<JarngreiprConfig>(json.encodeToString(original))
+
+        assertEquals(colors, decoded.feature.jarnBoxColors)
+    }
+
+    @Test
+    fun `pre-v90 config decodes with no box colours so import keeps them`() {
+        val preV90 = """{ "version": 89, "feature": { "jarnSystemSorts": { "snes": "Name" } } }"""
+
+        assertNull(json.decodeFromString<JarngreiprConfig>(preV90).feature.jarnBoxColors)
+    }
+
+    @Test
+    fun `pre-v91 box colours decode with no assignments so restore keeps the device's`() {
+        val preV91 = """{ "version": 90, "feature": { "jarnBoxColors": { "systems": { "snes": { "color": "#C0392B" } } } } }"""
+
+        assertNull(json.decodeFromString<JarngreiprConfig>(preV91).feature.jarnBoxColors?.assigned)
+    }
+
+    @Test
+    fun `LED box colours round-trip through the config as a marker`() {
+        val colors = JarnBoxColorsConfig(
+            games = mapOf("snes-1" to JarnBoxColorConfig("led", "auto")),
+            systems = mapOf("snes" to JarnBoxColorConfig("led", "black")),
+            assigned = mapOf("gba" to JarnBoxColorConfig("#C2185B", "white")),
+        )
+        val original = JarngreiprConfig(feature = FeatureConfig(jarnBoxColors = colors))
+
+        val decoded = json.decodeFromString<JarngreiprConfig>(json.encodeToString(original))
+
+        assertEquals(colors, decoded.feature.jarnBoxColors)
+    }
 }

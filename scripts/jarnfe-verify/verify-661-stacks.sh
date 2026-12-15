@@ -8,6 +8,8 @@
 #   --steps N               Right presses in the sweep (default 12).
 #   --looks-only            Resting screenshots and the crash and Focus Lock checks only: no jank
 #                           sweeps and no game list checks.
+#   --rest-steps N          After the resting shots, Right N times on the games shelf and one more
+#                           resting shot (to reach a particular game without pressing A).
 #   --baseline PATH         Carousel jank baseline to compare against (default: the one beside
 #                           the jank helpers, from verify-664-jank.sh --baseline).
 #   --allow-app-focus-sync  Run even if the app's Focus Lock mode could rewrite screen_focus_lock
@@ -61,10 +63,10 @@ source "$GFX_LIB/focuslock.sh"
 gfx_py() { python3 -I "$GFX_LIB/gfxjank.py" "$@"; }
 
 STACKS_ID=template.stacks
-STEPS=12 HOLD_MS=2500 INSTALL_APK="" LOOKS_ONLY=0
+STEPS=12 HOLD_MS=2500 INSTALL_APK="" LOOKS_ONLY=0 REST_STEPS=0
 BASELINE_FILE="$GFX_LIB/../jank-baseline.txt"
 
-usage_661() { sed -n '2,42p' "$VERIFY_DIR/verify-661-stacks.sh" | sed 's/^# \{0,1\}//'; }
+usage_661() { sed -n '2,44p' "$VERIFY_DIR/verify-661-stacks.sh" | sed 's/^# \{0,1\}//'; }
 
 parse_661_args() {
   while [ $# -gt 0 ]; do
@@ -73,6 +75,7 @@ parse_661_args() {
       --allow-app-focus-sync) ALLOW_SYNC=1 ;;
       --steps) STEPS="${2:?--steps needs a number}"; shift ;;
       --looks-only) LOOKS_ONLY=1 ;;
+      --rest-steps) REST_STEPS="${2:?--rest-steps needs a number}"; shift ;;
       --baseline) BASELINE_FILE="${2:?--baseline needs a path}"; shift ;;
       --out) OUT_DIR="${2:?--out needs a path}"; shift ;;
       -h|--help) usage_661; exit 0 ;;
@@ -116,6 +119,11 @@ check_rest_shots() {
   pause 3
   if shot "$STAGE_PHYSICAL" "$OUT_DIR/661-rest-favorites.png"; then pass "Favorites shelf at rest: 661-rest-favorites.png"
   else skip "could not capture the Favorites shelf"; fi
+  [ "$REST_STEPS" -gt 0 ] || return 0
+  press_times "$KEY_RIGHT" "$REST_STEPS" || return 1
+  pause 3
+  if shot "$STAGE_PHYSICAL" "$OUT_DIR/661-rest-stepped.png"; then pass "games shelf $REST_STEPS steps in: 661-rest-stepped.png"
+  else skip "could not capture the stepped shelf"; fi
 }
 
 check_jank() {

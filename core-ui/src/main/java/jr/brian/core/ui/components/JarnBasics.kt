@@ -97,7 +97,7 @@ internal fun JarnSpinner(
 }
 
 @Composable
-internal fun JarnCheckGlyph(color: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
+fun JarnCheckGlyph(color: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
     Canvas(modifier.size(size)) {
         val path = Path().apply {
             moveTo(this@Canvas.size.width * 0.18f, this@Canvas.size.height * 0.54f)

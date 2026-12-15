@@ -138,6 +138,8 @@ data class JarnDisplayPrefs(
     val idleMotion: Boolean = true,
     /** Now on the bottom screen shows the active layout's own companion, when that layout has one. */
     val layoutCompanion: Boolean = false,
+    /** The player's own collections show as tiles after the systems on the Library's Systems tab. */
+    val collectionsInSystems: Boolean = false,
 ) {
     fun systemFocusBorder(layoutId: String): Boolean = layoutId !in systemFocusBorderOff
 
