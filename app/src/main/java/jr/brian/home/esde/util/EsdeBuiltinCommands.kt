@@ -29,7 +29,15 @@ internal object EsdeBuiltinCommands {
             "org.citra.citra_emu.canary/org.citra.citra_emu.ui.main.MainActivity",
             "org.citra_emu.citra/org.citra.citra_emu.ui.main.MainActivity"
         ),
+        // ES-DE's own AZAHAR rule only knows the official builds; list them
+        // first so they still win, then the RF fork.
+        "AZAHAR" to listOf(
+            "org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity",
+            "io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity",
+            "io.github.rfandango.azahar/org.citra.citra_emu.activities.EmulationActivity"
+        ),
         "AZAHARPLUS" to listOf(
+            "io.github.azaharplus.android/org.citra.citra_emu.activities.EmulationActivity",
             "io.github.lime3ds.android/org.citra.citra_emu.activities.EmulationActivity"
         ),
         "RPCS3" to listOf(
