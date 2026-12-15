@@ -1,6 +1,6 @@
 # Jarngreipr (Home)
 
-Global rules in `~/.claude/CLAUDE.md` apply. Project procedures are skills in `.claude/skills/`: `ship-it` (ship it, rc this, and their "at <time>" forms), `ci-install`, `install-release`, `jetpack-xr`.
+Global rules in `~/.claude/CLAUDE.md` apply. Release commands (`ship-it`, `hotfix-it`, `install-release`) are global skills driven by the `## Release` block below and `.claude/release.md`. Project skills in `.claude/skills/`: `ci-install`, `jetpack-xr`.
 
 ## Standing rules
 
@@ -9,6 +9,15 @@ Global rules in `~/.claude/CLAUDE.md` apply. Project procedures are skills in `.
 - Design: stick to the current design. Exception: `:jarnfe` and its design system in `:core-ui` follow the new Jarn FE design language.
 - `dev` is the protected integration branch. Never ship from `main`.
 - Leave the publishing workflows alone (`android-ci.yml`, `build-release.yml`, `build-hidden-release.yml`, `public-release.yml`). `build-apks.yml` is for dev sideloads only and never creates a release or tag.
+
+## Release
+
+- Ships from: a `feature/…` branch with a PR to `dev` (never from `main`; `dev` only with the on-dev override). Full procedure, including "rc this" and the "at <time>" variants: `.claude/release.md`.
+- Cut: `build-release.yml` workflow dispatch (`create_release=true`, `release_tag=v<versionName>`, `build_hidden=true`).
+- Version: footer of the release notes and `versionName` in `app/build.gradle.kts`; `versionCode` only if the user says so.
+- Build check: `./gradlew :app:compileStandardDebugKotlin :app:testStandardDebugUnitTest`.
+- Hotfix: workflow upload mode, `gh workflow run build-release.yml --ref <branch> -f create_release=false -f release_tag=v<versionName> -f build_hidden=true`. The release must equal `versionName`; notes are not edited.
+- Install: app id `jr.brian.home` (debug `.debug`). Local release APK `app/hidden/release/app-hidden-release.apk` (hidden flavor); see `.claude/release.md`. CI builds: `ci-install` skill.
 
 ## Release notes
 
