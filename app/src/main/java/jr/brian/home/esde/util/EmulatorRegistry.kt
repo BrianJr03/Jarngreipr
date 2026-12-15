@@ -92,6 +92,7 @@ object EmulatorRegistry {
     private const val RETRO_ACTIVITY =
         "com.retroarch.browser.retroactivity.RetroActivityFuture"
     private const val AETHER_ACTIVITY = "xyz.aethersx2.android.EmulationActivity"
+    private const val XBOX = "xbox"
     private const val RPCS3_HINT =
         "RPCS3 opens to its own game list. Install the game in RPCS3 first, then start it there."
 
@@ -188,13 +189,14 @@ object EmulatorRegistry {
 
         // ---- Xbox / Xbox 360 --------------------------------------------------
         // X1 BOX and hakuX are xemu-based ports for the original Xbox; their
-        // LauncherActivity accepts a content-URI VIEW intent.
+        // LauncherActivity accepts a content-URI VIEW intent. Their `cci` is
+        // Xbox's compressed ISO, not the 3DS format, so keep them on `xbox`.
         EmulatorSpec("com.izzy2lost.x1box", "X1 BOX",
             "com.izzy2lost.x1box.LauncherActivity",
-            extensions = listOf("iso", "xiso", "cso", "cci")),
+            extensions = listOf("iso", "xiso", "cso", "cci"), systems = setOf(XBOX)),
         EmulatorSpec("com.rfandango.haku_x", "hakuX",
             "com.rfandango.haku_x.LauncherActivity",
-            extensions = listOf("iso", "xiso", "cso", "cci")),
+            extensions = listOf("iso", "xiso", "cso", "cci"), systems = setOf(XBOX)),
         // aX360e (Xenia-canary port) mirrors aPS3e's contract shape but under
         // its own action + `game_uri` extra, matching ES-DE's bundled command.
         EmulatorSpec("aenu.ax360e", "aX360e",
