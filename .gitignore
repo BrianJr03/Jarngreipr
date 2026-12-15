@@ -32,3 +32,4 @@ docs/*
 # Claude Code: CLAUDE.md and .claude/ are tracked; local state stays out
 .claude/worktrees/
 .claude/settings.local.json
+CLAUDE.local.md
